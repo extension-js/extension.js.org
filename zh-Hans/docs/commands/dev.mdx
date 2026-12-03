@@ -143,6 +143,8 @@ extension dev [path-or-url] [options]
 
 在 Firefox 上，`--starting-url` 会在附加组件安装完成后才打开，所以你的 `document_start` content script 会在该页面上运行。从 4.1.39 之后的版本起，它不再替换你的扩展自己打开的标签页。
 
+在 Chrome、Edge 这类 Chromium 浏览器上，从 4.4.1 起，`--starting-url` 会在扩展的 background 就绪后在新标签页中打开，启动时的标签页随之关闭。持有启动标签页 CDP target id 的工具会发现该 target 已经不存在。
+
 有两个已废弃的别名从 `--help` 中隐藏，但仍然可用：
 
 - `--wait-format <pretty|json>` 映射到 `--output`，并在 stderr 上警告一次。请把脚本迁移到 `--output`。
@@ -641,6 +643,15 @@ npx extension@latest dev ./my-extension --host 0.0.0.0 --allowed-hosts web,.ngro
 ```
 
 单独的 `--host 0.0.0.0` 不会放行所有名字。绑定地址与放行的名字是两个独立的设置。
+
+从 4.2.0 起，开发服务器还会检查浏览器请求来自哪里。它把 `Sec-Fetch-Site` 头与 `Origin` 头一起读取，请求没有 `Origin` 时则与 referrer 一起读取。开发服务器会应答来自以下位置的请求：会话端口上它自己的地址（包括 `localhost`、`127.0.0.1` 和 `[::1]`）、用 `--allowed-hosts` 指定的主机、模拟器查看页面，以及本次会话的扩展。来自其他站点的页面或同一主机上其他端口的请求会被拒绝。不带 fetch 元数据的请求（例如来自 `curl` 或脚本的请求）会照常通过，与原版 rspack 开发服务器的行为一致。位于 `/ws` 的重载 socket 接受同样的 web 来源，以及任何扩展来源。
+
+在第一次拒绝请求时，终端会为本次会话打印一条警告：
+
+```text
+A page outside this session (https://other.example) made a request to the dev server and was refused.
+Your extension's own pages still load. This line prints once per session.
+```
 
 ### 用 Brave 作为自定义二进制运行
 

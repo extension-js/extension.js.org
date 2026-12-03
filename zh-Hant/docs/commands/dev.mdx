@@ -143,6 +143,8 @@ extension dev [path-or-url] [options]
 
 在 Firefox 上，`--starting-url` 會在附加元件安裝完成後才開啟，所以你的 `document_start` content script 會在該頁面上執行。從 4.1.39 之後的版本起，它不再取代你的擴充功能自己開啟的分頁。
 
+在 Chrome、Edge 這類 Chromium 瀏覽器上，從 4.4.1 起，`--starting-url` 會在擴充功能的 background 就緒後在新分頁中開啟，啟動時的分頁隨之關閉。持有啟動分頁 CDP target id 的工具會發現該 target 已經不存在。
+
 有兩個已淘汰的別名雖然從 `--help` 中隱藏,但仍可運作:
 
 - `--wait-format <pretty|json>` 會對應到 `--output`,並在 stderr 警告一次。請把腳本遷移到 `--output`。
@@ -641,6 +643,15 @@ npx extension@latest dev ./my-extension --host 0.0.0.0 --allowed-hosts web,.ngro
 ```
 
 單獨的 `--host 0.0.0.0` 不會放行所有名稱。綁定位址與放行的名稱是兩個獨立的設定。
+
+從 4.2.0 起,開發伺服器還會檢查瀏覽器請求來自哪裡。它把 `Sec-Fetch-Site` 標頭與 `Origin` 標頭一起讀取,請求沒有 `Origin` 時則與 referrer 一起讀取。開發伺服器會回應來自以下位置的請求:工作階段埠上它自己的位址(包括 `localhost`、`127.0.0.1` 和 `[::1]`)、用 `--allowed-hosts` 指定的主機、模擬器檢視頁面,以及本次工作階段的擴充功能。來自其他網站的頁面或同一主機上其他埠的請求會被拒絕。不帶 fetch 中繼資料的請求(例如來自 `curl` 或腳本的請求)會照常通過,與原版 rspack 開發伺服器的行為一致。位於 `/ws` 的重新載入 socket 接受同樣的 web 來源,以及任何擴充功能來源。
+
+在第一次拒絕請求時,終端機會為本次工作階段印出一則警告:
+
+```text
+A page outside this session (https://other.example) made a request to the dev server and was refused.
+Your extension's own pages still load. This line prints once per session.
+```
 
 ### 將 Brave 作為自訂執行檔執行
 
