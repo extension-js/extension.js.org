@@ -258,6 +258,30 @@ scripts/
 - 不是進入點的檔案，例如某個頁面 import 的 `player.dev.css`，跟隨 import 它的頁面。
 - 要依模式或環境把額外檔案複製進建置，見 [extension.config.js 中的 `include`](/zh-Hant/docs/features/extension-configuration#extra-files-in-the-build)。
 
+## 讓某個瀏覽器不帶某個檔案
+
+只有一個瀏覽器家族會用到的頁面或腳本，例如 Chromium 會開啟、而 Firefox 在另一個頁面裡完成同樣工作的 offscreen 文件，可以用 `extension.config.js` 裡的 `exclude` 鍵從另一個瀏覽器的建置中去掉。需要 4.1.39 或更新的版本。每個條目都是相對於專案根目錄的路徑。特殊資料夾裡被點名的頁面或腳本沒有進入點，也不產出任何東西：沒有 HTML，沒有 chunk，沒有樣式表。`public/` 下被點名的檔案不會被複製。
+
+```js
+// extension.config.js
+export default {
+  browser: {
+    firefox: {
+      exclude: ["pages/offscreen.html"],
+    },
+  },
+};
+```
+
+現在 `extension build --browser=firefox` 發布的 `dist/firefox/pages/` 裡沒有這個 offscreen 頁面，`extension dev --browser=firefox` 也同樣不帶它。Chrome 的建置不變。同一個鍵也可以寫在頂層，這時它對每個瀏覽器生效，還可以寫在 `commands.dev`、`commands.start` 或 `commands.build` 下。這些清單會累加：任何一層點名的檔案都會被去掉。
+
+`.dev.` 後綴依模式決定，`exclude` 依瀏覽器決定。同一個檔案可以兩者都用。
+
+- 如果 manifest 仍然點名了該瀏覽器下被排除的檔案，建置會停止，錯誤裡會寫明這個檔案和這個瀏覽器，因為 manifest 會指向輸出裡不存在的檔案。請用 `chromium:`、`gecko:` 或 `safari:` 前綴限定這個 manifest 鍵，讓這個參照只存在於檔案會發布的地方，或者把這個檔案從 `exclude` 裡去掉。
+- 在執行階段開啟這個頁面的腳本，例如 `chrome.offscreen.createDocument({ url: "pages/offscreen.html" })`，不會再把它拉回建置。請替這個呼叫加上判斷，讓它只在頁面會發布的地方執行。
+- 沒有比對到專案中任何檔案的條目會產生警告，這樣拼字錯誤就不會讓頁面悄悄發布出去。
+- 條目是精確的檔案路徑。不讀取資料夾和 glob 模式。
+
 ## `public/`：僅複製的靜態資產
 
 當你需要穩定的檔案路徑且不需打包／轉換時，使用 `public/`。
