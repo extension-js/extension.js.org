@@ -38,7 +38,9 @@ Extension.js 会收集极少量的匿名遥测，用于了解你运行了哪些�
 
 当某次运行在首次启动时询问是否下载受管浏览器，该命令自身的事件会带上结果，这样"用户接受了下载"就能与"会话到此结束"区分开。`browser_install` 取值为 `offered`、`accepted`、`declined` 或 `failed`，`browser_install_browser` 是受管浏览器的名称，例如 `chrome`，`browser_install_seconds` 是下载所用的整数秒。没有单独的安装事件，计数仍然只在上面两个事件上。
 
-`create` 命令会多带两个属性，让损坏的官方起步模板能出现在失败统计里：`template`（`extension create --help` 列出的起步模板名，否则不带）与 `source`（`cli`，或当 create 由文档的模板画廊发起时为 `templates`）。`template` 在发送前会与已发布的起步模板列表核对。GitHub URL、本地文件夹路径或任何不是官方名称的值都会被整个丢弃而不是截断，因此私有仓库或目录名永远不会离开你的机器。`source` 也以同样的方式与这两个界面核对，其他任何值都按 `cli` 发送。`create` 命令还不参与采样，因此模板使用量的统计保持准确。
+从 4.2.0 起，当一次运行只针对一个浏览器时，`dev`、`start`、`preview` 与 `build` 会多带一个 `browser` 属性，无论这个浏览器来自 `--browser`、`extension.config.js` 还是默认值。它的值是六个词之一：`chrome`、`edge`、`firefox`、`safari`、`chromium-based` 或 `gecko-based`。`chromium` 以及 Brave 这类具名的 Chromium 分支按 `chromium-based` 发送。LibreWolf 这类具名的 Gecko 分支以及 `firefox-based` 按 `gecko-based` 发送。带 `--chromium-binary` 的运行发送 `chromium-based`，带 `--gecko-binary` 或 `--firefox-binary` 的运行发送 `gecko-based`，因此二进制路径、产品名或版本号永远不会被发送。当一次运行针对多个浏览器时，当值为 `webkit-based`、`chromium-emulator` 或其他任何值时，以及在命令选定浏览器之前就失败时，都不带这个属性。
+
+`create` 命令会多带两个属性，让损坏的官方起步模板能出现在失败统计里：`template`（`extension create --help` 列出的起步模板名，否则不带。从 4.2.0 起，不带 `--template` 的 `create` 会发送默认起步模板的名字 `typescript`）与 `source`（`cli`，或当 create 由文档的模板画廊发起时为 `templates`）。`template` 在发送前会与已发布的起步模板列表核对。GitHub URL、本地文件夹路径或任何不是官方名称的值都会被整个丢弃而不是截断，因此私有仓库或目录名永远不会离开你的机器。`source` 也以同样的方式与这两个界面核对，其他任何值都按 `cli` 发送。`create` 命令还不参与采样，因此模板使用量的统计保持准确。
 
 附加到每个事件的公共上下文：`os`(`darwin`/`linux`/`win32`)、`arch`、`node_major`、`is_ci`、`is_source_build`、`package_manager`，以及始终为 `extension` 一词的 `app`。仅此而已。`package_manager` 是 `npm`、`pnpm`、`yarn`、`bun` 或 `unknown` 之一。它取自包管理器设置的 `npm_config_user_agent` 变量的第一个词，后面的版本号从不发送。`is_source_build` 是一个布尔值，只回答"这是一次 registry 安装，还是一份仓库检出"。它由安装路径的形态推算而来(CLI 之上是否存在 `node_modules` 形式的路径段)。路径本身从不会被读进事件、发送出去，也不会被哈希。
 
@@ -72,6 +74,7 @@ Extension.js 的遥测契约明确排除了：
 ```bash
 # 1. Environment variable (wins over everything else)
 EXTENSION_TELEMETRY_DISABLED=1 npx extension@latest dev   # preferred
+DO_NOT_TRACK=1 npx extension@latest dev                   # cross-tool convention
 EXTENSION_TELEMETRY=0 npx extension@latest dev            # back-compat, also honored
 
 # 2. Per-run flag
@@ -81,9 +84,16 @@ npx extension@latest dev --no-telemetry
 extension telemetry disable
 extension telemetry enable
 extension telemetry status    # show current state (default when no argument)
+extension telemetry reset     # remove the stored ID, consent, and audit log
 ```
 
-同意文件保存在 `$XDG_CONFIG_HOME/extensionjs/telemetry/consent`(或对应平台的等价位置)。当该位置不可写时，存储位置会按顺序回退：平台缓存目录，然后是系统临时目录下的一个文件夹，最后是当前工作目录中的 `./.cache/extensionjs`。
+从 4.2.0 起，Extension.js 遵守 `DO_NOT_TRACK`。空值、`0`、`false` 以外的任何值都会关闭遥测。它的优先级高于 `EXTENSION_TELEMETRY=1`，也高于已保存的 `enabled` 同意。在它生效时，Extension.js 不打印首次运行提示，也不创建任何遥测文件。
+
+从 4.2.0 起，`extension telemetry status` 打印四行：状态及其来源、匿名 ID、同意文件和审计日志。当某个环境变量关闭了遥测时，来源会写出它的名字，例如 `Telemetry: disabled (source: env, DO_NOT_TRACK)`。读取状态不会创建任何文件。
+
+`extension telemetry reset` 会删除匿名 ID、同意记录、首次运行提示的标记，以及审计日志和它的备份。下一次运行会从头开始，并再次显示首次运行提示。如果这次重置删除了已保存的退出选择，命令会说明这一点。之后运行 `extension telemetry disable` 可以让遥测保持关闭。
+
+同意文件保存在 `$XDG_CONFIG_HOME/extensionjs/telemetry/consent`(或对应平台的等价位置)。当该位置不可写时，存储位置会按顺序回退：平台缓存目录，然后是系统临时目录下的一个文件夹。从 4.2.0 起，Extension.js 绝不在你的项目文件夹里写入遥测文件，因此它保存的任何内容都不会随项目一起被提交。当没有任何文件夹可写时，这次运行的遥测是关闭的(`source: storage`)，Extension.js 不发送任何数据，也不打印提示。4.1.41 及更早的版本会回退到当前工作目录中的 `./.cache/extensionjs`。
 
 ## 默认行为
 
@@ -113,7 +123,7 @@ Extension.js 会把它"考虑发送"的每个事件(无论是否真的发出) �
 
 ## 最佳实践
 
-- 当政策要求不上报遥测时，在 CI 中使用 `EXTENSION_TELEMETRY_DISABLED=1`。
+- 当政策要求不上报遥测时，在 CI 中使用 `EXTENSION_TELEMETRY_DISABLED=1` 或 `DO_NOT_TRACK=1`。
 - 把隐私回归当作产品回归来对待。
 - 阅读仓库级契约文件以获取精确的事件清单。
 
