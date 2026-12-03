@@ -258,6 +258,30 @@ scripts/
 - 不是入口的文件，例如某个页面 import 的 `player.dev.css`，跟随 import 它的页面。
 - 要按模式或环境把额外文件复制进构建，见 [extension.config.js 中的 `include`](/zh-Hans/docs/features/extension-configuration#extra-files-in-the-build)。
 
+## 让某个浏览器不带某个文件
+
+只有一个浏览器家族会用到的页面或脚本，例如 Chromium 会打开、而 Firefox 在另一个页面里完成同样工作的 offscreen 文档，可以用 `extension.config.js` 里的 `exclude` 键从另一个浏览器的构建中去掉。需要 4.1.39 或更高版本。每个条目都是相对于项目根目录的路径。特殊文件夹里被点名的页面或脚本没有入口，也不产出任何东西：没有 HTML，没有 chunk，没有样式表。`public/` 下被点名的文件不会被复制。
+
+```js
+// extension.config.js
+export default {
+  browser: {
+    firefox: {
+      exclude: ["pages/offscreen.html"],
+    },
+  },
+};
+```
+
+现在 `extension build --browser=firefox` 发布的 `dist/firefox/pages/` 里没有这个 offscreen 页面，`extension dev --browser=firefox` 也同样不带它。Chrome 的构建不变。同一个键也可以写在顶层，这时它对每个浏览器生效，还可以写在 `commands.dev`、`commands.start` 或 `commands.build` 下。这些列表会累加：任何一层点名的文件都会被去掉。
+
+`.dev.` 后缀按模式决定，`exclude` 按浏览器决定。同一个文件可以两者都用。
+
+- 如果 manifest 仍然点名了该浏览器下被排除的文件，构建会停止，错误里会写明这个文件和这个浏览器，因为 manifest 会指向输出里不存在的文件。请用 `chromium:`、`gecko:` 或 `safari:` 前缀限定这个 manifest 键，让这个引用只存在于文件会发布的地方，或者把这个文件从 `exclude` 里去掉。
+- 在运行时打开这个页面的脚本，例如 `chrome.offscreen.createDocument({ url: "pages/offscreen.html" })`，不会再把它拉回构建。请给这个调用加上判断，让它只在页面会发布的地方运行。
+- 没有匹配到项目中任何文件的条目会产生警告，这样拼写错误就不会让页面悄悄发布出去。
+- 条目是精确的文件路径。不读取文件夹和 glob 模式。
+
 ## `public/`：仅复制的静态资产
 
 当你需要稳定的文件路径且不希望经过打包/转换时，使用 `public/`。

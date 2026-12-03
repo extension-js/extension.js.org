@@ -166,8 +166,6 @@ npx extension@latest dev --browser safari --enable-extension
 
 從 4.1.39 之後的版本起，記錄會用 `<App> is on in Safari, allowed on every website.` 這一行寫明這次授權。執行還會關閉它為了進入設定而在那個 Safari 裡開啟的視窗。
 
-對臨時簽章的列，Safari 27 會把指令碼點按視為干擾，並要求你用 Touch ID 或密碼確認。執行會印出 Safari 正在等待，並在 60 秒內反覆讀取開關。團隊簽章的列接受同樣的點按，不會出現提示。
-
 ### 以 Apple Developer 團隊簽章的建置
 
 帶上 `--development-team` 與你的 Apple Developer team id，app 就會以你自己的憑證簽章：
@@ -185,6 +183,14 @@ npx extension@latest dev --browser safari --development-team A1B2C3D4E5
 沒有 `--development-team` 時，app 為 ad-hoc 簽章。只有在 Safari ▸ 設定 ▸ 開發者 ▸ **允許未簽章的擴充功能** **開啟** 時，Safari 才會列出並執行它。開啟這個設定時 Safari 會要求輸入密碼，而 Safari 結束時會再次把它關閉。
 
 重新啟動 Safari 之後，擴充功能會從 設定 ▸ 擴充功能 中消失，content script 也不會執行。再次開啟 app 並不能讓它回來。請再次執行 `dev`。從 4.1.39 之後的版本起，執行在開啟 app 時會重新註冊擴充功能。它每 5 秒重複一次，最長 10 分鐘，直到 Safari 列出擴充功能。請在這段時間內開啟 **允許未簽章的擴充功能**，或傳入 `--enable-extension`，由它替你開啟這個設定。擴充功能會以已啟用的狀態回來，並保留你授予過的網站存取權。這是在 Safari 27 上量測的。團隊簽章的建置不需要這個設定。
+
+`dev --enable-extension` 會替你點按這個開關。對臨時簽章的列，Safari 27 會把指令碼點按視為干擾，並要求你用 Touch ID 或密碼確認。執行會印出 Safari 正在等待，並在 60 秒內反覆讀取開關。團隊簽章的列接受同樣的點按，不會出現提示。如果這段時間內沒有人回應，工作階段會停止，給出的原因會引用這個提示：
+
+```text
+Safari read the switch for <switch id> off 60 s after the script clicked it, and the macOS password prompt (coreautha) is open and waits for an answer ("Safari detected an app or service that interfered with clicking. Are you sure you want to turn on this Safari Extension? Touch ID to allow this."): answer it in Safari or turn the switch on by hand in Safari > Settings > Extensions, or set browser.safari.developmentTeam in extension.config.js so the build is signed, then run again
+```
+
+請回應這個提示，或者設定 `browser.safari.developmentTeam`（或傳入 `--development-team`），讓下一次建置帶簽章。同一句話也寫在 [`ready.json`](/zh-Hant/docs/contracts/ready-json) 的 `safari.reason` 裡，此時 `step` 為 `enabled`。
 
 ### 暫時擴充功能（不用 Xcode）
 
