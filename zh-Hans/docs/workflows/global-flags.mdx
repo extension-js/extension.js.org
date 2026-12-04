@@ -37,6 +37,7 @@ Extension.js 的遥测设计上是匿名且对隐私友好的：最多发送两�
 | `--ai-help`               | 显示面向 AI 助手的 help 输出。                                                        | 禁用       |
 | `--output <pretty\|json>` | 结果格式。与 `--ai-help` 搭配时，用于选择 help 载荷的格式。                           | `pretty`   |
 | `--debug`                 | 在正常输出之外打印维护者诊断信息。适用于 `dev`、`start`、`preview` 与 `build`。       | 禁用       |
+| `--verbosity <silent\|error\|warn\|info\|debug>` | 从 4.4.3 起。命令打印多少内容。参见下方的“输出详细程度”。 | `info` |
 
 `--format` 是 `--output` 的一个已废弃别名。它仍然可用，但 CLI 每次运行会在 stderr 上打印一条废弃警告。更早的 `--wait-format` 别名同理。
 
@@ -45,6 +46,23 @@ Extension.js 的遥测设计上是匿名且对隐私友好的：最多发送两�
 你也可以在 `extension.config.js` 中用 `commands.<command>.noBrowser: true` 为单个命令设置 no-browser 模式。两者同时存在时，CLI 标志优先。
 
 `--no-browser` 才是阻止浏览器启动的那个标志。不要把它和 `--no-open` 搞混，后者由 `dev`、`start` 与 `preview` 各自声明。在 `--no-open` 之下浏览器仍会启动并加载你的扩展，只是 Extension.js 本来会为它打开的那个标签页被跳过。完整对比见 [dev 页面](/zh-Hans/docs/commands/dev#stop-the-browser-from-launching)。
+
+## 输出详细程度
+
+从 4.4.3 起，`--verbosity <silent|error|warn|info|debug>` 决定命令打印多少内容。每一级都在前一级的基础上增加：
+
+| 级别     | 打印什么                                 |
+| -------- | ---------------------------------------- |
+| `silent` | 只打印让运行终止的那次失败的消息。       |
+| `error`  | 错误。                                   |
+| `warn`   | 错误和警告。                             |
+| `info`   | 默认值：错误、警告，以及正常的进度行。   |
+| `debug`  | 以上全部，再加上维护者诊断信息。         |
+
+- `--silent` 就是 `--verbosity silent`，`--debug` 就是 `--verbosity debug`。两者仍然可用。
+- 两个标志要求不同级别时，会以 `E_INVALID_OPTION` 失败，例如 `--silent` 与 `--debug` 同时使用。列表之外的值也以同样的方式失败。
+- 机器输出永远不会被过滤。`--output json` 在每个级别都会打印它的信封。
+- `EXTENSION_VERBOSITY` 从环境中设置级别，`extension.config.js` 里 `commands.<command>` 下的 `verbosity` 为该命令设置默认值。标志优先，其次是变量，最后是配置。
 
 ## 可选的布尔标志
 

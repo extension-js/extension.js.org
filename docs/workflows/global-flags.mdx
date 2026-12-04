@@ -37,6 +37,7 @@ Extension.js telemetry is intentionally anonymous and privacy-safe. It sends at 
 | `--ai-help`               | Show AI-assistant oriented help output.                                                           | disabled          |
 | `--output <pretty\|json>` | Result format. With `--ai-help`, choose the help payload format.                                  | `pretty`          |
 | `--debug`                 | Print maintainer diagnostics alongside normal output. On `dev`, `start`, `preview`, and `build`.  | disabled          |
+| `--verbosity <silent\|error\|warn\|info\|debug>` | From 4.4.3. How much the command prints. See [Verbosity](#verbosity). | `info` |
 
 `--format` is a deprecated alias for `--output`. It still works, and the CLI prints a deprecation warning on stderr once per run. The same applies to the older `--wait-format` alias.
 
@@ -45,6 +46,23 @@ Flag misuse fails with a stable code: `--no-reload` outside `dev` and `--no-brow
 You can also set no-browser mode per command in `extension.config.js` with `commands.<command>.noBrowser: true`. The CLI flag wins when both are present.
 
 `--no-browser` is the flag that stops the browser from launching. Do not confuse it with `--no-open`, which `dev`, `start`, and `preview` each declare. Under `--no-open` the browser still launches and loads your extension. Only the tab Extension.js would open for it is skipped. Full comparison on the [dev page](/docs/commands/dev#stop-the-browser-from-launching).
+
+## Verbosity
+
+From 4.4.3, `--verbosity <silent|error|warn|info|debug>` chooses how much a command prints. Each level adds to the one before it:
+
+| Level    | What prints                                                   |
+| -------- | ------------------------------------------------------------- |
+| `silent` | Only the message of a failure that ends the run.              |
+| `error`  | Errors.                                                       |
+| `warn`   | Errors and warnings.                                          |
+| `info`   | The default: errors, warnings, and the normal progress lines. |
+| `debug`  | Everything above, plus maintainer diagnostics.                |
+
+- `--silent` is `--verbosity silent`, and `--debug` is `--verbosity debug`. Both still work.
+- Two flags that ask for different levels fail with `E_INVALID_OPTION`, for example `--silent` with `--debug`. A value outside the list fails the same way.
+- Machine output is never filtered. `--output json` prints its envelope at every level.
+- `EXTENSION_VERBOSITY` sets the level from the environment, and `verbosity` under `commands.<command>` in `extension.config.js` sets the default for that command. The flag wins, then the variable, then the config.
 
 ## Optional boolean flags
 

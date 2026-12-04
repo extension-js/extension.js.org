@@ -37,6 +37,7 @@ Extension.js 的遙測刻意設計為匿名且重視隱私。它最多送出兩�
 | `--ai-help`               | 顯示為 AI 助理設計的說明輸出。                                                            | 停用       |
 | `--output <pretty\|json>` | 結果格式。與 `--ai-help` 搭配時，用來選擇說明酬載的格式。                                 | `pretty`   |
 | `--debug`                 | 在一般輸出之外印出維護者診斷資訊。適用於 `dev`、`start`、`preview` 與 `build`。           | 停用       |
+| `--verbosity <silent\|error\|warn\|info\|debug>` | 從 4.4.3 起。指令印出多少內容。參見下方的「輸出詳細程度」。 | `info` |
 
 `--format` 是 `--output` 的已棄用別名。它仍然可用，但 CLI 每次執行會在 stderr 印出一則棄用警告。較舊的 `--wait-format` 別名亦同。
 
@@ -45,6 +46,23 @@ Extension.js 的遙測刻意設計為匿名且重視隱私。它最多送出兩�
 你也可以在 `extension.config.js` 中用 `commands.<command>.noBrowser: true` 為個別指令設定 no-browser 模式。兩者同時存在時，CLI 旗標優先。
 
 `--no-browser` 才是阻止瀏覽器啟動的那個旗標。別把它和 `--no-open` 搞混，後者由 `dev`、`start` 與 `preview` 各自宣告。在 `--no-open` 之下瀏覽器仍會啟動並載入你的擴充功能，只是 Extension.js 原本會為它開啟的那個分頁被跳過。完整比較見 [dev 頁面](/zh-Hant/docs/commands/dev#stop-the-browser-from-launching)。
+
+## 輸出詳細程度
+
+從 4.4.3 起，`--verbosity <silent|error|warn|info|debug>` 決定指令印出多少內容。每一級都在前一級的基礎上增加：
+
+| 等級     | 印出什麼                                 |
+| -------- | ---------------------------------------- |
+| `silent` | 只印出讓執行終止的那次失敗的訊息。       |
+| `error`  | 錯誤。                                   |
+| `warn`   | 錯誤與警告。                             |
+| `info`   | 預設值：錯誤、警告，以及一般的進度列。   |
+| `debug`  | 以上全部，再加上維護者診斷資訊。         |
+
+- `--silent` 就是 `--verbosity silent`，`--debug` 就是 `--verbosity debug`。兩者仍然可用。
+- 兩個旗標要求不同等級時，會以 `E_INVALID_OPTION` 失敗，例如 `--silent` 與 `--debug` 同時使用。清單以外的值也以同樣的方式失敗。
+- 機器輸出永遠不會被過濾。`--output json` 在每個等級都會印出它的信封。
+- `EXTENSION_VERBOSITY` 從環境設定等級，`extension.config.js` 裡 `commands.<command>` 下的 `verbosity` 為該指令設定預設值。旗標優先，其次是變數，最後是設定。
 
 ## 選用的布林旗標
 
