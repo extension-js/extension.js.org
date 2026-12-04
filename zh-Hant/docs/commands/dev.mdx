@@ -124,6 +124,7 @@ extension dev [path-or-url] [options]
 | `--no-polyfill`                | -                  | 停用跨瀏覽器 polyfill。                                                                                            | 預設停用 polyfill       |
 | `--starting-url <url>`         | -                  | 啟動瀏覽器後開啟的 URL。                                                                                           | 未設                    |
 | `--port <port>`                | -                  | 請求的開發伺服器埠號。設 `0` 讓作業系統指定。參見[埠號如何決定](#埠號如何決定)。                                   | `8080`                  |
+| `--strict-port`                | -                  | 從 4.4.3 起。埠號被占用時以 `E_PORT_TAKEN` 失敗，而不是換到下一個空閒埠號。也可以寫成 `extension.config.js` 裡的 `commands.dev.strictPort`。參見[埠號如何決定](#埠號如何決定)。 | 停用                    |
 | `--host <host>`                | -                  | 開發伺服器要綁定的主機。Docker/dev container 請用 `0.0.0.0`。                                                      | `127.0.0.1`             |
 | `--public-host <host>`         | -                  | 當可連線的主機與綁定用的 `--host` 不同時(遠端/dev container),瀏覽器為 HMR 與重新載入橋接所撥號的主機。            | 綁定主機(綁到 `0.0.0.0` 時為 `127.0.0.1`) |
 | `--allowed-hosts <list>`       | -                  | 以逗號分隔的主機名稱,開發伺服器除 localhost、IP 位址與 `--public-host` 之外另外回應它們(docker 服務名稱、隧道、`*.local`)。前導的點允許所有子網域。也可以寫在 `extension.config.js` 的 `commands.dev.allowedHosts` 裡。參見[綁定主機與可連線主機](#綁定主機與可連線主機)。 | 無                      |
@@ -159,6 +160,9 @@ extension dev [path-or-url] [options]
 | `--safari-binary <path>` | 打包後用來開啟的 Safari 執行檔。                                 | 系統 Safari                       |
 | `--app-name <name>`      | 覆寫 Safari 應用程式名稱。                                       | manifest 的 `name`                |
 | `--bundle-id <id>`       | 由你自己擁有、反向 DNS 形式的 bundle 識別碼。格式錯誤會在任何建置前失敗。 | 自動產生的 `dev.extensionjs.*` id |
+| `--app-category <type>`  | 從 4.4.3 起。Safari 應用程式的 App Store 類別，例如 `public.app-category.productivity`。 | 未設 |
+| `--uses-non-exempt-encryption [boolean]` | 從 4.4.3 起。在 Safari 應用程式裡回答出口合規問題，這樣上傳時就不會再問。應用程式除了系統提供的加密之外不使用其他加密時，傳 `false`。 | 未設 |
+| `--build-number <number>` | 從 4.4.3 起。Safari 應用程式的建置編號，由一到三個以句點連接的整數組成。同一版本每次上傳都要調大它。 | manifest 的版本號 |
 | `--macos-only [boolean]` | 產生僅限 macOS 的 Xcode 專案。傳入 `false` 可產生 macOS + iOS 通用專案。 | `true`                            |
 | `--force-regenerate`     | 即使 Safari Xcode 專案已是最新,仍重新產生。                      | 停用                              |
 
@@ -185,6 +189,8 @@ the emulated Chromium origin https://browsers.extension.land did not answer, so 
 ### 埠號如何決定
 
 `--port` 是一個請求,不是保證。當請求的埠號被占用時,開發伺服器會往上找最近的空閒埠號。`--port 0` 會向作業系統要一個任意空閒埠號。請從 `ready.json` 讀取實際綁定的埠號,而不是你傳入的那個旗標。
+
+從 4.4.3 起，`--strict-port` 把這個請求變成硬性要求。埠號被占用時，`dev` 以 `E_PORT_TAKEN` 失敗，不再嘗試其他埠號。當代理、通道或重新導向 URL 寫死了埠號時使用它。設定寫法是 `commands.dev.strictPort: true`。只有 `dev` 接受它。
 
 `--port` 只設定開發伺服器的埠號。控制橋監聽它自己的埠號,沒有任何旗標能設定它。第一次執行時,工作階段向作業系統要一個空閒埠號,並把它存進 `.extension-js/control-port-<browser>`。下一次執行會請求同一個埠號,這樣仍然記著舊埠號的瀏覽器設定檔可以重新連上。這個埠號被占用時,作業系統會另外分配一個。請從 `ready.json` 的 `controlPort` 讀取它。
 
@@ -307,6 +313,12 @@ npx extension@latest dev --no-open
 在同一次指令中同時傳入 `--wait` 與 `--no-browser` 會以 `E_INVALID_OPTION` 結束,因為 `--wait` 只讀取另一個程序寫出的契約。請像上面的步驟那樣把它們當成兩個程序執行。
 
 從 4.1.21 開始，當 `--wait` 在產生者還在寫入 `ready.json` 時讀到它，會把這個寫到一半的檔案當作又一種暫態，繼續輪詢。到 4.1.20 為止，一次撕裂讀取會讓等待以 JSON 解析錯誤失敗。始終無法解析的檔案仍會以 `E_READY_TIMEOUT` 結束，逾時訊息會點明原因：`The last read of the file failed to parse as JSON`，後面接著解析器自己的錯誤。
+
+### 重新開啟已關閉的瀏覽器
+
+瀏覽器關閉後開發伺服器會繼續執行。從 4.4.3 起，如果 `extension dev` 執行在終端機裡，在那個終端機按 Enter，就會用目前的建置重新開啟瀏覽器。
+
+透過管線執行的工作階段、CI 工作階段和 `--output json` 工作階段從不讀取輸入，所以請改為重新啟動指令。Safari 不會被重新開啟。
 
 ### 用 `--output json` 取得機器輸出
 

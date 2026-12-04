@@ -122,6 +122,20 @@ Use manifest CSS to style the page itself. Use imported CSS for anything inside 
 
 A `@font-face` rule inside a shadow root never applies. Font faces resolve against the document, not the shadow tree. Register the face on `document.fonts` instead. Read the worked example in [CSS, Sass, and Less](/docs/implementation-guide/css#web-fonts-in-a-content-script).
 
+### Registered properties
+
+A browser honors an `@property` rule only in a stylesheet of the document, never in one inside a shadow root. Tailwind CSS v4 depends on such rules for shadows, rings, gradients, transforms, and borders.
+
+From 4.4.3, Extension.js handles this for a stylesheet that your content script imports. When the stylesheet holds `@property` rules, Extension.js also places a copy of those rules, and nothing else, in the page's document. The copy sits in a `<style data-extjs-css-properties>` element at the start of the document, before the page's own stylesheets. You change no code.
+
+The page and your shadow root share each registration, so two cases matter.
+
+A page that registers the same name keeps its own definition. Your shadow root then reads that definition too, because a document holds one registration per name.
+
+A page that uses the same name without registering it starts to read your registration. Give your own registered properties names that a page is unlikely to use.
+
+A rule inside `@media` or `@supports` keeps its condition. A rule inside `@layer` is placed without the layer.
+
 ## Reload behavior
 
 Extension.js reloads a content script by injecting the whole bundle again. It does not swap modules inside a live page.
@@ -192,7 +206,7 @@ return () => {
 - Keep `all: initial !important` on the host element.
 - Choose `mode: "open"` unless you have a reason to hide the tree. Closed roots are harder to debug.
 - Query inside `shadowRoot`, never inside `document`, for your own nodes.
-- Do not depend on `data-extjs-*` attributes. They exist for the dev loop only.
+- Do not depend on `data-extjs-*` attributes. They are internal to Extension.js.
 
 ## Next steps
 

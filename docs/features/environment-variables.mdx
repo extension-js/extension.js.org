@@ -359,6 +359,26 @@ PRIVATE_KEY=abc123  # Not injected into JS bundles
 **Important:** Extension.js does not inject variables without `EXTENSION_PUBLIC_` into JS bundles.  
 However, placeholders in emitted `.json`/`.html` files can resolve `$EXTENSION_*` tokens, so avoid referencing secrets in static asset templates.
 
+### Referencing another variable
+
+From 4.4.3, a value in an env file can refer to another variable with `${NAME}`, `$NAME`, or `${NAME:-fallback}`:
+
+```ini
+# .env
+API_HOST=api.example.com
+EXTENSION_PUBLIC_API_URL=https://${API_HOST}/v1
+EXTENSION_PUBLIC_CDN_URL=${CDN_URL:-https://cdn.example.com}
+EXTENSION_PUBLIC_COUPON='SAVE$NOW'
+```
+
+The reference reads the value that the variable ends with. That value can come from any env file that applies or from the shell, and the order of the lines does not matter. The fallback applies when the variable is unset or empty.
+
+Write `\$` or use single quotes for a literal dollar sign.
+
+A reference to a name that nothing sets stays as written, and so does a loop of references. The build warns with `W_ENV_REFERENCE_UNRESOLVED` for a loop, and for an `EXTENSION_PUBLIC_*` value that holds a reference to an unset name.
+
+An `EXTENSION_PUBLIC_*` value that refers to a private variable ships the value of that variable. A production build warns with `W_ENV_SECRET_PUBLIC` when the private name looks like a secret.
+
 ## Using environment variables
 
 You can use environment variables in `manifest.json`, locales, HTML, and JavaScript/TypeScript files.

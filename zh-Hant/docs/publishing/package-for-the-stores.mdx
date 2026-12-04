@@ -94,6 +94,39 @@ export default {
 
 在 `--output json` 下，每個壓縮檔都會列在 `zip_artifacts` 裡，帶有 `kind`（`dist` 或 `source`）、`path` 和以位元組計的 `size`，所以 CI 步驟不必解析主控台就能拿到檔案。
 
+### 位於工作區內的專案
+
+從 4.4.3 起，原始碼壓縮檔還會帶上重新建置時需要、卻位於專案資料夾之外的內容。當建置用到工作區的套件、`file:`、`link:` 或 `portal:` 相依套件，或者專案資料夾之外的檔案時，就屬於這種情況。
+
+這時壓縮檔從工作區根目錄開始。沒有工作區時，它從同時包含專案和這些檔案的最近一層資料夾開始。它帶有這些檔案、根目錄的 `package.json`、`pnpm-workspace.yaml` 和鎖定檔，所以審查者解壓縮後就能安裝並建置。專案上層的 `.npmrc` 永遠不會被打包。
+
+如果那個資料夾是你的家目錄或它的上層資料夾，專案之外的檔案就不會被打包。這時建置會警告：用這個壓縮檔重新建置會失敗。
+
+從 4.4.3 起，每一行 `Packaged` 都會給出檔案數，例如 `(37.2 KB, 14 files)`。不超過 20 個檔案的原始碼壓縮檔還會列印它的檔名。當壓縮檔從專案上層開始時，還會多一行指出根目錄：
+
+```text
+The source zip starts at <root>, with the project in <folder> and <count> files the build needs from outside it.
+```
+
+重新建置還需要別的內容時，例如 `../../patches`，用 `zipSourceInclude` 加進來，用 `zipSourceExclude` 把檔案排除在外。兩者都接受從專案資料夾讀取的 glob，指向資料夾的模式會帶上其中的全部內容。include 能把 `.gitignore` 忽略的檔案帶回來。exclude 優先於 include。env 檔案、金鑰和 `node_modules` 在任何情況下都不會進入壓縮檔。
+
+```js extension.config.js
+/** @type {import('extension').FileConfig} */
+export default {
+  commands: {
+    build: {
+      zipSource: true,
+      zipSourceInclude: ["../../patches"],
+      zipSourceExclude: ["docs/**"],
+    },
+  },
+};
+```
+
+對應的旗標是 `--zip-source-include` 和 `--zip-source-exclude`，各自接受逗號分隔的 glob 清單。
+
+在 `--output json` 下，`zip_artifacts` 的每一項還帶有 `files_count`，原始碼那一項會列出它的 `files`。從專案上層開始的原始碼壓縮檔還會加上 `root`、`project_dir` 和 `outside_files_count`。
+
 ## 各瀏覽器差異
 
 | 商店                                                                                                  | 上傳格式                                                                 | 建置指令                                                      | 另請閱讀                                                                                                                                                    |

@@ -221,6 +221,92 @@ export default function main() {
 
 This sweep needs a dev session. A production build has no reloads to recover from.
 
+### Following navigation in a single-page app
+
+A content script runs once per document. A single-page app changes the URL without loading a new document, so the script must notice the change by itself.
+
+The Navigation API reports each change with a `navigatesuccess` event. It ships in Chrome and Edge 102, Firefox 147, and Safari 26.2, and in every later version. Where the API is missing, the example compares the URL on a timer. `mount()` returns a cleanup function, and the previous cleanup runs before the next mount:
+
+```ts
+function mount() {
+  const badge = document.body.appendChild(document.createElement("div"));
+  badge.textContent = location.pathname;
+  return () => badge.remove();
+}
+
+export default function main() {
+  const controller = new AbortController();
+  const { signal } = controller;
+  let cleanup = mount();
+  let lastUrl = location.href;
+
+  const remount = () => {
+    if (location.href === lastUrl) return;
+    lastUrl = location.href;
+    cleanup();
+    cleanup = mount();
+  };
+
+  if ("navigation" in window) {
+    window.navigation.addEventListener("navigatesuccess", remount, { signal });
+  } else {
+    const timer = setInterval(remount, 500);
+    signal.addEventListener("abort", () => clearInterval(timer));
+  }
+
+  signal.addEventListener("abort", () => cleanup());
+  return () => controller.abort();
+}
+```
+
+TypeScript types `window.navigation` from version 6.0.
+
+### Stopping when the extension is reloaded or removed
+
+After an update, a reload, or an uninstall, Chromium keeps the old copy running in open tabs with a dead extension context. There, `chrome.runtime.id` is `undefined`, and an extension API call throws `Extension context invalidated.`
+
+Pass the signal of one `AbortController` to every listener. Check `chrome.runtime?.id` before you use an API, and abort when the id is gone. A port from `chrome.runtime.connect()` gives that check an event, because its `onDisconnect` fires when the extension goes away:
+
+```ts
+const onScroll = () => {
+  // Your scroll handler.
+};
+
+export default function main() {
+  const controller = new AbortController();
+  const { signal } = controller;
+
+  const watch = () => {
+    chrome.runtime.connect().onDisconnect.addListener(() => {
+      setTimeout(() => {
+        if (signal.aborted) return;
+        if (chrome.runtime?.id) watch();
+        else controller.abort();
+      }, 1000);
+    });
+  };
+
+  watch();
+  window.addEventListener("scroll", onScroll, { signal });
+
+  const timer = setInterval(() => {
+    if (!chrome.runtime?.id) return controller.abort();
+    // Your periodic work, extension API calls included.
+  }, 5000);
+
+  signal.addEventListener("abort", () => clearInterval(timer));
+  return () => controller.abort();
+}
+```
+
+The port also closes when the service worker goes idle, and `chrome.runtime.id` is still set at the moment that the port closes. The example therefore reads the id one second later. When the id is still set, it connects again, and that starts the service worker.
+
+The background needs a listener for the port. Without one, the port closes as soon as it opens:
+
+```ts
+chrome.runtime.onConnect.addListener(() => {});
+```
+
 ## Runtime wrapper behavior
 
 - Extension.js wraps content script modules with mount/runtime helpers.

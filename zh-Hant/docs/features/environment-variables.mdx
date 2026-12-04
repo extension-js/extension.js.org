@@ -358,6 +358,26 @@ PRIVATE_KEY=abc123  # Not injected into JS bundles
 **重要：** Extension.js 不會把沒有 `EXTENSION_PUBLIC_` 前綴的變數注入 JS bundle。  
 不過，輸出的 `.json`／`.html` 檔中的佔位符可以解析 `$EXTENSION_*` 標記，所以請避免在靜態資產樣板中引用機密。
 
+### 引用另一個變數
+
+從 4.4.3 起，env 檔裡的值可以用 `${NAME}`、`$NAME` 或 `${NAME:-fallback}` 引用另一個變數：
+
+```ini
+# .env
+API_HOST=api.example.com
+EXTENSION_PUBLIC_API_URL=https://${API_HOST}/v1
+EXTENSION_PUBLIC_CDN_URL=${CDN_URL:-https://cdn.example.com}
+EXTENSION_PUBLIC_COUPON='SAVE$NOW'
+```
+
+引用讀到的是該變數最終的值。這個值可以來自任何生效的 env 檔，也可以來自 shell，與各行的先後順序無關。變數未設定或為空時，使用 fallback。
+
+要寫字面的錢字號，請寫 `\$`，或者使用單引號。
+
+引用的名稱沒有任何地方設定時，引用保持原樣，循環引用也一樣。出現循環引用時，或者某個 `EXTENSION_PUBLIC_*` 的值引用了未設定的名稱時，建置會以 `W_ENV_REFERENCE_UNRESOLVED` 發出警告。
+
+引用了私有變數的 `EXTENSION_PUBLIC_*` 值會把那個變數的值一起發布出去。當私有變數的名稱看起來像機密時，正式建置會以 `W_ENV_SECRET_PUBLIC` 發出警告。
+
 ## 使用環境變數
 
 你可以在 `manifest.json`、語系檔、HTML 與 JavaScript/TypeScript 檔案中使用環境變數。

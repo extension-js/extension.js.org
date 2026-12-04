@@ -96,6 +96,39 @@ From the release after 4.2.0, the source archive reads the root `.gitignore` and
 
 Under `--output json`, each archive is listed in `zip_artifacts` with its `kind` (`dist` or `source`), `path`, and `size` in bytes, so a CI step can read the file path without parsing the console.
 
+### A project inside a workspace
+
+From 4.4.3, the source archive also takes what a rebuild needs from outside the project folder. That applies when the build uses a workspace package, a `file:`, `link:`, or `portal:` dependency, or a file outside the project folder.
+
+The archive then starts at the workspace root. Without a workspace, it starts at the nearest folder that holds the project and those files. It carries those files, the root `package.json`, `pnpm-workspace.yaml`, and the lockfile, so a reviewer can unzip, install, and build. A `.npmrc` above the project is never packed.
+
+When that folder is your home folder or a folder above it, the outside files are not packed. The build then warns that a rebuild from the archive fails.
+
+From 4.4.3, each `Packaged` line gives the file count, as in `(37.2 KB, 14 files)`. A source archive of up to 20 files also prints its file names. When the archive starts above the project, a second line names the root:
+
+```text
+The source zip starts at <root>, with the project in <folder> and <count> files the build needs from outside it.
+```
+
+Use `zipSourceInclude` for anything else that a rebuild needs, such as `../../patches`, and `zipSourceExclude` to keep files out. Both take globs that are read from the project folder, and a pattern that names a folder takes everything in it. An include brings back a file that `.gitignore` ignores. An exclude wins over an include. Env files, keys, and `node_modules` stay out in every case.
+
+```js extension.config.js
+/** @type {import('extension').FileConfig} */
+export default {
+  commands: {
+    build: {
+      zipSource: true,
+      zipSourceInclude: ["../../patches"],
+      zipSourceExclude: ["docs/**"],
+    },
+  },
+};
+```
+
+The matching flags are `--zip-source-include` and `--zip-source-exclude`, each a comma-separated list of globs.
+
+Under `--output json`, each `zip_artifacts` entry also carries `files_count`, and the source entry lists its `files`. A source archive that starts above the project adds `root`, `project_dir`, and `outside_files_count`.
+
 ## Per-browser differences
 
 | Store                                                                     | Upload format                                                        | Build command                                                    | Also read                                                                                                                                                    |

@@ -122,6 +122,20 @@ async function fetchCSS() {
 
 shadow root 內部的 `@font-face` 規則不會生效。字型（font face）的解析對象是 document，而不是 shadow tree。請改為把字型註冊到 `document.fonts` 上。完整範例請見 [CSS、Sass 與 Less](/zh-Hant/docs/implementation-guide/css#內容腳本中的網頁字型)。
 
+### 已註冊的屬性
+
+瀏覽器只承認 document 樣式表裡的 `@property` 規則，shadow root 內部樣式表裡的不算。Tailwind CSS v4 的陰影、ring、漸層、變形和邊框都仰賴這類規則。
+
+從 4.4.3 起，對於你的 content script 所 import 的樣式表，Extension.js 會替你處理這件事。當樣式表含有 `@property` 規則時，Extension.js 還會把這些規則的一份副本放進頁面的 document，除此之外什麼都不放。這份副本位於 document 開頭的一個 `<style data-extjs-css-properties>` 元素裡，排在頁面自己的樣式表之前。你不需要改任何程式碼。
+
+頁面和你的 shadow root 共用每一份註冊，所以有兩種情況要留意。
+
+頁面註冊了同名屬性時，頁面保留它自己的定義。你的 shadow root 也會讀到那份定義，因為一個 document 裡每個名稱只有一份註冊。
+
+頁面使用了同名屬性卻沒有註冊時，它會開始讀到你的註冊。請替你自己註冊的屬性取頁面不太可能用到的名稱。
+
+`@media` 或 `@supports` 內的規則會保留它的條件。`@layer` 內的規則放進去時不帶該 layer。
+
 ## 重新載入行為
 
 Extension.js 重新載入 content script 的方式，是把整個 bundle 重新注入一次。它不會在活著的頁面裡做模組熱抽換。
@@ -192,7 +206,7 @@ return () => {
 - 宿主元素上的 `all: initial !important` 要一直留著。
 - 除非你有理由隱藏這棵樹，否則請選 `mode: "open"`。closed 的根比較難除錯。
 - 查詢你自己的節點時，請在 `shadowRoot` 內部查，絕不要在 `document` 裡查。
-- 不要依賴 `data-extjs-*` 屬性。它們只為開發循環而存在。
+- 不要依賴 `data-extjs-*` 屬性。它們是 Extension.js 的內部實作。
 
 ## 後續步驟
 
