@@ -1,0 +1,76 @@
+---
+title: "2026 年 11 月：更聰明的重新載入與帶代碼的錯誤"
+description: "Extension.js 2026 年 11 月更新：只在需要時重新載入、帶穩定代碼的建置診斷、依瀏覽器各自編譯的輸出，以及自帶 worker 的套件。"
+keywords:
+  [
+    "extension.js",
+    "roundup",
+    "november",
+    "reload",
+    "error codes",
+    "firefox",
+    "main world",
+    "icon_variants",
+    "polyfill",
+    "web workers",
+  ]
+---
+
+<Update label="November 2026" description="December 3, 2026" tags={["roundup"]}>
+
+11 月推出了八個版本，從 [4.1.39](https://github.com/extension-js/extension.js/releases/tag/v4.1.39) 到 [4.4.2](https://github.com/extension-js/extension.js/releases/tag/v4.4.2)，其中三個次版本在五天之內發出。大部分工作都落在同一個地方：一個每次儲存做得更少、出問題時說得更多的 dev 工作階段。
+
+## 只在需要時重新載入
+
+從 [4.3.0](https://github.com/extension-js/extension.js/releases/tag/v4.3.0) 起，儲存一個建置從未讀取的檔案不再重新載入擴充功能，儲存一個頁面只會重新載入正在顯示它的分頁。[4.2.0](https://github.com/extension-js/extension.js/releases/tag/v4.2.0) 讓它底下的循環更穩。修好建置錯誤的那次儲存會重新建置頁面，被刪除又寫回的 content script 檔案會被重新建置，macOS 上的 [dev](/zh-Hant/docs/commands/dev) 也不再漏掉一次編輯。
+
+[4.4.0](https://github.com/extension-js/extension.js/releases/tag/v4.4.0) 讓重新建置本身更快。在一個大型專案上，每次重新建置都會執行的兩個步驟從大約 155 毫秒降到了 30 毫秒以內，一個缺少的檔案回來之後不用再儲存一次就會重新建置。
+
+## 腳本可以比對的錯誤
+
+4.2.0 給具名的建置警告和錯誤一個[穩定的代碼](/zh-Hant/docs/contracts/error-codes)，`--output json` 回報它們時不帶終端機排版，也不帶你機器上的路徑。4.3.0 把這一點延伸到了工作階段。一次沒有生效的重新載入會在 `--output json` 和 `events.ndjson` 裡回報 `W_RELOAD_NOT_APPLIED`，一個損壞的 `package.json` 會讓 `build`、`dev`、`start` 和 `preview` 以 `E_PACKAGE_JSON_INVALID` 停下。
+
+過去會卡住的失敗現在會結束。瀏覽器在 3 分鐘內沒有啟動，會以 `E_BROWSER_START_TIMEOUT` 回報，而重新建置繼續執行。從 4.4.0 起，解析失敗的 JSON 檔案依行和列回報，絕不引用它的內容。
+
+## 每個瀏覽器各自建置
+
+4.3.0 為 `firefox >= 98` 編譯 Firefox 輸出，為 `safari >= 15.4` 編譯 Safari 輸出，像 `"gecko:tabs"` 這樣帶前綴的權限[只留給它的瀏覽器](/zh-Hant/docs/features/browser-specific-fields)。[4.1.40](https://github.com/extension-js/extension.js/releases/tag/v4.1.40) 做了面向商店的那一半：
+
+- Firefox 建置會[拆分大檔案](/zh-Hant/docs/commands/build#firefox-建置會拆分大檔案)，讓 addons.mozilla.org 能解析每一個腳本，並點名它無法拆分的檔案。
+- [`icon_variants`](/zh-Hant/docs/implementation-guide/icons#圖示變體) 可以為每個瀏覽器建置。還不讀取這個鍵的瀏覽器，包括 Safari，會得到由你的變體填好的 `icons`。
+- `browser` polyfill 在 [Chromium 上預設關閉](/zh-Hant/docs/features/multi-platform-builds#polyfill-瀏覽器-api)，因為 Chromium 148 及之後的版本原生帶有 `browser`。要為更舊的版本保留它，傳入 `--polyfill`。
+
+4.1.39 加入了 `exclude` 鍵，它能[讓某個瀏覽器的建置不帶某個頁面或腳本](/zh-Hant/docs/features/special-folders#讓某個瀏覽器不帶某個檔案)，還加入了一個去掉 manifest `key` 的 Edge 商店 zip，而 `dist/edge` 為你的 OAuth 重新導向保留它。
+
+## MAIN world 腳本與 content script 樣式
+
+你的 background 在執行階段註冊或注入到 [MAIN world](/zh-Hant/docs/implementation-guide/content-scripts#main-world-注意事項) 的檔案現在可以在 dev 中運作。從 4.1.40 起，它會在 Chrome 與 Firefox 上載入自己的 chunk 並解析擴充功能 URL。使用 `polyfill: true` 時，4.2.0 不再把 `webextension-polyfill` 放進 MAIN world content script 和沙箱頁面，它在那裡會拋出錯誤。
+
+content script 的樣式得到了同樣的關注。元件樣式、CSS modules 和 Vue 的 `<style>` 區塊現在都能到達頁面，樣式表的編輯不用重新載入就會出現在開啟的分頁裡。
+
+## 乾淨啟動、立即結束的瀏覽器
+
+[4.4.1](https://github.com/extension-js/extension.js/releases/tag/v4.4.1) 關心的是視窗本身。在保留的 profile 上執行的 Chrome 工作階段不再以擴充功能被關閉而結束。Edge 不再顯示 "Installed theme, Undo" 提示列，Edge 與 Chromium 也都不再顯示 "unsupported command-line flag" 提示列。在 `preview` 和 `start` 裡按 Ctrl+C，會隨著瀏覽器處理程序結束而結束，過去要五秒，現在遠不到一秒。
+
+4.4.0 涵蓋了啟動。一個[固定的瀏覽器執行檔](/zh-Hant/docs/browsers/running-other-browsers)永遠不會被忽略，所以單獨的 `--gecko-binary` 就會執行一個 Gecko 瀏覽器，啟動失敗時會說出是哪個執行檔以及是什麼固定了它。在 Windows 上，Ctrl+C 會立即關閉瀏覽器，Firefox 工作階段會跟著瀏覽器度過一次自我更新。
+
+## 自帶 worker 的套件
+
+[4.4.2](https://github.com/extension-js/extension.js/releases/tag/v4.4.2) 是為那些帶著 `@ffmpeg/ffmpeg` 或某個 SQLite 建置這類重型套件的擴充功能準備的。URL 只有在執行階段才知道的 `import(url)` 和 `new Worker(new URL(url, import.meta.url))` 會保持原樣，過去它們會被編譯成一個必定拋出錯誤的呼叫。用 `?url` 匯入的模組會連同它匯入的檔案一起發布，對帶有 `exports` 對應的套件做 `?url` 匯入也能解析。
+
+依名稱從資料夾匯入的 service worker，例如 ``import(`./locales/${name}.js`)``，又可以建置了，這些檔案會放在 worker 裡面。
+
+## 你的設定會被遵循
+
+從 4.3.0 起，Babel 設定在 SWC 之前執行，tsconfig 的 `jsxImportSource` 和 `useDefineForClassFields` 會生效，`extension.config.js` 能看到指令的模式和瀏覽器。[4.1.41](https://github.com/extension-js/extension.js/releases/tag/v4.1.41) 放寬了[預設型別](/zh-Hant/docs/languages-and-frameworks/typescript#擴充功能-api-的型別)，讓它接受瀏覽器接受的呼叫，例如 `chrome.tabs.sendMessage(tabId, message, callback)`，不需要 `@types/chrome`。
+
+## 另外
+
+從 4.2.0 起，`.env`、`.npmrc` 和 `.git` 這類私有檔案永遠不會被複製進建置，即使它們在 `public/` 裡，正式建置會在某個公開環境變數的[名字像機密](/zh-Hant/docs/features/environment-variables#機密永遠不要使用-extension_public_-前綴)時發出警告。遙測從 4.2.0 起遵守 [`DO_NOT_TRACK`](/zh-Hant/docs/features/telemetry-and-privacy#退出方式)，`extension telemetry reset` 會刪除儲存的 ID。Safari 建置會使用[你自己的 App 圖示](/zh-Hant/docs/browsers/safari#app-身分與打包選項)，`npx extension@latest create my-extension --template=devtools-typescript-sqlite` 會建立一個由 SQLite 支撐的 DevTools 面板。
+
+12 月以即將到來的 4.4.3 開場。專案裡沒有安裝框架時，`.svelte` 或 `.vue` 檔案會說明該安裝什麼，正式建置會停下來，而不是發布未編譯的 Sass。下次再細說。
+
+Cezar Augusto<br/>
+Creator and Lead Developer, Extension.js
+
+</Update>
