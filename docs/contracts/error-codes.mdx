@@ -112,10 +112,11 @@ The table ships as `extension-develop/contract/codes.json`, see [Result envelope
 | ---- | ------- |
 | `E_BROWSER_NOT_FOUND` | No installed binary for the requested vendor. |
 | `E_BROWSER_BINARY_REQUIRED` | A `-based` target needs an explicit binary path. |
-| `E_BROWSER_BINARY_INVALID` | The pinned `--chromium-binary` or `--gecko-binary` does not exist, is not an executable file, or did not answer its version probe within 10 seconds. From the release after 4.1.39, a binary variable such as `FIREFOX_BINARY` that names a missing or non-executable path fails the same way. `start`, `dev`, and `preview` answer it with status `usage`. |
+| `E_BROWSER_BINARY_INVALID` | The pinned `--chromium-binary` or `--gecko-binary` does not exist, is not an executable file, or did not answer its version probe within 10 seconds. From the release after 4.1.39, a binary variable such as `FIREFOX_BINARY` that names a missing or non-executable path fails the same way. `start`, `dev`, and `preview` answer it with status `usage`. From 4.4.3, under WSL a pin that names a Windows `.exe` fails the same way. |
 | `E_BROWSER_LAUNCH` | The browser process failed to spawn or died at startup. From the release after 4.3.0, the message names a pinned binary and the flag or variable that pinned it. It also says that the file may not be a browser. |
 | `E_BROWSER_EXITED` | The launched browser exited while the server kept running. From the release after 4.3.0, when a pinned binary exits before the extension loads, the message names the path and what pinned it. It also says that the file may not be a browser. |
 | `E_BROWSER_START_TIMEOUT` | The browser never signalled startup. |
+| `E_NO_DISPLAY` | From 4.4.3. Linux only, WSL included: a headed launch found neither `DISPLAY` nor `WAYLAND_DISPLAY`, so no browser was started. `dev` keeps its server running, and `start` and `preview` exit `1`. Set `EXTENSION_HEADLESS=1`, start a display server, or pass `--no-browser`. See [WSL](/docs/browsers/wsl). |
 | `E_PROFILE_LOCKED` | The profile directory is held by another browser process. |
 | `E_INSTANCE_AMBIGUOUS` | More than one live instance matches the requested id. |
 | `E_BROWSER_DOWNLOAD` | Downloading or installing a browser failed. From the release after 4.1.41, a missing package runner answers `E_BROWSER_INSTALLER_NOT_FOUND` instead. From the release after 4.2.0, it also covers a package runner that is there but does not start, and an install fault of no known kind answers `E_INTERNAL` instead. |
@@ -154,6 +155,7 @@ From the release after 4.1.41, a CDP fault after launch that leaves the session 
 | ---- | ------- |
 | `E_DEV_SERVER_START` | The dev server failed to start. |
 | `E_PORT_UNAVAILABLE` | No free port could be bound near the requested one. |
+| `E_PORT_TAKEN` | From 4.4.3. The requested dev server port is in use, and `--strict-port` or `strictPort` asked for that exact port, so no other port was tried. |
 | `E_SESSION_EXISTS` | A live dev session already owns this project and browser, so the new session was refused. |
 | `E_RESTART_REQUIRED` | A file the running dev session depends on was removed or changed in a way it cannot apply, so the session must be restarted. |
 | `E_SHUTDOWN_TIMEOUT` | From the release after 4.1.41. A dev session did not stop within its 10 second bound, so the process exited with code `1`. |
@@ -260,12 +262,13 @@ Releases up to 4.1.41 reported many of these warnings under the `E_*` name with 
 | `W_API_UNSUPPORTED` | The code calls an extension API, or a form of one, that the target browser does not have. |
 | `W_WAR_EXPOSURE` | A file a script names is not reachable through `web_accessible_resources`, or the build exposed it more widely than the manifest lists. |
 | `W_CSS_NOT_APPLIED` | A stylesheet import or `url()` is kept in the output but the browser will not apply it where it sits. From the release after 4.2.0, it also marks a PostCSS or stylesheet setup step that did not run, such as a PostCSS config that does not load. Releases up to 4.2.0 gave those warnings `W_RESTART_REQUIRED`. |
-| `W_ENV_SECRET_PUBLIC` | An `EXTENSION_PUBLIC_` variable has a name that looks like a secret, and its value is written into the built code. |
+| `W_ENV_SECRET_PUBLIC` | An `EXTENSION_PUBLIC_` variable has a name that looks like a secret, and its value is written into the built code. From 4.4.3, it also marks an `EXTENSION_PUBLIC_` value that refers to a private variable whose name looks like a secret. |
 | `W_BUILD_CONSTANT_UNDEFINED` | A script reads a build constant that nothing defines, so it throws when it loads. |
 | `W_SCRIPT_WORLD_UNKNOWN` | A script is registered at runtime with a world the build cannot read, so it is treated as an isolated world script. |
 | `W_ENV_DEFINE_WRITTEN` | Project code writes to an env name that the build replaces with its value, so dotted reads of that name keep the build value. |
 | `W_ENV_NAME_RESERVED` | A `.env` file sets a name the build reserves for the browser or mode it compiles for, so the file value is ignored. |
 | `W_ENV_ASSET_NOT_UTF8` | An emitted `.json` or `.html` file holds a `$EXTENSION_` placeholder but is not UTF-8 text, so it ships byte for byte and the placeholder is left as written. From the release after 4.2.0. |
+| `W_ENV_REFERENCE_UNRESOLVED` | From 4.4.3. An env file value refers to a variable that nothing sets, or variables refer to each other in a loop, so the reference is kept as written. |
 | `W_COMPANION_EXTENSION_PATH` | A companion extension entry leads outside the project, is not an unpacked extension folder, or names a folder that does not exist, so the browser opens without it. |
 | `W_CDP_NOT_CONNECTED` | A `dev`, `start`, or `preview` session came up with no live CDP transport and stayed ready. Reload and HMR cannot attach. |
 | `W_CDP_TIMEOUT` | A CDP command or load timed out after launch, and the `dev`, `start`, or `preview` session stayed ready. Reload and HMR cannot attach. |

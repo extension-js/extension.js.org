@@ -91,6 +91,7 @@ extension start [path-or-url] [options]
 | `--extensions <list>`          | -                  | 用逗号分隔的协同扩展或商店 URL。                                         | 未设置             |
 | `--install [boolean]`          | -                  | 内部 flag。缺失依赖时安装项目依赖。                                      | 按命令默认行为     |
 | `--debug`                      | -                  | 启用维护者诊断信息。                                                     | 关闭               |
+| `--verbosity <silent\|error\|warn\|info\|debug>` | - | 从 4.4.3 起。命令打印多少内容。参见[全局标志](/zh-Hans/docs/workflows/global-flags)。 | `info` |
 
 在 Firefox 上，`--starting-url` 会在附加组件安装完成后才打开，所以你的 `document_start` content script 会在该页面上运行。从 4.1.39 之后的版本起，它不再替换你的扩展自己打开的标签页。
 
@@ -173,6 +174,7 @@ npx extension@latest start --no-open
 - `start --wait` 读到处于 `error` 状态的契约时，会打印一个指明原因的 `ok: false` 帧，例如浏览器根本没有启动时的 `E_BROWSER_LAUNCH`，或浏览器退出时的 `E_BROWSER_EXITED`。完整列表见 [ready.json 契约](/zh-Hans/docs/contracts/ready-json)。
 - 构建失败时会打印一个 `ok: false` 帧，其中 `status: "build-failed"`，随后进程以 `1` 退出。编译错误带 `error.code: "E_COMPILE"`。项目目录不存在带 `E_PROJECT_NOT_FOUND`，目录里没有 manifest 带 `E_MANIFEST_NOT_FOUND`，manifest 无法解析带 `E_MANIFEST_INVALID`。配置文件加载失败带 `E_CONFIG_LOAD`，远程 URL 没有给出可用的归档带 `E_REMOTE_ZIP_INVALID`、`E_REMOTE_FETCH_TIMEOUT` 或 `E_REMOTE_DOWNLOAD`。
 - `--chromium-binary` 或 `--gecko-binary` 固定的二进制有问题时会打印一个 `ok: false` 帧，其中 `status: "usage"`，`error.code: "E_BROWSER_BINARY_INVALID"`。这包括路径不存在、文件不可执行，以及二进制在 10 秒内没有应答版本探测。命令随即结束，不会留下任何运行中的进程。
+- 从 4.4.3 起，在 Linux 上 `DISPLAY` 和 `WAYLAND_DISPLAY` 都没有设置时，有界面的启动会在任何浏览器启动之前以 `1` 退出，并带有 `E_NO_DISPLAY`。请设置 `EXTENSION_HEADLESS=1`，或在显示服务器下运行。参见[在 WSL 下开发扩展](/zh-Hans/docs/browsers/wsl)。
 - 浏览器无法启动时会打印一个 `ok: false` 帧，其中 `status: "failed"`。二进制文件可执行但系统无法启动它，或 Firefox 在调试器应答之前就退出时为 `E_BROWSER_LAUNCH`，Firefox 在运行但调试器始终没有应答时为 `E_BROWSER_CONNECT`。
 - 从 4.1.41 之后的版本开始，浏览器拒绝加载扩展时会打印一个 `ok: false` 帧，其中 `status: "load-refused"`、`error.code: "E_EXTENSION_LOAD_REFUSED"`。`start` 会停止浏览器并以 `1` 退出。针对这次运行的 `start --wait` 会回答同样的状态和代码。见 [Manifest 拒绝](/zh-Hans/docs/debugging/manifest-refusals#被拒绝的加载会打印什么)。
 

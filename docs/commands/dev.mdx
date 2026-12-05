@@ -128,6 +128,7 @@ These cover the 80% case. Skip to the [full reference](#arguments-and-flags) for
 | `--no-polyfill`                | -                  | Disable the cross-browser polyfill.                                                                                                              | polyfill disabled                               |
 | `--starting-url <url>`         | -                  | Starting URL in launched browser.                                                                                                                | unset                                           |
 | `--port <port>`                | -                  | Requested dev server port. Use `0` for an OS-assigned port. See [how the port resolves](#how-the-port-resolves).                                 | `8080`                                          |
+| `--strict-port`                | -                  | From 4.4.3. Fail with `E_PORT_TAKEN` when the port is in use instead of moving to the next free one. Also `commands.dev.strictPort` in `extension.config.js`. See [how the port resolves](#how-the-port-resolves). | disabled                                        |
 | `--host <host>`                | -                  | Host to bind the dev server to. Use `0.0.0.0` for Docker/dev containers.                                                                         | `127.0.0.1`                                     |
 | `--public-host <host>`         | -                  | Connectable host the browser dials for HMR and the reload bridge, when it differs from the bind `--host` (remote/dev container).                 | bind host (`127.0.0.1` when bound to `0.0.0.0`) |
 | `--allowed-hosts <list>`       | -                  | Comma-separated host names the dev server answers besides localhost, IP addresses and `--public-host` (docker service names, tunnels, `*.local`). A leading dot allows every subdomain. Also `commands.dev.allowedHosts` in `extension.config.js`. See [bind host vs. connectable host](#bind-host-vs-connectable-host). | none                                            |
@@ -144,6 +145,7 @@ These cover the 80% case. Skip to the [full reference](#arguments-and-flags) for
 | `--enable-extension` | - | Turn the extension on in Safari Settings and allow it on other websites through macOS Accessibility, after a one-time grant for your terminal app. The run asks for its WebDriver session first, so quit Safari before you start. Safari can ask for Touch ID or your password. Safari targets only. | off |
 | `--parent-pid <pid>`           | -                  | Exit the dev server as soon as the given process ID dies. See [parent watchdog](#parent-watchdog).                                               | unset                                           |
 | `--debug`                      | -                  | Enable maintainer diagnostics.                                                                                                                   | disabled                                        |
+| `--verbosity <silent\|error\|warn\|info\|debug>` | - | From 4.4.3. How much the command prints. See [Verbosity](/docs/workflows/global-flags#verbosity). | `info` |
 
 On Firefox, `--starting-url` opens after the add-on installs, so your `document_start` content scripts run on that page. From the release after 4.1.39, it no longer replaces a tab that your extension opened.
 
@@ -164,6 +166,9 @@ These flags apply to `safari` and `webkit-based` targets only. Passing any of th
 | `--app-name <name>`       | Override the Safari app name.                                                            | the manifest `name`           |
 | `--bundle-id <id>`        | User-owned bundle identifier in reverse-DNS form. A malformed value fails before any build. | a generated `dev.extensionjs.*` id |
 | `--app-icon <path>` | Build the Safari app icon from this square PNG, ideally 1024 px, used as is. Without it, the icon is the manifest icon on a white plate, so a tile-shaped icon ends up as a tile inside a tile. | the plated manifest icon |
+| `--app-category <type>`  | From 4.4.3. App Store category of the Safari app, for example `public.app-category.productivity`. | unset |
+| `--uses-non-exempt-encryption [boolean]` | From 4.4.3. Answers the export compliance question in the Safari app, so an upload does not ask. Pass `false` when the app uses no encryption beyond what the system provides. | unset |
+| `--build-number <number>` | From 4.4.3. Build number of the Safari app, one to three whole numbers joined by periods. Raise it for each upload of the same version. | the manifest version |
 | `--macos-only [boolean]`  | Generate a macOS-only Xcode project. Pass `false` for a universal macOS + iOS project.   | `true`                        |
 | `--force-regenerate`      | Regenerate the Safari Xcode project even when up to date.                                | disabled                      |
 
@@ -190,6 +195,8 @@ The dev server keeps running. `--logs` has no effect on this target: the extensi
 ### How the port resolves
 
 `--port` is a request, not a guarantee. When the requested port is busy, the dev server walks upward to the nearest free port. `--port 0` asks the OS for any free port. Read the bound port from `ready.json`, not from the flag you passed.
+
+From 4.4.3, `--strict-port` turns the request into a requirement. When the port is in use, `dev` fails with `E_PORT_TAKEN` and tries no other port. Use it when a proxy, a tunnel, or a redirect URL names the port. The config form is `commands.dev.strictPort: true`. Only `dev` accepts it.
 
 `--port` sets the dev server port only. The control bridge listens on its own port, and no flag sets it. On the first run, the session asks the OS for a free port and stores it in `.extension-js/control-port-<browser>`. The next run asks for the same port, so a browser profile that still holds the old one can reconnect. When that port is busy, the OS assigns another. Read it from `controlPort` in `ready.json`.
 
@@ -313,6 +320,12 @@ Passing both `--wait` and `--no-browser` in the same command invocation exits wi
 
 From 4.1.21, a `--wait` that reads `ready.json` while the producer is still writing it treats the half-written file as one more transient state and keeps polling. Up to 4.1.20, one torn read failed the wait with a JSON parse error. A file that never parses still ends in `E_READY_TIMEOUT`, and the timeout message names the cause: `The last read of the file failed to parse as JSON`, followed by the parser's own error.
 
+### Reopen a closed browser
+
+The dev server keeps running when the browser closes. From 4.4.3, if `extension dev` runs in a terminal, press Enter there to open the browser again with the current build.
+
+Piped, CI, and `--output json` sessions never read input, so restart the command instead. Safari is not reopened.
+
 ### Machine output with `--output json`
 
 `--output json` prints a schema-1 envelope on stdout:
@@ -320,6 +333,7 @@ From 4.1.21, a `--wait` that reads `ready.json` while the producer is still writ
 - A plain `dev` run prints one `status: "started"` frame as the first stdout line, once the session exists and right before the `starting` frame. It carries the project path, browser list, requested port, and the dev server `pid`. `dev` never terminates on its own, so no result frame follows. The [lifecycle frames](/docs/contracts/lifecycle-stream) (`starting`, `compiled`, `ready`, and the ones after) follow on stdout, and human progress lines go to stderr, so every stdout line parses as JSON. Read `ready.json` for the live state.
 - A run refused before the session exists prints one `ok: false` frame and nothing else, with no `started` frame before it. That covers a missing manifest (`E_MANIFEST_NOT_FOUND`), a manifest that does not parse (`E_MANIFEST_INVALID`), a config file that fails to load (`E_CONFIG_LOAD`), and a remote URL that gives no usable archive (`E_REMOTE_ZIP_INVALID`, `E_REMOTE_FETCH_TIMEOUT`, `E_REMOTE_ACCESS_DENIED`, or `E_REMOTE_DOWNLOAD`).
 - A bad `--chromium-binary` or `--gecko-binary` pin does not stop the server. That covers a path that does not exist, a file that is not executable, and a binary that does not answer its version probe within 10 seconds. The contract goes to `error` with code `browser_launch_failed` and `browserLaunchFailedCode: "E_BROWSER_BINARY_INVALID"`. The failure frame carries that `readyCode` with `status: "usage"` and `error.code: "E_BROWSER_BINARY_INVALID"`, and a `dev --wait` against the session answers with the same status and code.
+- From 4.4.3, on Linux with neither `DISPLAY` nor `WAYLAND_DISPLAY` set, a headed launch does not stop the server either. The browser is not started, and the message carries `E_NO_DISPLAY` and how to continue. See [Developing extensions under WSL](/docs/browsers/wsl).
 - A pinned binary that is executable but that the system cannot start also keeps the server up. Its failure frame has `status: "failed"`, `error.code: "E_READY_ERROR_STATUS"`, and the `browser_launch_failed` `readyCode`.
 - A `dev --wait` run prints one `status: "ready"` frame on success. Its `value.results` array carries the full ready contract per browser.
 - Failures print one `ok: false` frame with an `error.code` (for example `E_READY_TIMEOUT`) before the process exits `1`. A contract in `error` status names its cause: `E_BROWSER_BINARY_INVALID` with `status: "usage"` when the pinned binary was refused, `E_BROWSER_LAUNCH` when the browser never started, `E_BROWSER_EXITED` when it exited before the extension loaded, and `E_COMPILE` for a compile error. See [the ready.json contract](/docs/contracts/ready-json) for the full list.

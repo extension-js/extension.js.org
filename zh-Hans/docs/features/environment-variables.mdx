@@ -235,6 +235,7 @@ Extension.js 在编译时把这些名称替换为它们的值。替换覆盖你�
 | `EXTENSION_FORCE_KILL_MS`         | 启动后 N 毫秒硬退出（默认：auto-exit + 4000）。只有在它截断了一次 auto-exit 的收尾时才以 `1` 退出，先于收尾触发时以 `0` 退出 | CI 清理的健壮性                                                   |
 | `EXTENSION_VERBOSE`               | 在所选流程中输出详细诊断                                                                              | 调试 CLI 行为                                                     |
 | `EXTENSION_DEBUG`                 | 启用调试输出通道（设为 `1`/`true`），等价于传入 `--debug`                                             | 不改动命令即可诊断 CLI 行为                                       |
+| `EXTENSION_VERBOSITY`             | 从 4.4.3 起。CLI 打印多少内容：`silent`、`error`、`warn`、`info` 或 `debug`，等价于 `--verbosity`。标志优先于它 | 不改动命令即可让 CI 日志更安静 |
 | `EXTENSION_AUTHOR_MODE`           | `EXTENSION_DEBUG` 的旧别名；显式设置的 `EXTENSION_DEBUG` 值优先                                       | 已被取代，请改用 `EXTENSION_DEBUG`                                |
 | `EXTENSION_OUTPUT`                | 强制机器输出（`json` 或 `ndjson`）；人类可读的 stdout 会静音，其他任何值都表示 pretty                 | 对被包装的调用而言，与 `--output` 效果相同                        |
 | `EXTENSION_CLI_NO_BROWSER`        | 在 CLI 中禁用浏览器启动(设为 `1`)                                                                     | 等价于 `--no-browser` 标志                                        |
@@ -244,7 +245,7 @@ Extension.js 在编译时把这些名称替换为它们的值。替换覆盖你�
 | `EXTENSION_WATCH_POLL_INTERVAL`   | 开启轮询时的轮询间隔（毫秒，默认 `1000`）                                                             | 在重建延迟与 CPU 开销之间做取舍                                   |
 | `EXTENSION_TMP_PROFILE_MAX_AGE_HOURS` | 启动时清扫临时托管 profile 的年龄阈值（小时，默认 `12`）                                          | 在 CI 中更快地保留或回收临时 profile                              |
 | `EXTENSION_USE_SYSTEM_PROFILE`    | 用系统浏览器 profile 启动，而不是托管 profile（设为 `true`）。`EXTJS_USE_SYSTEM_PROFILE` 是可接受的别名。仅限 Chromium 家族，Gecko 目标会在启动前被拒绝（[详情](/zh-Hans/docs/browsers/browser-profile)） | 需要你真实登录状态与扩展的会话                                    |
-| `EXTENSION_HEADLESS`              | 强制使用 headless 后端（设为 `1`/`true`）                                                             | macOS 上自动化会话的抢焦点防护                                    |
+| `EXTENSION_HEADLESS`              | 强制使用 headless 后端（设为 `1`/`true`）                                                             | macOS 上自动化会话的抢焦点防护，以及没有显示的 Linux 或 WSL 会话                                    |
 | `EXTENSION_PREFER_CHROMIUM_SNAPSHOT` | 优先使用托管的 Chromium tip-of-tree 快照，而不是系统的稳定版浏览器（设为 `true`）                  | 针对最新的 Chromium 做测试                                        |
 | `EXTENSIONJS_BINARIES_IN_DIST`    | 把托管的浏览器二进制存到项目的 `dist/` 下，而不是共享缓存（设为 `1`）                                 | 完全自包含的项目检出                                              |
 | `EDGE_BINARY`                     | `--browser=edge` 要启动的 Edge 二进制的绝对路径。路径不存在或不可执行时以 `E_BROWSER_BINARY_INVALID` 失败 | 非标准的 Edge 安装位置                                            |
@@ -357,6 +358,26 @@ PRIVATE_KEY=abc123  # Not injected into JS bundles
 
 **重要：** Extension.js 不会把没有 `EXTENSION_PUBLIC_` 前缀的变量注入 JS 产物。  
 但输出的 `.json` / `.html` 文件中的占位符可以解析 `$EXTENSION_*` 标记，所以不要在静态资产模板里引用密钥。
+
+### 引用另一个变量
+
+从 4.4.3 起，env 文件里的值可以用 `${NAME}`、`$NAME` 或 `${NAME:-fallback}` 引用另一个变量：
+
+```ini
+# .env
+API_HOST=api.example.com
+EXTENSION_PUBLIC_API_URL=https://${API_HOST}/v1
+EXTENSION_PUBLIC_CDN_URL=${CDN_URL:-https://cdn.example.com}
+EXTENSION_PUBLIC_COUPON='SAVE$NOW'
+```
+
+引用读到的是该变量最终的值。这个值可以来自任何生效的 env 文件，也可以来自 shell，与各行的先后顺序无关。变量未设置或为空时，使用 fallback。
+
+要写字面的美元符号，请写 `\$`，或者使用单引号。
+
+引用的名字没有任何地方设置时，引用保持原样，循环引用也一样。出现循环引用时，或者某个 `EXTENSION_PUBLIC_*` 的值引用了未设置的名字时，构建会以 `W_ENV_REFERENCE_UNRESOLVED` 发出警告。
+
+引用了私有变量的 `EXTENSION_PUBLIC_*` 值会把那个变量的值一起发布出去。当私有变量的名字看起来像密钥时，生产构建会以 `W_ENV_SECRET_PUBLIC` 发出警告。
 
 ## 使用环境变量
 

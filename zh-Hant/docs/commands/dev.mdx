@@ -124,6 +124,7 @@ extension dev [path-or-url] [options]
 | `--no-polyfill`                | -                  | 停用跨瀏覽器 polyfill。                                                                                            | 預設停用 polyfill       |
 | `--starting-url <url>`         | -                  | 啟動瀏覽器後開啟的 URL。                                                                                           | 未設                    |
 | `--port <port>`                | -                  | 請求的開發伺服器埠號。設 `0` 讓作業系統指定。參見[埠號如何決定](#埠號如何決定)。                                   | `8080`                  |
+| `--strict-port`                | -                  | 從 4.4.3 起。埠號被占用時以 `E_PORT_TAKEN` 失敗，而不是換到下一個空閒埠號。也可以寫成 `extension.config.js` 裡的 `commands.dev.strictPort`。參見[埠號如何決定](#埠號如何決定)。 | 停用                    |
 | `--host <host>`                | -                  | 開發伺服器要綁定的主機。Docker/dev container 請用 `0.0.0.0`。                                                      | `127.0.0.1`             |
 | `--public-host <host>`         | -                  | 當可連線的主機與綁定用的 `--host` 不同時(遠端/dev container),瀏覽器為 HMR 與重新載入橋接所撥號的主機。            | 綁定主機(綁到 `0.0.0.0` 時為 `127.0.0.1`) |
 | `--allowed-hosts <list>`       | -                  | 以逗號分隔的主機名稱,開發伺服器除 localhost、IP 位址與 `--public-host` 之外另外回應它們(docker 服務名稱、隧道、`*.local`)。前導的點允許所有子網域。也可以寫在 `extension.config.js` 的 `commands.dev.allowedHosts` 裡。參見[綁定主機與可連線主機](#綁定主機與可連線主機)。 | 無                      |
@@ -140,6 +141,7 @@ extension dev [path-or-url] [options]
 | `--enable-extension` | - | 透過 macOS 輔助使用在 Safari 設定中啟用擴充功能，並允許它存取其他網站，前提是你的終端機 app 已取得一次性授權。執行會先要求它的 WebDriver 工作階段，所以開始之前請先結束 Safari。Safari 可能要求 Touch ID 或密碼。僅適用於 Safari 目標。 | 停用 |
 | `--parent-pid <pid>`           | -                  | 指定的處理程序 ID 一旦死亡就立即結束 dev 伺服器。參見[父程序看門狗](#父程序看門狗)。                               | 未設                    |
 | `--debug`                      | -                  | 啟用維護者診斷。                                                                                                   | 停用                    |
+| `--verbosity <silent\|error\|warn\|info\|debug>` | - | 從 4.4.3 起。指令印出多少內容。參見[全域旗標](/zh-Hant/docs/workflows/global-flags)。 | `info` |
 
 在 Firefox 上，`--starting-url` 會在附加元件安裝完成後才開啟，所以你的 `document_start` content script 會在該頁面上執行。從 4.1.39 之後的版本起，它不再取代你的擴充功能自己開啟的分頁。
 
@@ -159,6 +161,9 @@ extension dev [path-or-url] [options]
 | `--safari-binary <path>` | 打包後用來開啟的 Safari 執行檔。                                 | 系統 Safari                       |
 | `--app-name <name>`      | 覆寫 Safari 應用程式名稱。                                       | manifest 的 `name`                |
 | `--bundle-id <id>`       | 由你自己擁有、反向 DNS 形式的 bundle 識別碼。格式錯誤會在任何建置前失敗。 | 自動產生的 `dev.extensionjs.*` id |
+| `--app-category <type>`  | 從 4.4.3 起。Safari 應用程式的 App Store 類別，例如 `public.app-category.productivity`。 | 未設 |
+| `--uses-non-exempt-encryption [boolean]` | 從 4.4.3 起。在 Safari 應用程式裡回答出口合規問題，這樣上傳時就不會再問。應用程式除了系統提供的加密之外不使用其他加密時，傳 `false`。 | 未設 |
+| `--build-number <number>` | 從 4.4.3 起。Safari 應用程式的建置編號，由一到三個以句點連接的整數組成。同一版本每次上傳都要調大它。 | manifest 的版本號 |
 | `--macos-only [boolean]` | 產生僅限 macOS 的 Xcode 專案。傳入 `false` 可產生 macOS + iOS 通用專案。 | `true`                            |
 | `--force-regenerate`     | 即使 Safari Xcode 專案已是最新,仍重新產生。                      | 停用                              |
 
@@ -185,6 +190,8 @@ the emulated Chromium origin https://browsers.extension.land did not answer, so 
 ### 埠號如何決定
 
 `--port` 是一個請求,不是保證。當請求的埠號被占用時,開發伺服器會往上找最近的空閒埠號。`--port 0` 會向作業系統要一個任意空閒埠號。請從 `ready.json` 讀取實際綁定的埠號,而不是你傳入的那個旗標。
+
+從 4.4.3 起，`--strict-port` 把這個請求變成硬性要求。埠號被占用時，`dev` 以 `E_PORT_TAKEN` 失敗，不再嘗試其他埠號。當代理、通道或重新導向 URL 寫死了埠號時使用它。設定寫法是 `commands.dev.strictPort: true`。只有 `dev` 接受它。
 
 `--port` 只設定開發伺服器的埠號。控制橋監聽它自己的埠號,沒有任何旗標能設定它。第一次執行時,工作階段向作業系統要一個空閒埠號,並把它存進 `.extension-js/control-port-<browser>`。下一次執行會請求同一個埠號,這樣仍然記著舊埠號的瀏覽器設定檔可以重新連上。這個埠號被占用時,作業系統會另外分配一個。請從 `ready.json` 的 `controlPort` 讀取它。
 
@@ -308,6 +315,12 @@ npx extension@latest dev --no-open
 
 從 4.1.21 開始，當 `--wait` 在產生者還在寫入 `ready.json` 時讀到它，會把這個寫到一半的檔案當作又一種暫態，繼續輪詢。到 4.1.20 為止，一次撕裂讀取會讓等待以 JSON 解析錯誤失敗。始終無法解析的檔案仍會以 `E_READY_TIMEOUT` 結束，逾時訊息會點明原因：`The last read of the file failed to parse as JSON`，後面接著解析器自己的錯誤。
 
+### 重新開啟已關閉的瀏覽器
+
+瀏覽器關閉後開發伺服器會繼續執行。從 4.4.3 起，如果 `extension dev` 執行在終端機裡，在那個終端機按 Enter，就會用目前的建置重新開啟瀏覽器。
+
+透過管線執行的工作階段、CI 工作階段和 `--output json` 工作階段從不讀取輸入，所以請改為重新啟動指令。Safari 不會被重新開啟。
+
 ### 用 `--output json` 取得機器輸出
 
 `--output json` 會在 stdout 印出 schema-1 信封,每行一個 JSON 物件:
@@ -315,6 +328,7 @@ npx extension@latest dev --no-open
 - 一般的 `dev` 執行會在工作階段建立之後、緊接在 `starting` 訊框之前,把一個 `status: "started"` 訊框當作 stdout 的第一行印出。它帶有專案路徑、瀏覽器清單、請求的埠號,以及開發伺服器的 `pid`。`dev` 不會自行結束,所以後面不會再有結果訊框。接下來的 [生命週期訊框](/zh-Hant/docs/contracts/lifecycle-stream)(`starting`、`compiled`、`ready` 以及之後的訊框)同樣寫到 stdout,給人看的進度行則寫到 stderr,因此 stdout 的每一行都能以 JSON 解析。即時狀態請讀 `ready.json`。
 - 在工作階段建立之前就被拒絕的執行只會印出一個 `ok: false` 訊框,前面沒有 `started` 訊框。這包括缺少 manifest(`E_MANIFEST_NOT_FOUND`)、manifest 無法解析(`E_MANIFEST_INVALID`)、設定檔載入失敗(`E_CONFIG_LOAD`),以及遠端 URL 沒有提供可用的封存檔(`E_REMOTE_ZIP_INVALID`、`E_REMOTE_FETCH_TIMEOUT` 或 `E_REMOTE_DOWNLOAD`)。
 - `--chromium-binary` 或 `--gecko-binary` 固定的執行檔有問題時,伺服器不會停止。這包括路徑不存在、檔案無法執行,以及執行檔在 10 秒內沒有回應版本探測。契約會進入 `error`,代碼為 `browser_launch_failed`,並帶 `browserLaunchFailedCode: "E_BROWSER_BINARY_INVALID"`。失敗訊框帶著該 `readyCode`,其中 `status: "usage"`,`error.code: "E_BROWSER_BINARY_INVALID"`,對該工作階段執行的 `dev --wait` 也會以同樣的狀態與代碼回應。
+- 從 4.4.3 起，在 Linux 上 `DISPLAY` 與 `WAYLAND_DISPLAY` 都沒有設定時，有介面的啟動同樣不會讓伺服器停止。瀏覽器不會啟動，訊息帶有 `E_NO_DISPLAY` 以及接下來怎麼做。參見[在 WSL 下開發擴充功能](/zh-Hant/docs/browsers/wsl)。
 - 固定的執行檔可以執行但系統無法啟動它時,伺服器同樣保持運作。失敗訊框的 `status: "failed"`,`error.code: "E_READY_ERROR_STATUS"`,`readyCode` 為 `browser_launch_failed`。
 - `dev --wait` 成功時會印出一個 `status: "ready"` 訊框。它的 `value.results` 陣列會逐一瀏覽器帶出完整的就緒契約。
 - 失敗時會在程序以 `1` 結束前,印出一個帶有 `error.code`(例如 `E_READY_TIMEOUT`)的 `ok: false` 訊框。處於 `error` 狀態的契約會指明原因:固定的執行檔遭拒時是帶 `status: "usage"` 的 `E_BROWSER_BINARY_INVALID`,瀏覽器根本沒有啟動時是 `E_BROWSER_LAUNCH`,在擴充功能載入之前就結束時是 `E_BROWSER_EXITED`,編譯錯誤是 `E_COMPILE`。完整清單見 [ready.json 契約](/zh-Hant/docs/contracts/ready-json)。

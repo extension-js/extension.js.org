@@ -28,6 +28,7 @@ export const COMMAND_SOURCES = {
   reload: ["act.ts"],
   open: ["act.ts"],
   doctor: ["doctor.ts"],
+  docs: ["docs.ts"],
   capabilities: ["capabilities.ts"],
   telemetry: ["telemetry.ts"],
   publish: ["publish.ts"],

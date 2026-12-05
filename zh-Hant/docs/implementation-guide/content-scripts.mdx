@@ -221,6 +221,92 @@ export default function main() {
 
 這次清掃需要一個 dev 工作階段。正式建置沒有需要復原的重新載入。
 
+### 在單頁應用程式中跟隨導覽
+
+content script 在每個 document 裡只執行一次。單頁應用程式改變 URL 時不會載入新的 document，所以腳本必須自己發現這次變化。
+
+Navigation API 會用 `navigatesuccess` 事件回報每一次變化。Chrome 和 Edge 102、Firefox 147、Safari 26.2 以及它們之後的每個版本都帶有它。在沒有這個 API 的地方，這個範例用計時器比較 URL。`mount()` 回傳一個清理函式，上一次的清理會在下一次掛載之前執行：
+
+```ts
+function mount() {
+  const badge = document.body.appendChild(document.createElement("div"));
+  badge.textContent = location.pathname;
+  return () => badge.remove();
+}
+
+export default function main() {
+  const controller = new AbortController();
+  const { signal } = controller;
+  let cleanup = mount();
+  let lastUrl = location.href;
+
+  const remount = () => {
+    if (location.href === lastUrl) return;
+    lastUrl = location.href;
+    cleanup();
+    cleanup = mount();
+  };
+
+  if ("navigation" in window) {
+    window.navigation.addEventListener("navigatesuccess", remount, { signal });
+  } else {
+    const timer = setInterval(remount, 500);
+    signal.addEventListener("abort", () => clearInterval(timer));
+  }
+
+  signal.addEventListener("abort", () => cleanup());
+  return () => controller.abort();
+}
+```
+
+TypeScript 從 6.0 版起為 `window.navigation` 提供型別。
+
+### 在擴充功能重新載入或被移除時停下來
+
+在更新、重新載入或解除安裝之後，Chromium 會讓舊副本帶著一個已經失效的擴充功能情境，在開啟的分頁裡繼續執行。在那裡，`chrome.runtime.id` 是 `undefined`，呼叫擴充功能 API 會拋出 `Extension context invalidated.`
+
+把同一個 `AbortController` 的 signal 傳給每一個 listener。使用 API 之前先檢查 `chrome.runtime?.id`，id 消失時就 abort。`chrome.runtime.connect()` 得到的 port 能替這項檢查提供一個事件，因為擴充功能消失時它的 `onDisconnect` 會觸發：
+
+```ts
+const onScroll = () => {
+  // Your scroll handler.
+};
+
+export default function main() {
+  const controller = new AbortController();
+  const { signal } = controller;
+
+  const watch = () => {
+    chrome.runtime.connect().onDisconnect.addListener(() => {
+      setTimeout(() => {
+        if (signal.aborted) return;
+        if (chrome.runtime?.id) watch();
+        else controller.abort();
+      }, 1000);
+    });
+  };
+
+  watch();
+  window.addEventListener("scroll", onScroll, { signal });
+
+  const timer = setInterval(() => {
+    if (!chrome.runtime?.id) return controller.abort();
+    // Your periodic work, extension API calls included.
+  }, 5000);
+
+  signal.addEventListener("abort", () => clearInterval(timer));
+  return () => controller.abort();
+}
+```
+
+service worker 進入閒置時 port 也會關閉，而且在 port 關閉的那一刻 `chrome.runtime.id` 仍然有值。所以這個範例在一秒之後才讀取 id。id 仍然有值時，它會重新連線，而這會啟動 service worker。
+
+背景需要有一個監聽這個 port 的 listener。沒有的話，port 一開啟就會關閉：
+
+```ts
+chrome.runtime.onConnect.addListener(() => {});
+```
+
 ## 執行階段包裹器行為
 
 - Extension.js 用掛載／runtime 輔助器包裹 content script 模組。

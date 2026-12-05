@@ -122,6 +122,20 @@ async function fetchCSS() {
 
 shadow root 内部的 `@font-face` 规则不会生效。字体族解析针对的是 document，而不是 shadow tree。请改为把字体族注册到 `document.fonts` 上。完整示例见 [CSS、Sass 与 Less](/zh-Hans/docs/implementation-guide/css#内容脚本中的网页字体)。
 
+### 已注册的属性
+
+浏览器只认 document 样式表里的 `@property` 规则，shadow root 内部样式表里的不算。Tailwind CSS v4 的阴影、ring、渐变、变换和边框都依赖这类规则。
+
+从 4.4.3 起，对于你的 content script 导入的样式表，Extension.js 会替你处理这件事。当样式表含有 `@property` 规则时，Extension.js 还会把这些规则的一份副本放进页面的 document，除此之外什么都不放。这份副本位于 document 开头的一个 `<style data-extjs-css-properties>` 元素里，排在页面自己的样式表之前。你不需要改任何代码。
+
+页面和你的 shadow root 共用每一份注册，所以有两种情况要留意。
+
+页面注册了同名属性时，页面保留它自己的定义。你的 shadow root 也会读到那份定义，因为一个 document 里每个名字只有一份注册。
+
+页面使用了同名属性却没有注册时，它会开始读到你的注册。请给你自己注册的属性取页面不太可能用到的名字。
+
+`@media` 或 `@supports` 内的规则会保留它的条件。`@layer` 内的规则放进去时不带该 layer。
+
 ## 重载行为
 
 Extension.js 重载 content script 的方式，是把整个 bundle 重新注入一遍。它不会在活着的页面里做模块热替换。
@@ -192,7 +206,7 @@ return () => {
 - 宿主元素上的 `all: initial !important` 要一直留着。
 - 除非你有理由隐藏这棵树，否则选择 `mode: "open"`。closed 的根更难调试。
 - 查询你自己的节点时，请在 `shadowRoot` 内部查，绝不要在 `document` 里查。
-- 不要依赖 `data-extjs-*` 属性。它们只为开发循环而存在。
+- 不要依赖 `data-extjs-*` 属性。它们是 Extension.js 的内部实现。
 
 ## 下一步
 

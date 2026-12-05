@@ -129,7 +129,9 @@ That writes `build/chrome` and `build/<name>-<version>-chrome.zip`, and `dist/ch
 | `--no-polyfill`          | -               | Disables the cross-browser polyfill.                                                                        | polyfill disabled        |
 | `--zip [boolean]`        | -               | Creates a packaged zip artifact in any mode.                                                                | `false`                  |
 | `--zip-source [boolean]` | -               | Includes source files in zip output.                                                                        | `false`                  |
-| `--zip-filename <name>`  | -               | Names both the distribution and the source archive. The browser is always appended to the distribution name. | sanitized extension name, version and browser |
+| `--zip-source-include <globs>` | -         | From 4.4.3. Comma-separated globs, read from the project folder, of files that the source archive takes even when `.gitignore` ignores them. Env files, keys, and `node_modules` stay out. See [Zip behavior](#zip-behavior). | unset |
+| `--zip-source-exclude <globs>` | -         | From 4.4.3. Comma-separated globs, read from the project folder, of files that the source archive leaves out. An exclude wins over an include. | unset |
+| `--zip-filename <name>`  | -               | Names both the distribution and the source archive. The browser is always appended to the distribution name. From 4.4.3, it takes the tokens `{name}`, `{version}`, `{versionName}`, and `{browser}`. | sanitized extension name, version and browser |
 | `--zip-dir <path>`       | -               | From the release after 4.1.39. Writes the ZIP files to this folder, relative to the project root or absolute. See [Zip behavior](#zip-behavior). | the folder that holds `dist/<browser>` |
 | `--source-maps [boolean]` | -              | From the release after 4.1.39. Writes a `.map` file beside each script and stylesheet of a production build. The maps stay out of the ZIP file. See [Source maps for a production build](#source-maps-for-a-production-build). | `false` |
 | `--out-dir <path>`       | -               | Writes the build to `<path>/<browser>` instead of `dist/<browser>`, relative to the project root, so a production build can sit beside a dev session that serves `dist`. A build into the folder a live dev session serves is refused with `E_DEV_SESSION_DIST_SHARED`, see [Building beside a dev session](#building-beside-a-dev-session). | `dist`                   |
@@ -143,6 +145,7 @@ That writes `build/chrome` and `build/<name>-<version>-chrome.zip`, and `dist/ch
 | `--install [boolean]`    | -               | Internal flag. Install project dependencies when missing. Lifecycle scripts stay disabled unless `EXTENSION_ALLOW_INSTALL_SCRIPTS=true`. | installs when `node_modules` is missing |
 | `--output <pretty\|json>`| -               | Result format. `json` prints a schema-1 envelope on stdout.                                                 | `pretty`                 |
 | `--debug`                | -               | Enable maintainer diagnostics.                                                                              | disabled                 |
+| `--verbosity <silent\|error\|warn\|info\|debug>` | - | From 4.4.3. How much the command prints. See [Verbosity](/docs/workflows/global-flags#verbosity). | `info` |
 
 `--author` and `--author-mode` are hidden, deprecated aliases for `--debug`.
 
@@ -157,6 +160,9 @@ These flags apply to `safari` and `webkit-based` targets only. Passing any of th
 | `--bundle-id <id>`       | User-owned bundle identifier in reverse-DNS form. A malformed value fails before any build. | a generated `dev.extensionjs.*` id |
 | `--development-team <id>` | Apple Developer team id to sign the Safari app with. Without it the build is ad-hoc signed, which Safari accepts and lists normally. | unset (ad-hoc signed) |
 | `--app-icon <path>` | Build the Safari app icon from this square PNG, ideally 1024 px, used as is. Without it, the icon is the manifest icon on a white plate, so a tile-shaped icon ends up as a tile inside a tile. | the plated manifest icon |
+| `--app-category <type>`  | From 4.4.3. App Store category of the Safari app, for example `public.app-category.productivity`. | unset |
+| `--uses-non-exempt-encryption [boolean]` | From 4.4.3. Answers the export compliance question in the Safari app, so an upload does not ask. Pass `false` when the app uses no encryption beyond what the system provides. | unset |
+| `--build-number <number>` | From 4.4.3. Build number of the Safari app, one to three whole numbers joined by periods. Raise it for each upload of the same version. | the manifest version |
 | `--macos-only [boolean]` | Generate a macOS-only Xcode project. Pass `false` for a universal macOS + iOS project.      | `true`                             |
 | `--force-regenerate`     | Regenerate the Safari Xcode project even when up to date.                                   | disabled                           |
 
@@ -206,8 +212,10 @@ A development-mode build is shippable. It keeps the CSP and permissions you wrot
 | `--zip-filename` | Sets custom zip name                    | CI naming conventions                |
 | `--zip-dir`      | Sets the folder for the ZIP files       | A release folder outside `dist`      |
 | `--zip-source`   | Adds source archive alongside artifacts | Compliance/review pipelines          |
+| `--zip-source-include` | Adds files to the source archive | Files outside the project that a rebuild needs |
+| `--zip-source-exclude` | Keeps files out of the source archive | Files that a reviewer does not need |
 
-Each zip lands in `dist/`, beside the `dist/<browser>` folder rather than inside it, because `dist/<browser>` is what a store upload or a load-unpacked takes whole. Without `--zip-filename`, the name is the manifest `name` lowercased with every character outside `a-z0-9` and spaces removed, remaining spaces turned into dashes, then the manifest `version` and the browser. A manifest named `My Extension+` at version `1.0.0` packages as `dist/my-extension-1.0.0-chrome.zip`. Because the name is rewritten, read the emitted path from the build output instead of composing it from the manifest name. Under `--output json`, each archive is listed in `zip_artifacts` with its path and size.
+Each zip lands in `dist/`, beside the `dist/<browser>` folder rather than inside it, because `dist/<browser>` is what a store upload or a load-unpacked takes whole. Without `--zip-filename`, the name is the manifest `name` lowercased, with accents dropped and every character outside `a-z0-9`, spaces, hyphens, and underscores removed. Runs of spaces and hyphens become one hyphen. Then come the manifest `version` and the browser. A manifest named `My Extension+` at version `1.0.0` packages as `dist/my-extension-1.0.0-chrome.zip`. From 4.4.3, a hyphen or underscore that the name already has stays, so `tab-manager` packages as `dist/tab-manager-1.0.0-chrome.zip`. Releases up to 4.4.2 wrote `tabmanager-1.0.0-chrome.zip`, so update a script that reads the old name. Because the name is rewritten, read the emitted path from the build output instead of composing it from the manifest name. Under `--output json`, each archive is listed in `zip_artifacts` with its path and size.
 
 `--zip-filename` names both archives, and the browser is always appended to the distribution archive, so two browsers built with the same name in separate runs never write over each other. Passing `--zip-filename=review-bundle.zip` with `--zip-source` on a Chrome build writes `dist/review-bundle-chrome.zip` and `dist/review-bundle-source.zip`. The source archive is the same for every browser, so its name carries none, and one build writes one source archive. A name that already ends in the browser is left alone. Building `--browser=edge,chrome --zip-filename=my-extension.zip` writes `dist/my-extension-edge.zip` and `dist/my-extension-chrome.zip`.
 
@@ -216,6 +224,10 @@ From the release after 4.1.39, `--zip-dir <path>` chooses the folder that the ZI
 The build stops with an error for two paths. One is a relative path that leaves the project, such as `../release`. Pass an absolute path to write outside the project. The other is a folder inside `dist/<browser>`, because that folder ships whole.
 
 `--zip-filename` sets the name only. A folder in its value is dropped, so `--zip-filename=out/review.zip` on a Chrome build names the file `review-chrome.zip`.
+
+From 4.4.3, `--zip-filename` fills four tokens: `{name}`, `{version}`, `{versionName}`, and `{browser}`. `{name}` is the sanitized extension name. `{versionName}` is the manifest `version_name` made safe for a file name, or the version when the manifest has none. On a Chrome build of `My Extension+` at version `1.0.0`, `--zip-filename="{name}-v{version}"` writes `dist/my-extension-v1.0.0-chrome.zip`. A name that holds `{browser}` gets no second browser appended. Any other token stays as written, and the build warns.
+
+From 4.4.3, the source archive of a project inside a workspace starts at the workspace root. A reviewer can then install and build from it. `--zip-source-include` and `--zip-source-exclude` add files to the source archive or keep files out of it. The same settings go in `extension.config.js` as `commands.build.zipSourceInclude` and `commands.build.zipSourceExclude`. See [A project inside a workspace](/docs/publishing/package-for-the-stores#a-project-inside-a-workspace).
 
 From the release after 4.2.0, a compile that fails creates no ZIP file, because `dist/<browser>` still holds the build before it. A ZIP file that cannot be written fails the build with `E_ZIP_SKIPPED`, and the closing line `Build failed with 1 error.` adds that the output folder is in place and loads as built.
 
@@ -450,6 +462,7 @@ The build turns minification off for the whole bundle, dependencies included, be
 - **Check build logs:** Review logs for warnings and missing assets after each build.
 - **Optimize your manifest:** Keep `manifest.json` compatible with every target browser.
 - **Name artifacts intentionally:** Use `--zip-filename` for stable CI artifact naming.
+- **Close what your config opens:** From 4.4.3, `build` exits when the build is done, even when `extension.config.js` leaves a timer or a server open. Do not rely on an open handle to keep the command alive.
 - **Validate target output:** Check each `dist/<browser>` folder before publishing. A later `dev` session overwrites that same folder with a dev-instrumented build that adds permissions such as `scripting`, `tabs`, `management`, and `storage`, unions the match patterns of your content scripts into `host_permissions`, and lists `hot/*` and `extension-js-control.json` as web-accessible resources for those same matches. A project with no content scripts gets neither of the last two. Run `build` again before you package or publish.
 
 ## Next steps

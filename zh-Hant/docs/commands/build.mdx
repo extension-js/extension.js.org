@@ -128,7 +128,9 @@ npx extension@latest build --out-dir build --zip
 | `--no-polyfill`          | -               | 關閉跨瀏覽器 polyfill。                                                             | polyfill 預設停用   |
 | `--zip [boolean]`        | -               | 在任何模式下都產生打包好的 zip 產物。                                                             | `false`             |
 | `--zip-source [boolean]` | -               | 在 zip 輸出中包含原始檔。                                                           | `false`             |
-| `--zip-filename <name>`  | -               | 同時命名發佈壓縮檔與原始碼壓縮檔。發佈壓縮檔一定會附加瀏覽器名稱。                      | 清理過的擴充功能名稱、版本與瀏覽器 |
+| `--zip-source-include <globs>` | -         | 從 4.4.3 起。逗號分隔的 glob，從專案資料夾讀取，指定即使被 `.gitignore` 忽略也要放進原始碼壓縮檔的檔案。env 檔案、金鑰和 `node_modules` 仍然不會進入。見 [Zip 行為](#zip-行為)。 | 未設定 |
+| `--zip-source-exclude <globs>` | -         | 從 4.4.3 起。逗號分隔的 glob，從專案資料夾讀取，指定原始碼壓縮檔不帶的檔案。exclude 優先於 include。 | 未設定 |
+| `--zip-filename <name>`  | -               | 同時命名發佈壓縮檔與原始碼壓縮檔。發佈壓縮檔一定會附加瀏覽器名稱。從 4.4.3 起，它接受 `{name}`、`{version}`、`{versionName}` 和 `{browser}` 這幾個 token。                      | 清理過的擴充功能名稱、版本與瀏覽器 |
 | `--zip-dir <path>`       | -               | 從 4.1.39 之後的版本起。把 ZIP 檔寫到這個資料夾，路徑相對於專案根目錄，也可以是絕對路徑。見 [Zip 行為](#zip-行為)。 | `dist/<browser>` 所在的資料夾 |
 | `--source-maps [boolean]` | -              | 從 4.1.39 之後的版本起。在正式建置的每個腳本與樣式表旁邊寫出一個 `.map` 檔。這些 map 不會進入 ZIP 檔。見 [正式建置的 source map](#正式建置的-source-map)。 | `false` |
 | `--out-dir <path>`       | -               | 把建置寫到 `<path>/<browser>` 而不是 `dist/<browser>`,路徑相對於專案根目錄,這樣正式建置可以與正在提供 `dist` 的 dev 工作階段並存。往正在被 dev 工作階段提供的資料夾建置會被拒絕,錯誤碼為 `E_DEV_SESSION_DIST_SHARED`。 | `dist`                   |
@@ -142,6 +144,7 @@ npx extension@latest build --out-dir build --zip
 | `--install [boolean]`    | -               | 內部旗標。當缺少時安裝專案相依套件。除非設定 `EXTENSION_ALLOW_INSTALL_SCRIPTS=true`,否則生命週期指令碼維持停用。 | `node_modules` 缺少時安裝 |
 | `--output <pretty\|json>`| -               | 結果格式。`json` 會在 stdout 印出一個 schema-1 信封。                               | `pretty`            |
 | `--debug`                | -               | 啟用維護者診斷。                                                                    | 停用                |
+| `--verbosity <silent\|error\|warn\|info\|debug>` | - | 從 4.4.3 起。指令印出多少內容。參見[全域旗標](/zh-Hant/docs/workflows/global-flags)。 | `info` |
 
 `--author` 與 `--author-mode` 是 `--debug` 的隱藏、已淘汰別名。
 
@@ -155,6 +158,9 @@ npx extension@latest build --out-dir build --zip
 | `--app-name <name>`      | 覆寫 Safari 應用程式名稱。                                                                  | manifest 的 `name`                 |
 | `--bundle-id <id>`       | 由你自己擁有、反向 DNS 形式的 bundle 識別碼。格式錯誤的值會在任何建置開始前就失敗。         | 自動產生的 `dev.extensionjs.*` id  |
 | `--development-team <id>` | 用來簽署 Safari 應用程式的 Apple Developer team id。沒有它時建置為 ad-hoc 簽署,Safari 會照常接受並列出它。 | 未設(ad-hoc 簽署) |
+| `--app-category <type>`  | 從 4.4.3 起。Safari 應用程式的 App Store 類別，例如 `public.app-category.productivity`。 | 未設 |
+| `--uses-non-exempt-encryption [boolean]` | 從 4.4.3 起。在 Safari 應用程式裡回答出口合規問題，這樣上傳時就不會再問。應用程式除了系統提供的加密之外不使用其他加密時，傳 `false`。 | 未設 |
+| `--build-number <number>` | 從 4.4.3 起。Safari 應用程式的建置編號，由一到三個以句點連接的整數組成。同一版本每次上傳都要調大它。 | manifest 的版本號 |
 | `--macos-only [boolean]` | 產生僅 macOS 的 Xcode 專案。傳 `false` 可產生 macOS + iOS 通用專案。                        | `true`                             |
 | `--force-regenerate`     | 即使 Safari Xcode 專案已是最新,仍重新產生它。                                              | 停用                               |
 
@@ -204,8 +210,10 @@ development 模式的建置是可以直接發布的。它保留你在 manifest �
 | `--zip-filename` | 設定自訂 zip 名稱        | CI 的命名規則       |
 | `--zip-dir`      | 設定 ZIP 檔所在的資料夾  | `dist` 之外的發佈資料夾 |
 | `--zip-source`   | 在產物旁附加原始碼壓縮檔 | 合規 / 審查流程     |
+| `--zip-source-include` | 往原始碼壓縮檔裡加檔案 | 重新建置需要的專案外檔案 |
+| `--zip-source-exclude` | 把檔案排除在原始碼壓縮檔之外 | 審查者不需要的檔案 |
 
-每個 zip 都落在 `dist/` 裡,與 `dist/<browser>` 資料夾並列而不是放在它裡面,因為 `dist/<browser>` 是商店上傳或 load-unpacked 整個取走的資料夾。沒有 `--zip-filename` 時,名稱是 manifest 的 `name` 轉小寫、移除 `a-z0-9` 與空白以外的所有字元、把剩下的空白換成連字號,再接上 manifest 的 `version` 與瀏覽器。一個名為 `My Extension+`、版本為 `1.0.0` 的 manifest 會打包成 `dist/my-extension-1.0.0-chrome.zip`。因為名稱經過改寫,請從建置輸出讀取實際路徑,而不要用 manifest 名稱自行組合。在 `--output json` 下,每個壓縮檔都會列在 `zip_artifacts` 裡,附上路徑與大小。
+每個 zip 都落在 `dist/` 裡,與 `dist/<browser>` 資料夾並列而不是放在它裡面,因為 `dist/<browser>` 是商店上傳或 load-unpacked 整個取走的資料夾。沒有 `--zip-filename` 時,名稱是 manifest 的 `name` 轉小寫、去掉重音符號,並移除 `a-z0-9`、空白、連字號與底線以外的所有字元。連續的空白與連字號會合併成一個連字號。之後接上 manifest 的 `version` 與瀏覽器。一個名為 `My Extension+`、版本為 `1.0.0` 的 manifest 會打包成 `dist/my-extension-1.0.0-chrome.zip`。從 4.4.3 起,名稱裡原有的連字號或底線會保留,所以 `tab-manager` 會打包成 `dist/tab-manager-1.0.0-chrome.zip`。4.4.2 與更早的版本寫出的是 `tabmanager-1.0.0-chrome.zip`,所以請更新讀取舊名稱的腳本。因為名稱經過改寫,請從建置輸出讀取實際路徑,而不要用 manifest 名稱自行組合。在 `--output json` 下,每個壓縮檔都會列在 `zip_artifacts` 裡,附上路徑與大小。
 
 `--zip-filename` 同時命名兩個壓縮檔,而且發佈壓縮檔一定會附加瀏覽器名稱,所以在不同次執行裡用同一個名稱建置兩個瀏覽器時,彼此不會互相覆寫。在 Chrome 建置裡傳入 `--zip-filename=review-bundle.zip` 與 `--zip-source` 會寫出 `dist/review-bundle-chrome.zip` 與 `dist/review-bundle-source.zip`。原始碼壓縮檔對每個瀏覽器都一樣,所以它的名稱不帶瀏覽器,一次建置只寫一個原始碼壓縮檔。已經以瀏覽器名稱結尾的名稱會保持原樣。`--browser=edge,chrome --zip-filename=my-extension.zip` 會寫出 `dist/my-extension-edge.zip` 與 `dist/my-extension-chrome.zip`。
 
@@ -214,6 +222,10 @@ development 模式的建置是可以直接發布的。它保留你在 manifest �
 有兩種路徑會讓建置報錯並停止。一種是離開專案的相對路徑,例如 `../release`。要寫到專案之外,請傳絕對路徑。另一種是 `dist/<browser>` 裡面的資料夾,因為那個資料夾是整個發佈出去的。
 
 `--zip-filename` 只決定名稱。值裡帶的資料夾會被去掉,所以在 Chrome 建置裡傳 `--zip-filename=out/review.zip`,檔名是 `review-chrome.zip`。
+
+從 4.4.3 起，`--zip-filename` 會填入四個 token：`{name}`、`{version}`、`{versionName}` 和 `{browser}`。`{name}` 是清理過的擴充功能名稱。`{versionName}` 是 manifest 的 `version_name` 處理成可用於檔名的形式，manifest 沒有它時就是版本號。對一個名為 `My Extension+`、版本為 `1.0.0` 的擴充功能做 Chrome 建置時，`--zip-filename="{name}-v{version}"` 會寫出 `dist/my-extension-v1.0.0-chrome.zip`。名稱裡帶有 `{browser}` 時，不會再附加一次瀏覽器名稱。其他 token 會原樣保留，建置會給出警告。
+
+從 4.4.3 起，位於工作區內的專案，其原始碼壓縮檔從工作區根目錄開始，所以審查者可以用它安裝並建置。`--zip-source-include` 和 `--zip-source-exclude` 往原始碼壓縮檔裡加檔案，或把檔案排除在外。同樣的設定可以寫進 `extension.config.js`，鍵是 `commands.build.zipSourceInclude` 和 `commands.build.zipSourceExclude`。見[位於工作區內的專案](/zh-Hant/docs/publishing/package-for-the-stores#位於工作區內的專案)。
 
 從 4.2.0 之後的版本起，編譯失敗時不會建立 ZIP 檔案，因為 `dist/<browser>` 裡仍是上一次的建置。ZIP 檔案無法寫入時，建置以 `E_ZIP_SKIPPED` 失敗，結尾的 `Build failed with 1 error.` 會補充說明輸出資料夾已就位，可以照建置結果載入。
 
@@ -443,6 +455,7 @@ Opera Add-ons reviews readable source, so this build does not minify first-party
 - **檢視建置記錄:** 每次建置後檢查警告與遺漏的資源。
 - **最佳化 manifest:** 讓 `manifest.json` 與每個目標瀏覽器相容。
 - **有意義地命名產物:** 使用 `--zip-filename` 讓 CI 產物有穩定名稱。
+- **關閉設定開啟的東西:** 從 4.4.3 起,即使 `extension.config.js` 留下未關閉的計時器或伺服器,`build` 也會在建置完成後結束。不要依賴未關閉的控制代碼來讓指令保持執行。
 - **驗證每個目標輸出:** 在發布前檢查各個 `dist/<browser>` 資料夾。之後的一次 `dev` 會用帶開發檢測的建置覆寫同一個資料夾,那個建置會加上 `scripting`、`tabs`、`management`、`storage` 等權限,把你的 content script 的比對模式合併進 `host_permissions`,並把 `hot/*` 與 `extension-js-control.json` 列為只對這些比對開放的 web-accessible resources。沒有 content script 的專案不會得到後兩項。打包或發布前請重新執行一次 `build`。
 
 ## 後續步驟

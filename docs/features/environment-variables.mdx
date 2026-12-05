@@ -236,6 +236,7 @@ From the release after 4.1.41, a `.env` file that sets `EXTENSION_PUBLIC_BROWSER
 | `EXTENSION_FORCE_KILL_MS`         | Hard exit N ms after start (default: auto-exit + 4000). Exits `1` only when it cuts an auto-exit teardown short, `0` when it fires first    | CI cleanup resilience                                                         |
 | `EXTENSION_VERBOSE`               | Verbose diagnostics in selected flows                                                                                                        | Debugging CLI behavior                                                        |
 | `EXTENSION_DEBUG`                 | Enable the debug output channel (`1`/`true` to set), same as passing `--debug`                                                               | Diagnosing CLI behavior without editing commands                              |
+| `EXTENSION_VERBOSITY`             | From 4.4.3. How much the CLI prints: `silent`, `error`, `warn`, `info`, or `debug`, same as `--verbosity`. A flag wins over it | Quiet CI logs without editing commands |
 | `EXTENSION_AUTHOR_MODE`           | Legacy alias for `EXTENSION_DEBUG`; an explicit `EXTENSION_DEBUG` value wins over it                                                         | Superseded, use `EXTENSION_DEBUG`                                             |
 | `EXTENSION_OUTPUT`                | Force machine output (`json` or `ndjson`); human stdout goes quiet, any other value means pretty                                             | Same effect as `--output` for wrapped invocations                             |
 | `EXTENSION_CLI_NO_BROWSER`        | Disable browser launch from CLI (`1` to set)                                                                                                 | Equivalent to `--no-browser` flag                                             |
@@ -245,7 +246,7 @@ From the release after 4.1.41, a `.env` file that sets `EXTENSION_PUBLIC_BROWSER
 | `EXTENSION_WATCH_POLL_INTERVAL`   | Polling interval in ms when polling is on (default `1000`)                                                                                   | Tune rebuild latency against CPU cost                                         |
 | `EXTENSION_TMP_PROFILE_MAX_AGE_HOURS` | Age in hours before ephemeral managed profiles are swept on launch (default `12`)                                                        | Keep or reclaim temp profiles faster in CI                                    |
 | `EXTENSION_USE_SYSTEM_PROFILE`    | Launch with the system browser profile instead of a managed one (`true` to set). `EXTJS_USE_SYSTEM_PROFILE` is an accepted alias. Chromium family only, a Gecko target is refused before launch ([details](/docs/browsers/browser-profile#system-profile-mode-on-firefox-and-other-gecko-browsers)) | Sessions that need your real logins and extensions                            |
-| `EXTENSION_HEADLESS`              | Force the headless backend (`1`/`true` to set)                                                                                               | Focus-steal guard for automated sessions on macOS                             |
+| `EXTENSION_HEADLESS`              | Force the headless backend (`1`/`true` to set)                                                                                               | Focus-steal guard for automated sessions on macOS, and a Linux or WSL session with no display                             |
 | `EXTENSION_PREFER_CHROMIUM_SNAPSHOT` | Prefer the managed Chromium tip-of-tree snapshot over a system stable browser (`true` to set)                                             | Testing against the newest Chromium                                           |
 | `EXTENSIONJS_BINARIES_IN_DIST`    | Store managed browser binaries under the project `dist/` instead of the shared cache (`1` to set)                                            | Fully self-contained project checkouts                                        |
 | `EDGE_BINARY`                     | Absolute path to the Edge binary to launch for `--browser=edge`. A missing or non-executable path fails with `E_BROWSER_BINARY_INVALID`     | Non-standard Edge install locations                                           |
@@ -358,6 +359,26 @@ PRIVATE_KEY=abc123  # Not injected into JS bundles
 
 **Important:** Extension.js does not inject variables without `EXTENSION_PUBLIC_` into JS bundles.  
 However, placeholders in emitted `.json`/`.html` files can resolve `$EXTENSION_*` tokens, so avoid referencing secrets in static asset templates.
+
+### Referencing another variable
+
+From 4.4.3, a value in an env file can refer to another variable with `${NAME}`, `$NAME`, or `${NAME:-fallback}`:
+
+```ini
+# .env
+API_HOST=api.example.com
+EXTENSION_PUBLIC_API_URL=https://${API_HOST}/v1
+EXTENSION_PUBLIC_CDN_URL=${CDN_URL:-https://cdn.example.com}
+EXTENSION_PUBLIC_COUPON='SAVE$NOW'
+```
+
+The reference reads the value that the variable ends with. That value can come from any env file that applies or from the shell, and the order of the lines does not matter. The fallback applies when the variable is unset or empty.
+
+Write `\$` or use single quotes for a literal dollar sign.
+
+A reference to a name that nothing sets stays as written, and so does a loop of references. The build warns with `W_ENV_REFERENCE_UNRESOLVED` for a loop, and for an `EXTENSION_PUBLIC_*` value that holds a reference to an unset name.
+
+An `EXTENSION_PUBLIC_*` value that refers to a private variable ships the value of that variable. A production build warns with `W_ENV_SECRET_PUBLIC` when the private name looks like a secret.
 
 ## Using environment variables
 

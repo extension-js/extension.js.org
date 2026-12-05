@@ -111,10 +111,11 @@ keywords:
 | ---- | ------- |
 | `E_BROWSER_NOT_FOUND` | 所请求的厂商没有已安装的二进制文件。 |
 | `E_BROWSER_BINARY_REQUIRED` | `-based` 目标需要一个明确的二进制路径。 |
-| `E_BROWSER_BINARY_INVALID` | 固定的 `--chromium-binary` 或 `--gecko-binary` 不存在、不是可执行文件，或在 10 秒内没有应答版本探测。从 4.1.39 之后的版本起，`FIREFOX_BINARY` 这样的二进制变量指向不存在或不可执行的路径时，也以同样的方式失败。`start`、`dev` 和 `preview` 都以状态 `usage` 给出它。 |
+| `E_BROWSER_BINARY_INVALID` | 固定的 `--chromium-binary` 或 `--gecko-binary` 不存在、不是可执行文件，或在 10 秒内没有应答版本探测。从 4.1.39 之后的版本起，`FIREFOX_BINARY` 这样的二进制变量指向不存在或不可执行的路径时，也以同样的方式失败。`start`、`dev` 和 `preview` 都以状态 `usage` 给出它。 从 4.4.3 起，在 WSL 下固定为 Windows `.exe` 时也以同样的方式失败。 |
 | `E_BROWSER_LAUNCH` | 浏览器进程启动失败，或在启动阶段就死掉了。从 4.3.0 之后的版本起，当某个 flag 或变量固定了二进制时，消息会给出路径和固定它的来源，并说明该文件可能不是浏览器。 |
 | `E_BROWSER_EXITED` | 已启动的浏览器退出了，而服务器仍在运行。从 4.3.0 之后的版本起，当固定的二进制在扩展加载之前退出时，消息会给出路径和固定它的来源，并说明该文件可能不是浏览器。 |
 | `E_BROWSER_START_TIMEOUT` | 浏览器始终没有发出启动信号。 |
+| `E_NO_DISPLAY` | 从 4.4.3 起。仅限 Linux，包括 WSL：有界面的启动既没有找到 `DISPLAY` 也没有找到 `WAYLAND_DISPLAY`，因此没有启动任何浏览器。`dev` 的服务器继续运行，`start` 和 `preview` 以 `1` 退出。请设置 `EXTENSION_HEADLESS=1`、启动一个显示服务器，或传入 `--no-browser`。参见 [WSL](/zh-Hans/docs/browsers/wsl)。 |
 | `E_PROFILE_LOCKED` | 该配置文件目录被另一个浏览器进程占用。 |
 | `E_INSTANCE_AMBIGUOUS` | 有多个存活实例与请求的 id 匹配。 |
 | `E_BROWSER_DOWNLOAD` | 下载或安装浏览器失败。从 4.1.41 之后的版本起，缺少包运行器时改为返回 `E_BROWSER_INSTALLER_NOT_FOUND`。从 4.2.0 之后的版本起，它也涵盖存在但无法启动的包运行器，而类型未知的安装故障改为返回 `E_INTERNAL`。 |
@@ -153,6 +154,7 @@ keywords:
 | ---- | ------- |
 | `E_DEV_SERVER_START` | 开发服务器启动失败。 |
 | `E_PORT_UNAVAILABLE` | 在请求端口附近找不到可绑定的空闲端口。 |
+| `E_PORT_TAKEN` | 从 4.4.3 起。请求的 dev 服务器端口已被占用，而 `--strict-port` 或 `strictPort` 要求必须用这个端口，所以没有尝试其他端口。 |
 | `E_SESSION_EXISTS` | 已有一个存活的开发会话占有该项目与浏览器，所以新会话被拒绝。 |
 | `E_RESTART_REQUIRED` | 正在运行的开发会话所依赖的某个文件被移除，或以它无法应用的方式被修改，所以必须重启会话。 |
 | `E_SHUTDOWN_TIMEOUT` | 从 4.1.41 之后的版本起。开发会话没有在 10 秒的时限内停止，所以进程以退出码 `1` 退出。 |
@@ -259,12 +261,13 @@ keywords:
 | `W_API_UNSUPPORTED` | 代码调用了目标浏览器没有的扩展 API，或某个 API 的某种形式。 |
 | `W_WAR_EXPOSURE` | 脚本点名的某个文件无法通过 `web_accessible_resources` 访问，或者构建暴露它的范围比 manifest 列出的更广。 |
 | `W_CSS_NOT_APPLIED` | 某个样式表导入或 `url()` 保留在输出中，但浏览器不会在它所在的位置应用它。从 4.2.0 之后的版本起，它也标记没有运行的 PostCSS 或样式表设置步骤，比如无法加载的 PostCSS 配置。4.2.0 及之前的版本给这些警告的是 `W_RESTART_REQUIRED`。 |
-| `W_ENV_SECRET_PUBLIC` | 某个 `EXTENSION_PUBLIC_` 变量的名字看起来像密钥，而它的值被写进了构建出的代码。 |
+| `W_ENV_SECRET_PUBLIC` | 某个 `EXTENSION_PUBLIC_` 变量的名字看起来像密钥，而它的值被写进了构建出的代码。从 4.4.3 起，它还会标出引用了私有变量的 `EXTENSION_PUBLIC_` 值，前提是那个私有变量的名字看起来像密钥。 |
 | `W_BUILD_CONSTANT_UNDEFINED` | 某个脚本读取了没有任何东西定义的构建常量，所以它在加载时会抛错。 |
 | `W_SCRIPT_WORLD_UNKNOWN` | 某个脚本在运行时以构建无法读出的 world 注册，所以它被当作隔离 world 脚本处理。 |
 | `W_ENV_DEFINE_WRITTEN` | 项目代码写入了构建会替换为其值的 env 名字，所以这个名字的点号读取保留构建时的值。 |
 | `W_ENV_NAME_RESERVED` | 某个 `.env` 文件设置了构建为其所编译的浏览器或模式保留的名字，所以该文件中的值被忽略。 |
 | `W_ENV_ASSET_NOT_UTF8` | 某个输出的 `.json` 或 `.html` 文件含有 `$EXTENSION_` 占位符，但不是 UTF-8 文本，所以它按原样的字节发布，占位符保持原样。从 4.2.0 之后的版本起。 |
+| `W_ENV_REFERENCE_UNRESOLVED` | 从 4.4.3 起。某个 env 文件的值引用了没有任何地方设置的变量，或者几个变量互相循环引用，所以引用保持原样。 |
 | `W_COMPANION_EXTENSION_PATH` | 某个协同扩展条目指向项目之外、不是未打包的扩展目录，或指向不存在的目录，所以浏览器打开时不带它。 |
 | `W_CDP_NOT_CONNECTED` | `dev`、`start` 或 `preview` 会话在没有存活 CDP 传输的情况下启动并保持就绪。reload 和 HMR 无法接上。 |
 | `W_CDP_TIMEOUT` | 启动之后某个 CDP 命令或加载超时，`dev`、`start` 或 `preview` 会话保持就绪。reload 和 HMR 无法接上。 |
