@@ -214,7 +214,7 @@ development 模式的构建是可以直接发布的。它保留你在 manifest �
 | `--zip-source-include` | 往源代码归档里加文件 | 重新构建需要的项目外文件 |
 | `--zip-source-exclude` | 把文件排除在源代码归档之外 | 审核者不需要的文件 |
 
-每个 zip 都落在 `dist/` 里，与 `dist/<browser>` 目录并列而不是放在它里面，因为 `dist/<browser>` 是商店上传或 load-unpacked 整个取走的目录。不带 `--zip-filename` 时，名称由 manifest 的 `name` 转小写、去掉 `a-z0-9` 与空格以外的所有字符、把剩下的空格换成连字符，再接上 manifest 的 `version` 和浏览器得到。一个名为 `My Extension+`、版本为 `1.0.0` 的 manifest 会打包成 `dist/my-extension-1.0.0-chrome.zip`。因为名称被改写过，请从构建输出里读取实际路径，而不要用 manifest 名称自行拼接。在 `--output json` 下，每个归档都会列在 `zip_artifacts` 里，带有路径和大小。
+每个 zip 都落在 `dist/` 里，与 `dist/<browser>` 目录并列而不是放在它里面，因为 `dist/<browser>` 是商店上传或 load-unpacked 整个取走的目录。不带 `--zip-filename` 时，名称由 manifest 的 `name` 转小写、去掉重音符号，并去掉 `a-z0-9`、空格、连字符和下划线以外的所有字符得到。连续的空格和连字符会合并成一个连字符。之后接上 manifest 的 `version` 和浏览器。一个名为 `My Extension+`、版本为 `1.0.0` 的 manifest 会打包成 `dist/my-extension-1.0.0-chrome.zip`。从 4.4.3 起，名称里原有的连字符或下划线会保留，所以 `tab-manager` 会打包成 `dist/tab-manager-1.0.0-chrome.zip`。4.4.2 及之前的版本写出的是 `tabmanager-1.0.0-chrome.zip`，所以请更新读取旧名称的脚本。因为名称被改写过，请从构建输出里读取实际路径，而不要用 manifest 名称自行拼接。在 `--output json` 下，每个归档都会列在 `zip_artifacts` 里，带有路径和大小。
 
 `--zip-filename` 同时命名两个归档，而且分发归档总会追加浏览器名，所以在不同运行里用同一个名字构建两个浏览器时，彼此不会互相覆盖。在 Chrome 构建里传入 `--zip-filename=review-bundle.zip` 与 `--zip-source` 会写出 `dist/review-bundle-chrome.zip` 与 `dist/review-bundle-source.zip`。源代码归档对每个浏览器都一样，所以它的名字不带浏览器，一次构建只写一个源代码归档。已经以浏览器名结尾的名字会保持原样。`--browser=edge,chrome --zip-filename=my-extension.zip` 会写出 `dist/my-extension-edge.zip` 与 `dist/my-extension-chrome.zip`。
 
@@ -456,6 +456,7 @@ Opera Add-ons reviews readable source, so this build does not minify first-party
 - **查看构建日志：** 每次构建后检查日志，看是否有警告与缺失资源。
 - **优化你的 manifest：** 让 `manifest.json` 与每个目标浏览器都兼容。
 - **有意识地命名产物：** 用 `--zip-filename` 让 CI 产物命名保持稳定。
+- **关闭配置打开的东西：** 从 4.4.3 起，即使 `extension.config.js` 留下一个未关闭的定时器或服务器，`build` 也会在构建完成后退出。不要依赖未关闭的句柄来让命令保持运行。
 - **逐个目标验证输出：** 发布前检查每一个 `dist/<browser>` 目录。之后的一次 `dev` 会用带开发插桩的构建覆盖同一个目录，那个构建会额外加上 `scripting`、`tabs`、`management`、`storage` 等权限，把你的 content script 的匹配模式合并进 `host_permissions`，并把 `hot/*` 与 `extension-js-control.json` 列为只对这些匹配开放的 web-accessible resources。没有 content script 的项目不会得到后两项。打包或发布前请重新运行一次 `build`。
 
 ## 下一步

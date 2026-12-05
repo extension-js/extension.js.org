@@ -1,0 +1,197 @@
+---
+title: "Docs command for coding agents"
+description: "Save the Extension.js docs into your project with the docs command, so a coding agent reads pages that match the installed CLI. Adds one marked section to AGENTS.md."
+keywords:
+  [
+    "extension.js",
+    "extensions",
+    "chrome",
+    "firefox",
+    "edge",
+    "browser",
+    "docs",
+    "agents",
+    "ai",
+  ]
+---
+
+Use `docs` to save the Extension.js documentation into your project, so a coding agent reads it from disk.
+
+From 4.4.3, `extension docs` fetches the full reference in one request, writes one Markdown file per page into `.extension-js-docs/`, and adds a short section to `AGENTS.md` that points an agent at the folder.
+
+## When to use `docs`
+
+- Right after `create`, before you ask an agent to change the manifest, the config, or a command.
+- After you upgrade Extension.js, to refresh the saved copy.
+- When the agent works with no network, or should not spend a request on every question.
+
+## Usage
+
+<CodeGroup>
+
+```bash npm
+npx extension@latest docs [project-path] [options]
+```
+
+```bash pnpm
+pnpx extension@latest docs [project-path] [options]
+```
+
+```bash yarn
+yarn dlx extension@latest docs [project-path] [options]
+```
+
+```bash bun
+bunx extension@latest docs [project-path] [options]
+```
+
+```bash deno
+deno run -A npm:extension@latest docs [project-path] [options]
+```
+
+</CodeGroup>
+
+If you omit the path, Extension.js saves into the current working folder. The command needs no dev session and no browser.
+
+```plaintext
+✓ Saved 145 pages of Extension.js docs to .extension-js-docs (Extension.js 4.4.3).
+Wrote AGENTS.md, which points an agent at them.
+```
+
+## What it writes
+
+| Path                           | What it holds                                                                                   |
+| ------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `.extension-js-docs/README.md` | An index that lists every saved page by section, with the CLI version and the date of the save. |
+| `.extension-js-docs/**/*.md`   | One file per page under `/docs`, such as `commands/build.md`. Each opens with its title and source URL. |
+| `.extension-js-docs/docs.json` | The stamp of the save. The next run reads it to decide whether to fetch again.                  |
+| `AGENTS.md`                    | One marked section that names the folder. See [The AGENTS.md section](#the-agentsmd-section).   |
+
+Only the reference under `/docs` is saved. The blog, the showcase, and the templates catalog are left out.
+
+The source is `https://extension.js.org/llms-full.txt`. The site documents the latest release, and the index says so.
+
+`docs.json` looks like this:
+
+```json
+{
+  "generator": "extension docs",
+  "schemaVersion": 1,
+  "cliVersion": "4.4.3",
+  "source": "https://extension.js.org/llms-full.txt",
+  "fetchedAt": "2026-12-04T12:00:00.000Z",
+  "pages": 145,
+  "sha256": "9f2c…"
+}
+```
+
+The files are a copy. An edit inside the folder is replaced on the next save.
+
+## The AGENTS.md section
+
+The command writes one block between two markers:
+
+```markdown
+<!-- extension-js-docs:start -->
+## Extension.js docs
+
+This project builds a browser extension with Extension.js 4.4.3. Its docs are saved in `.extension-js-docs/`, and `.extension-js-docs/README.md` lists every page.
+Read the matching page before you change the manifest, `extension.config.js` or a build, dev or publish command.
+Run `extension docs` to refresh the folder after an upgrade.
+<!-- extension-js-docs:end -->
+```
+
+- With no `AGENTS.md`, the command creates the file with that block.
+- With an `AGENTS.md` that has no block, the block is added at the end. Every other byte of the file stays.
+- With a block already there, only the text between the markers is replaced.
+- `CLAUDE.md` and other agent files are never touched.
+
+Pass `--no-agents-file` to leave `AGENTS.md` alone.
+
+## Arguments and flags
+
+| Flag                      | What it does                                                         | Default              |
+| ------------------------- | -------------------------------------------------------------------- | -------------------- |
+| `[project-path]`          | Path to the project folder.                                          | `process.cwd()`      |
+| `--dir <path>`            | Folder inside the project to save into. A path that leaves the project is refused. | `.extension-js-docs` |
+| `--force`                 | Fetch again even when the saved copy matches this CLI version.       | off                  |
+| `--no-agents-file`        | Leave `AGENTS.md` alone.                                             | off                  |
+| `--output <pretty\|json>` | Output format (`json` prints a schema-1 envelope for agents).        | `pretty`             |
+| `--verbosity <silent\|error\|warn\|info\|debug>` | How much the command prints. The JSON envelope prints at every level. See [Verbosity](/docs/workflows/global-flags#verbosity). | `info` |
+
+## Reruns and upgrades
+
+The saved copy is matched to the CLI version that wrote it.
+
+- A second run on the same version reads `docs.json`, answers from disk, and makes no request. It succeeds with no network.
+- A run on another version fetches again and replaces the whole folder, so a page the site removed goes away.
+- `--force` fetches again on the same version.
+
+```plaintext
+✓ The docs in .extension-js-docs already match Extension.js 4.4.3. Pass --force to fetch them again.
+```
+
+A new copy is written beside the folder and swapped in. A run that fails leaves the old copy whole.
+
+## Commit or ignore
+
+The command does not edit `.gitignore`. The folder is plain text, and both choices work:
+
+- Commit it when every teammate and CI agent should read the same pages.
+- Add `.extension-js-docs/` to `.gitignore` when each person saves a copy.
+
+## Machine-readable output
+
+`--output json` prints one schema-1 envelope:
+
+```json
+{
+  "schema": 1,
+  "ok": true,
+  "command": "docs",
+  "status": "saved",
+  "value": {
+    "folder": ".extension-js-docs",
+    "path": "/work/my-extension/.extension-js-docs",
+    "pages": 145,
+    "cliVersion": "4.4.3",
+    "source": "https://extension.js.org/llms-full.txt",
+    "fetchedAt": "2026-12-04T12:00:00.000Z",
+    "agentsFile": "created"
+  },
+  "error": null,
+  "warnings": []
+}
+```
+
+| Field              | What it holds                                                                 |
+| ------------------ | ----------------------------------------------------------------------------- |
+| `status`           | `saved` when the docs were fetched and written, `current` when the saved copy already matched. |
+| `value.folder`     | The folder, relative to the project.                                          |
+| `value.path`       | The same folder as an absolute path.                                          |
+| `value.pages`      | How many pages the copy holds.                                                |
+| `value.cliVersion` | The CLI version that wrote the copy.                                          |
+| `value.source`     | The URL the copy came from.                                                   |
+| `value.fetchedAt`  | When the copy was fetched, in ISO 8601.                                       |
+| `value.agentsFile` | `created`, `updated`, `unchanged`, or `skipped` under `--no-agents-file`.     |
+
+A failure prints one envelope with `ok: false`, `status: "failed"`, `value: null`, the code in `error.code`, and the fix in `hint`. The exit code is `1`.
+
+## Error codes
+
+| `error.code`                 | When                                                                                         |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
+| `E_NETWORK`                  | The fetch failed, timed out after 30 seconds, or the site answered with a status other than 200. |
+| `E_NOT_IMPLEMENTED`          | The site answered in a format this CLI version does not read. Upgrade the CLI and run again. |
+| `E_DESTINATION_NOT_EMPTY`    | The folder holds files that the command did not write, or the path is a file.                |
+| `E_DESTINATION_NOT_WRITABLE` | The folder or `AGENTS.md` cannot be written.                                                 |
+| `E_INVALID_OPTION`           | `--dir` is not a folder inside the project, or `--verbosity` got an unknown value.           |
+| `E_PROJECT_NOT_FOUND`        | The project folder does not exist.                                                           |
+
+On `E_NETWORK` and `E_NOT_IMPLEMENTED`, nothing is changed and the old copy stays.
+
+## Next steps
+
+- Give assistants the docs over MCP or `llms.txt` in [AI access](/docs/ai-access).
+- Let an agent run the tooling with [Driving the CLI](/docs/workflows/driving-the-cli).
+- Review shared flags in [Global flags](/docs/workflows/global-flags).

@@ -1,0 +1,197 @@
+---
+title: "Docs 命令：为编码 agent 保存文档"
+description: "用 docs 命令把 Extension.js 文档保存进你的项目，让编码 agent 读到与已安装 CLI 相匹配的页面，并在 AGENTS.md 中加入一个带标记的小节。"
+keywords:
+  [
+    "extension.js",
+    "extensions",
+    "chrome",
+    "firefox",
+    "edge",
+    "browser",
+    "docs",
+    "agents",
+    "ai",
+  ]
+---
+
+用 `docs` 把 Extension.js 文档保存进你的项目，让编码 agent 直接从磁盘读取。
+
+从 4.4.3 起，`extension docs` 用一次请求取回完整的参考文档，把每个页面写成 `.extension-js-docs/` 里的一个 Markdown 文件，并在 `AGENTS.md` 中加入一个简短的小节，指引 agent 去读这个文件夹。
+
+## 何时使用 `docs`
+
+- 刚执行完 `create`，在让 agent 修改 manifest、配置或某条命令之前。
+- 升级 Extension.js 之后，用来刷新保存的副本。
+- agent 在没有网络的环境下工作，或者不应该为每个问题都发一次请求时。
+
+## 用法
+
+<CodeGroup>
+
+```bash npm
+npx extension@latest docs [project-path] [options]
+```
+
+```bash pnpm
+pnpx extension@latest docs [project-path] [options]
+```
+
+```bash yarn
+yarn dlx extension@latest docs [project-path] [options]
+```
+
+```bash bun
+bunx extension@latest docs [project-path] [options]
+```
+
+```bash deno
+deno run -A npm:extension@latest docs [project-path] [options]
+```
+
+</CodeGroup>
+
+如果省略路径，Extension.js 会保存到当前工作目录。这条命令不需要 dev 会话，也不需要浏览器。
+
+```plaintext
+✓ Saved 145 pages of Extension.js docs to .extension-js-docs (Extension.js 4.4.3).
+Wrote AGENTS.md, which points an agent at them.
+```
+
+## 它会写入什么
+
+| 路径                           | 内容                                                                 |
+| ------------------------------ | -------------------------------------------------------------------- |
+| `.extension-js-docs/README.md` | 一份索引，按小节列出每个已保存的页面，并带有 CLI 版本和保存日期。    |
+| `.extension-js-docs/**/*.md`   | `/docs` 下的每个页面各一个文件，例如 `commands/build.md`。每个文件以标题和来源 URL 开头。 |
+| `.extension-js-docs/docs.json` | 这次保存的标记。下一次运行读取它来决定是否重新获取。                 |
+| `AGENTS.md`                    | 一个带标记的小节，写明这个文件夹。参见 [AGENTS.md 小节](#agentsmd-小节)。 |
+
+只保存 `/docs` 下的参考文档。博客、案例展示和模板目录不在其中。
+
+来源是 `https://extension.js.org/llms-full.txt`。站点记录的是最新版本，索引里也会说明这一点。
+
+`docs.json` 长这样：
+
+```json
+{
+  "generator": "extension docs",
+  "schemaVersion": 1,
+  "cliVersion": "4.4.3",
+  "source": "https://extension.js.org/llms-full.txt",
+  "fetchedAt": "2026-12-04T12:00:00.000Z",
+  "pages": 145,
+  "sha256": "9f2c…"
+}
+```
+
+这些文件是副本。在文件夹里做的修改会在下一次保存时被替换。
+
+## AGENTS.md 小节
+
+这条命令在两个标记之间写入一个区块：
+
+```markdown
+<!-- extension-js-docs:start -->
+## Extension.js docs
+
+This project builds a browser extension with Extension.js 4.4.3. Its docs are saved in `.extension-js-docs/`, and `.extension-js-docs/README.md` lists every page.
+Read the matching page before you change the manifest, `extension.config.js` or a build, dev or publish command.
+Run `extension docs` to refresh the folder after an upgrade.
+<!-- extension-js-docs:end -->
+```
+
+- 没有 `AGENTS.md` 时，命令会创建这个文件并写入该区块。
+- `AGENTS.md` 存在但没有区块时，区块会加在文件末尾。文件的其他字节保持不变。
+- 区块已经存在时，只替换两个标记之间的文字。
+- `CLAUDE.md` 和其他 agent 文件永远不会被改动。
+
+传 `--no-agents-file` 可以不动 `AGENTS.md`。
+
+## 参数与 flag
+
+| flag                      | 作用                                                      | 默认值          |
+| ------------------------- | --------------------------------------------------------- | --------------- |
+| `[project-path]`          | 项目文件夹的路径。                                        | `process.cwd()` |
+| `--dir <path>`            | 项目内用于保存的文件夹。指向项目之外的路径会被拒绝。      | `.extension-js-docs` |
+| `--force`                 | 即使保存的副本与当前 CLI 版本一致，也重新获取。           | 关闭            |
+| `--no-agents-file`        | 不动 `AGENTS.md`。                                        | 关闭            |
+| `--output <pretty\|json>` | 输出格式（`json` 会为 agent 打印一个 schema-1 信封）。    | `pretty`        |
+| `--verbosity <silent\|error\|warn\|info\|debug>` | 命令打印多少内容。JSON 信封在每个级别都会打印。参见[全局标志](/zh-Hans/docs/workflows/global-flags)。 | `info` |
+
+## 重复运行与升级
+
+保存的副本与写入它的 CLI 版本相对应。
+
+- 在同一版本上再次运行会读取 `docs.json`，直接从磁盘作答，不发请求。没有网络也能成功。
+- 在另一个版本上运行会重新获取并替换整个文件夹，所以站点上已删除的页面也会消失。
+- `--force` 会在同一版本上重新获取。
+
+```plaintext
+✓ The docs in .extension-js-docs already match Extension.js 4.4.3. Pass --force to fetch them again.
+```
+
+新的副本先写在文件夹旁边，再整体换入。运行失败时，旧的副本保持完整。
+
+## 提交还是忽略
+
+这条命令不会修改 `.gitignore`。这个文件夹是纯文本，两种做法都可以：
+
+- 希望每位同事和 CI 里的 agent 读到相同的页面时，把它提交进仓库。
+- 希望每个人各自保存一份时，把 `.extension-js-docs/` 加进 `.gitignore`。
+
+## 机器可读输出
+
+`--output json` 打印一个 schema-1 信封：
+
+```json
+{
+  "schema": 1,
+  "ok": true,
+  "command": "docs",
+  "status": "saved",
+  "value": {
+    "folder": ".extension-js-docs",
+    "path": "/work/my-extension/.extension-js-docs",
+    "pages": 145,
+    "cliVersion": "4.4.3",
+    "source": "https://extension.js.org/llms-full.txt",
+    "fetchedAt": "2026-12-04T12:00:00.000Z",
+    "agentsFile": "created"
+  },
+  "error": null,
+  "warnings": []
+}
+```
+
+| 字段               | 内容                                                                 |
+| ------------------ | -------------------------------------------------------------------- |
+| `status`           | 文档被获取并写入时为 `saved`，保存的副本已经一致时为 `current`。     |
+| `value.folder`     | 文件夹，相对于项目的路径。                                           |
+| `value.path`       | 同一个文件夹的绝对路径。                                             |
+| `value.pages`      | 副本包含多少个页面。                                                 |
+| `value.cliVersion` | 写入这份副本的 CLI 版本。                                            |
+| `value.source`     | 副本来自的 URL。                                                     |
+| `value.fetchedAt`  | 副本的获取时间，ISO 8601 格式。                                      |
+| `value.agentsFile` | `created`、`updated`、`unchanged`，或者在 `--no-agents-file` 下为 `skipped`。 |
+
+失败时打印一个信封，其中 `ok: false`、`status: "failed"`、`value: null`，错误码在 `error.code`，修复方法在 `hint`。退出码为 `1`。
+
+## 错误码
+
+| `error.code`                 | 何时出现                                                             |
+| ---------------------------- | -------------------------------------------------------------------- |
+| `E_NETWORK`                  | 获取失败、30 秒后超时，或者站点返回了 200 以外的状态。               |
+| `E_NOT_IMPLEMENTED`          | 站点返回的格式是这个 CLI 版本读不了的。请升级 CLI 后再运行。         |
+| `E_DESTINATION_NOT_EMPTY`    | 文件夹里有不是这条命令写入的文件，或者该路径是一个文件。             |
+| `E_DESTINATION_NOT_WRITABLE` | 文件夹或 `AGENTS.md` 无法写入。                                      |
+| `E_INVALID_OPTION`           | `--dir` 不是项目内的文件夹，或者 `--verbosity` 收到了未知的值。      |
+| `E_PROJECT_NOT_FOUND`        | 项目文件夹不存在。                                                   |
+
+出现 `E_NETWORK` 和 `E_NOT_IMPLEMENTED` 时，什么都不会被改动，旧的副本保持原样。
+
+## 下一步
+
+- 在 [AI 访问](/zh-Hans/docs/ai-access) 中通过 MCP 或 `llms.txt` 把文档交给助手。
+- 用 [驱动 CLI](/zh-Hans/docs/workflows/driving-the-cli) 让 agent 运行工具。
+- 在 [全局 flag](/zh-Hans/docs/workflows/global-flags) 中查看共用的 flag。

@@ -213,7 +213,7 @@ development 模式的建置是可以直接發布的。它保留你在 manifest �
 | `--zip-source-include` | 往原始碼壓縮檔裡加檔案 | 重新建置需要的專案外檔案 |
 | `--zip-source-exclude` | 把檔案排除在原始碼壓縮檔之外 | 審查者不需要的檔案 |
 
-每個 zip 都落在 `dist/` 裡,與 `dist/<browser>` 資料夾並列而不是放在它裡面,因為 `dist/<browser>` 是商店上傳或 load-unpacked 整個取走的資料夾。沒有 `--zip-filename` 時,名稱是 manifest 的 `name` 轉小寫、移除 `a-z0-9` 與空白以外的所有字元、把剩下的空白換成連字號,再接上 manifest 的 `version` 與瀏覽器。一個名為 `My Extension+`、版本為 `1.0.0` 的 manifest 會打包成 `dist/my-extension-1.0.0-chrome.zip`。因為名稱經過改寫,請從建置輸出讀取實際路徑,而不要用 manifest 名稱自行組合。在 `--output json` 下,每個壓縮檔都會列在 `zip_artifacts` 裡,附上路徑與大小。
+每個 zip 都落在 `dist/` 裡,與 `dist/<browser>` 資料夾並列而不是放在它裡面,因為 `dist/<browser>` 是商店上傳或 load-unpacked 整個取走的資料夾。沒有 `--zip-filename` 時,名稱是 manifest 的 `name` 轉小寫、去掉重音符號,並移除 `a-z0-9`、空白、連字號與底線以外的所有字元。連續的空白與連字號會合併成一個連字號。之後接上 manifest 的 `version` 與瀏覽器。一個名為 `My Extension+`、版本為 `1.0.0` 的 manifest 會打包成 `dist/my-extension-1.0.0-chrome.zip`。從 4.4.3 起,名稱裡原有的連字號或底線會保留,所以 `tab-manager` 會打包成 `dist/tab-manager-1.0.0-chrome.zip`。4.4.2 與更早的版本寫出的是 `tabmanager-1.0.0-chrome.zip`,所以請更新讀取舊名稱的腳本。因為名稱經過改寫,請從建置輸出讀取實際路徑,而不要用 manifest 名稱自行組合。在 `--output json` 下,每個壓縮檔都會列在 `zip_artifacts` 裡,附上路徑與大小。
 
 `--zip-filename` 同時命名兩個壓縮檔,而且發佈壓縮檔一定會附加瀏覽器名稱,所以在不同次執行裡用同一個名稱建置兩個瀏覽器時,彼此不會互相覆寫。在 Chrome 建置裡傳入 `--zip-filename=review-bundle.zip` 與 `--zip-source` 會寫出 `dist/review-bundle-chrome.zip` 與 `dist/review-bundle-source.zip`。原始碼壓縮檔對每個瀏覽器都一樣,所以它的名稱不帶瀏覽器,一次建置只寫一個原始碼壓縮檔。已經以瀏覽器名稱結尾的名稱會保持原樣。`--browser=edge,chrome --zip-filename=my-extension.zip` 會寫出 `dist/my-extension-edge.zip` 與 `dist/my-extension-chrome.zip`。
 
@@ -455,6 +455,7 @@ Opera Add-ons reviews readable source, so this build does not minify first-party
 - **檢視建置記錄:** 每次建置後檢查警告與遺漏的資源。
 - **最佳化 manifest:** 讓 `manifest.json` 與每個目標瀏覽器相容。
 - **有意義地命名產物:** 使用 `--zip-filename` 讓 CI 產物有穩定名稱。
+- **關閉設定開啟的東西:** 從 4.4.3 起,即使 `extension.config.js` 留下未關閉的計時器或伺服器,`build` 也會在建置完成後結束。不要依賴未關閉的控制代碼來讓指令保持執行。
 - **驗證每個目標輸出:** 在發布前檢查各個 `dist/<browser>` 資料夾。之後的一次 `dev` 會用帶開發檢測的建置覆寫同一個資料夾,那個建置會加上 `scripting`、`tabs`、`management`、`storage` 等權限,把你的 content script 的比對模式合併進 `host_permissions`,並把 `hot/*` 與 `extension-js-control.json` 列為只對這些比對開放的 web-accessible resources。沒有 content script 的專案不會得到後兩項。打包或發布前請重新執行一次 `build`。
 
 ## 後續步驟

@@ -68,6 +68,8 @@ safari | webkit-based | chromium-emulator
   并指引你去 `chrome://extensions`。
 </Warning>
 
+从 4.4.3 起，用 `--chromium-binary` 固定的品牌版 Chrome 会得到与受管理浏览器相同的会话。Extension.js 通过 DevTools 协议加载你的扩展、开发者工具伴随扩展和主题，而被丢弃的开关原本会漏掉它们。欢迎页会打开，“unsupported command-line flag”提示条也不再出现。
+
 `safari`（以及它的别名 `webkit-based`）是个例外：它是**仅在 macOS 可用**的目标，`build` 与 `dev` 支持它，`preview` 与 `start` 不支持。Safari 的 dev 会话会输出日志，并在保存后重载。详见 [构建 Safari 扩展](/zh-Hans/docs/browsers/safari)。
 
 `chromium-emulator`（从 4.1.38 起）同样是一个 dev 目标：`dev` 会打开一个模拟的 Chromium，在网页中运行你的扩展；`build` 会写出 `dist/chromium-emulator`。`start` 与 `preview` 会以 `E_UNSUPPORTED_BROWSER` 拒绝它，因为这个页面要从 dev 服务器读取你的构建。详见 [`dev` 命令](/zh-Hans/docs/commands/dev)中的“模拟的 Chromium”一节。
@@ -274,7 +276,12 @@ if (import.meta.env.EXTENSION_PUBLIC_BROWSER !== "firefox") {
 
 从 4.4.3 起，以 Snap 方式安装的 Firefox 或 Chromium 可以加载你的扩展，CLI 通过 `npx` 运行时也一样。
 
-Snap 只能读取你主目录下的常规文件夹。它读不到 `/tmp`，也读不到主目录下以点开头的文件夹，例如 `~/.cache`。当项目或配置文件位于这些位置时，启动会在浏览器启动之前被拒绝。错误带有 `E_BROWSER_LAUNCH`，消息会列出 Snap 读不到的每个路径。
+受限的 Snap 只能读取你主目录下的常规文件夹。它读不到主目录下以点开头的文件夹，例如 `~/.cache`，也读不到主目录之外的文件夹，例如 `/tmp`、`/opt` 或 `/srv`。当项目或配置文件位于这些位置时，启动会在浏览器启动之前被拒绝。错误带有 `E_BROWSER_LAUNCH`，消息会列出 Snap 读不到的每个路径。
+
+有两种情况不会被拒绝：
+
+- `/mnt`、`/media` 或 `/run/media` 下的路径。Snap 在连接了 `removable-media` 插口之后可以读取它们，而 Extension.js 无法判断这一点，所以启动会继续。用 `sudo snap connect firefox:removable-media` 连接它，把名称换成你的 Snap。
+- 采用 classic 限制方式的 Snap。它能读取任何程序能读取的内容，所以被当作常规安装对待。
 
 请把项目放在主目录下的常规文件夹里，或者使用不是 Snap 的浏览器，例如由 [`extension install`](/zh-Hans/docs/commands/install) 管理的浏览器。
 
