@@ -15,6 +15,8 @@ keywords:
     "sidebarAction.open",
     "setPanelBehavior",
     "openPanelOnActionClick",
+    "activeTab",
+    "popup",
     "firefox side panel",
     "chrome side panel",
     "user gesture",
@@ -123,6 +125,55 @@ if (isFirefoxLike) {
 
 Firefox 這一半使用 `browserAction`，因為上面的 manifest 把 Firefox 建置為 Manifest V2。各個目標上 `EXTENSION_PUBLIC_BROWSER` 的值，請參閱[環境變數](/zh-Hant/docs/features/environment-variables)。
 
+## 保留 popup，並從 popup 開啟面板
+
+一個擴充功能可以同時有 popup 和面板。工具列按鈕開啟 popup，popup 中的按鈕開啟面板。保留第一份 manifest 中的面板鍵，並修改這些鍵：
+
+```json manifest.json
+{
+  "chromium:action": { "default_popup": "popup/index.html" },
+  "firefox:browser_action": { "default_popup": "popup/index.html" },
+  "chromium:permissions": ["sidePanel", "activeTab", "scripting"],
+  "firefox:permissions": ["activeTab", "scripting"]
+}
+```
+
+開啟面板只需要 `sidePanel` 和 popup。`activeTab` 和 `scripting` 讓面板可以[讀取目前頁面](#activetab-讓面板讀取什麼)。
+
+```html popup/index.html
+<button id="open-panel">Open the panel</button>
+<script type="module" src="./popup.js"></script>
+```
+
+```js popup/popup.js
+const isFirefoxLike =
+  import.meta.env.EXTENSION_PUBLIC_BROWSER === "firefox" ||
+  import.meta.env.EXTENSION_PUBLIC_BROWSER === "gecko-based";
+
+let windowId;
+
+chrome.windows.getCurrent((currentWindow) => {
+  windowId = currentWindow.id;
+});
+
+// Tell a panel that is already open to read the tab again.
+chrome.runtime.sendMessage("read-tab", () => void chrome.runtime.lastError);
+
+document.getElementById("open-panel").addEventListener("click", () => {
+  if (isFirefoxLike) {
+    browser.sidebarAction.open();
+  } else {
+    chrome.sidePanel.open({ windowId });
+  }
+});
+```
+
+在 Chromium 上，這需要 Chrome 116 或更新版本。範例在 popup 載入時讀取視窗 id，所以點擊處理函式呼叫 `open()` 時不需要等待任何東西。不要改用 `chrome.windows.WINDOW_ID_CURRENT`：Chrome 116 和 143 會拒絕它，並回報 `No window with id: -2`。
+
+在這種設定中，不要開啟 `openPanelOnActionClick`。它為 `true` 時，工具列按鈕會開啟面板，popup 不會出現。
+
+在 Firefox 上，同一個按鈕呼叫 `sidebarAction.open()`，因為在擴充功能頁面上的點擊算作使用者操作。
+
 ## 從你自己的手勢開啟面板
 
 如果要從右鍵選單、按鈕或快速鍵開啟面板，請在執行階段偵測 API。判斷條件用你要呼叫的方法 `sidebarAction.open`，而不是只判斷 `browser` 物件：
@@ -169,6 +220,56 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 從 4.1.18 開始，為 Firefox 做正式建置時，如果套件中讀取了 `chrome.sidePanel`，建置會發出警告。建置仍然會成功。上一節的執行階段偵測會觸發這則警告，因為 Firefox 套件中仍然包含 `chrome.sidePanel.open` 呼叫。工具列範例中的 `isFirefoxLike` 判斷不會觸發它，因為建置會刪除 Chromium 那一半。完整的提示訊息和修正方法，請參閱 [Firefox 建置會對僅 Chromium 可用的 API 發出警告](/zh-Hant/docs/browsers/browsers-available#firefox-建置會對僅-chromium-可用的-api-發出警告)。
 
 要在右鍵選單範例中消除這則警告，請把 `openPanel` 中的執行階段偵測換成 `isFirefoxLike`。
+
+## activeTab 讓面板讀取什麼
+
+使用者切換分頁時，面板保持開啟，但 `activeTab` 不會跟著切換。一次工具列點擊只授予一個分頁的存取權限。在 Chrome 上，面板可以讀取的內容如下：
+
+| 使用者的操作                     | 面板能讀取頁面嗎？                     |
+| -------------------------------- | -------------------------------------- |
+| 點擊工具列按鈕，然後開啟面板     | 能                                     |
+| 重新載入，或開啟同源的另一個頁面 | 能                                     |
+| 在該分頁中前往另一個來源         | 不能，回到最初的來源也不會恢復         |
+| 切換到沒有點擊過工具列的分頁     | 不能，在面板內點擊之後也不能           |
+| 回到第一個分頁，且它仍在原來的來源 | 能                                   |
+| 在新分頁中點擊工具列按鈕         | 能，第一個分頁也仍然可讀               |
+
+沒有存取權限時，`scripting.executeScript` 會 reject，`tab.url` 是 `undefined`。這個面板讀取目前頁面的標題，無法讀取時會請使用者點擊：
+
+```js sidebar/sidebar.js
+const api = globalThis.browser ?? chrome;
+const output = document.getElementById("page");
+
+async function readActiveTab() {
+  const [tab] = await api.tabs.query({ active: true, currentWindow: true });
+
+  try {
+    const [{ result }] = await api.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: () => document.title,
+    });
+    output.textContent = result;
+  } catch {
+    output.textContent = "Click the toolbar button to read this page.";
+  }
+}
+
+api.tabs.onActivated.addListener(readActiveTab);
+api.tabs.onUpdated.addListener((tabId, change) => {
+  if (change.status === "complete") readActiveTab();
+});
+api.runtime.onMessage.addListener((message) => {
+  if (message === "read-tab") readActiveTab();
+});
+
+readActiveTab();
+```
+
+工具列點擊不會改變分頁，所以 `onActivated` 和 `onUpdated` 不會執行。popup 傳送的訊息會讓已開啟的面板重新讀取頁面。
+
+- **`openPanelOnActionClick` 不會授予 `activeTab`。** 在 Chrome 158 中，工具列按鈕以這種方式開啟的面板無法讀取頁面。
+- **Firefox 更早結束存取權限。** 任何載入新文件的導覽都會結束它，包括重新載入。請參閱 [MDN 上的 `activeTab`](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/activeTab_permission)。
+- **如果要不經點擊就讀取每個分頁，請申請主機權限。** 請參閱[權限與主機權限](/zh-Hant/docs/implementation-guide/permissions-and-host-permissions)。
 
 ## 後續步驟
 
