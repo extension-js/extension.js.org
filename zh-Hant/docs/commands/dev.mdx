@@ -123,6 +123,7 @@ extension dev [path-or-url] [options]
 | `--polyfill [boolean]`         | -                  | 為 Chromium 目標啟用 `browser.*` API 相容性 polyfill。                                                             | `false`                 |
 | `--no-polyfill`                | -                  | 停用跨瀏覽器 polyfill。                                                                                            | 預設停用 polyfill       |
 | `--starting-url <url>`         | -                  | 啟動瀏覽器後開啟的 URL。                                                                                           | 未設                    |
+| `--out-dir <path>` | - | 從 4.4.3 之後的版本起。把開發建置寫到 `<path>/<browser>` 而不是 `dist/<browser>`，路徑相對於專案根目錄，這樣 `dist` 裡的正式建置維持不變。參見[讓正式建置與 dev 並存](#讓正式建置與-dev-並存)。 | `dist` |
 | `--port <port>`                | -                  | 請求的開發伺服器埠號。設 `0` 讓作業系統指定。參見[埠號如何決定](#埠號如何決定)。                                   | `8080`                  |
 | `--strict-port`                | -                  | 從 4.4.3 起。埠號被占用時以 `E_PORT_TAKEN` 失敗，而不是換到下一個空閒埠號。也可以寫成 `extension.config.js` 裡的 `commands.dev.strictPort`。參見[埠號如何決定](#埠號如何決定)。 | 停用                    |
 | `--host <host>`                | -                  | 開發伺服器要綁定的主機。Docker/dev container 請用 `0.0.0.0`。                                                      | `127.0.0.1`             |
@@ -237,6 +238,23 @@ The background registered a content script 6.2s after it started, when the first
 兩種情況下,如果腳本沒有在頁面上執行,請重新載入頁面。被註冊的腳本只會在註冊之後載入的頁面上執行。Firefox 仍可能在它正在開啟的頁面上執行腳本,所以請先確認再重新載入。
 
 `start` 和 `preview` 以同樣的方式按住第一個頁面,等待 background 啟動時或一次 storage 讀取之後做的註冊。它們不會等待放在 await 過的 `fetch` 或計時器後面的註冊。對於這些註冊,如果註冊在最初 15 秒內到達,它們會印出第二行。
+
+## 讓正式建置與 dev 並存
+
+`extension dev` 寫入 `dist/<browser>`，與 `extension build` 使用同一個資料夾，所以執行 dev 會取代那裡的正式建置。從 4.4.3 之後的版本起，`dev` 會在第一次編譯之前說明這一點：
+
+```text
+Warning: dist/chrome holds a production build, and this dev session replaces it with a development build.
+Run extension build --browser chrome again before you zip or upload that folder. Pass --out-dir <path> to keep the dev output somewhere else.
+```
+
+想同時保留兩者，就把 dev 輸出寫到另一個資料夾：
+
+```bash
+npx extension@latest dev --browser=chrome --out-dir .dev
+```
+
+這會寫出 `.dev/chrome`，`dist/chrome` 維持不變。`ready.json`、記錄檔和受管理的設定檔仍在 `dist/extension-js` 中。對 `dev` 來說，`--out-dir` 只是旗標，不是設定鍵：`commands.dev.outDir` 會被忽略。
 
 ## 自動化中介資料(建議用於腳本/代理)
 
