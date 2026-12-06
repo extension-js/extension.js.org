@@ -39,7 +39,7 @@ keywords:
 pnpm extension open action --output json
 ```
 
-从 4.4.3 之后的版本起，Chrome、Edge 以及其他 146 及以上版本的 Chromium 系浏览器改为接收一次模拟的工具栏点击。参见[Chromium 上的真实工具栏点击](#chromium-上的真实工具栏点击)。
+从 4.4.4 起，Chrome、Edge 以及其他 146 及以上版本的 Chromium 系浏览器改为接收一次模拟的工具栏点击。参见[Chromium 上的真实工具栏点击](#chromium-上的真实工具栏点击)。
 
 在 Firefox 以及 146 之前的 Chromium 上，action 通过重放工作。如果 action 配置了 `default_popup`，命令会打开它。如果没有，则会重放 `onClicked` 监听器：
 
@@ -128,7 +128,7 @@ Open it from the Firefox sidebar button, or View > Sidebar. Once it is open, ext
 
 ## Chromium 上的真实工具栏点击
 
-从 4.4.3 之后的版本起，在 Chrome、Edge 以及其他 146 及以上版本的 Chromium 系浏览器中，`extension open popup` 和 `extension open action` 会向当前活动标签页发送一次模拟的工具栏点击。浏览器会像对待真人点击一样处理它：打开真正的 popup，或者在 action 没有 popup 时触发 `chrome.action.onClicked`，并在该标签页上授予 `activeTab`。这样，无需任何人操作键盘，也能展示一个 `activeTab` 扩展正常工作，无头模式同样适用。
+从 4.4.4 起，在 Chrome、Edge 以及其他 146 及以上版本的 Chromium 系浏览器中，`extension open popup` 和 `extension open action` 会向当前活动标签页发送一次模拟的工具栏点击。浏览器会像对待真人点击一样处理它，并在该标签页上授予 `activeTab`。这次点击会打开真正的 popup。如果扩展在工具栏点击时打开侧边栏，它会打开或关闭侧边栏。两者都没有时，它会触发 `chrome.action.onClicked`。这样，无需任何人操作键盘，也能展示一个 `activeTab` 扩展正常工作，无头模式同样适用。
 
 ```bash
 pnpm extension open popup --output json
@@ -155,8 +155,10 @@ pnpm extension open popup --output json
 ```
 
 - 当 manifest 声明了 `activeTab` 时，才会出现 `activeTabGranted`。
-- 没有 popup 时，value 带有 `"triggered": "onClicked"`，并且没有 `popupUrl`。
+- 没有 popup 也没有侧边栏时，value 带有 `"triggered": "onClicked"`，并且没有 `popupUrl`。
 - 对有 popup 的 action 执行 `open action` 时，value 带有 `"triggered": "popup"`。
+- 点击可能会打开侧边栏，例如在调用 `chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true })` 之后。这时 `open action` 和 `open popup` 都带有 `"triggered": "sidebar"`，侧边栏页面写在 `sidebarUrl` 中。value 中没有 `popupUrl`，也没有 `opened`。
+- 如果侧边栏已经打开，这次点击会像真人点击一样关闭它。这时 value 还会带有 `"closed": true`。再运行一次该命令即可打开侧边栏。
 - 点击会发往当前活动标签页。当两个标签页显示同一个 URL 时，点击会发往第一个，并把它切到前台。
 
 无法发送点击时，例如浏览器版本低于 146，`open popup` 会以 `E_USER_GESTURE_REQUIRED` 失败，消息末尾会给出原因。对没有 popup 的 action，`open action` 会回退到上面的重放。
