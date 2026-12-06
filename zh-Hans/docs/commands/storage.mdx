@@ -1,6 +1,6 @@
 ---
 title: "用 storage 命令读写扩展存储"
-description: "从终端读写正在运行的 Extension.js 开发会话的 chrome.storage 区域，支持 JSON 值与按区域定位。"
+description: "从终端读取、写入、删除和清空正在运行的 Extension.js 开发会话的 chrome.storage 区域，支持 JSON 值与按区域定位。"
 keywords:
   [
     "extension.js",
@@ -15,7 +15,7 @@ keywords:
   ]
 ---
 
-从终端读写扩展的 `chrome.storage` 区域。
+从终端读取、写入、删除和清空扩展的 `chrome.storage` 区域。
 
 `storage` 与一个正在运行的开发会话通信，并把 storage 调用放到扩展内部执行，所以你看到的正是你的代码看到的内容。不需要 DevTools，也不需要临时的 `console.log`。
 
@@ -32,23 +32,23 @@ keywords:
 <CodeGroup>
 
 ```bash npm
-extension storage <get|set> [project-path] [options]
+extension storage <get|set|remove|clear> [project-path] [options]
 ```
 
 ```bash pnpm
-extension storage <get|set> [project-path] [options]
+extension storage <get|set|remove|clear> [project-path] [options]
 ```
 
 ```bash yarn
-extension storage <get|set> [project-path] [options]
+extension storage <get|set|remove|clear> [project-path] [options]
 ```
 
 ```bash bun
-extension storage <get|set> [project-path] [options]
+extension storage <get|set|remove|clear> [project-path] [options]
 ```
 
 ```bash deno
-extension storage <get|set> [project-path] [options]
+extension storage <get|set|remove|clear> [project-path] [options]
 ```
 
 </CodeGroup>
@@ -61,14 +61,22 @@ extension storage get --key settings
 extension storage set --key settings --value '{"theme": "dark"}'
 ```
 
+从 4.4.3 之后的版本起，可以删除键或清空一个区域：
+
+```bash
+extension storage remove --key settings
+extension storage remove --key draft --key lastSeen
+extension storage clear --area sync
+```
+
 ## 参数与 flag
 
 | flag                      | 作用                                                                       | 默认值          |
 | ------------------------- | -------------------------------------------------------------------------- | --------------- |
-| `<action>`                | `get` 或 `set`。                                                           | 必填            |
+| `<action>`                | `get` 或 `set`。从 4.4.3 之后的版本起，也可以是 `remove` 或 `clear`。                                                           | 必填            |
 | `[project-path]`          | 扩展项目根目录的路径。                                                     | `process.cwd()` |
 | `--area <area>`           | 存储区域（`local`、`sync`、`session`、`managed`）。                        | `local`         |
-| `--key <key>`             | 要读取或写入的键。`get` 不带键时返回整个区域。                             | 未设置          |
+| `--key <key>`             | 要读取、写入或删除的键。`get` 不带键时返回整个区域。重复传入可删除多个键。                             | 未设置          |
 | `--value <json>`          | `set` 要写入的值。先按 JSON 解析，解析失败则保留为原始字符串。             | `set` 必填      |
 | `--context <context>`     | 执行该调用的上下文（`background`、`popup`、`options`、`sidebar`、`content`）。 | `background`    |
 | `--browser <browser>`     | 要定位哪个会话（`chrome`、`chromium`、`edge`、`firefox`、`safari`）。                | `chromium`      |
@@ -80,7 +88,15 @@ extension storage set --key settings --value '{"theme": "dark"}'
 
 `--value` 会按 JSON 解析，因此 `'{"theme": "dark"}'`、`'42'` 和 `'true'` 都是带类型送达的。不是合法 JSON 的输入会退回为原始字符串，所以 `--value hello` 会存下字符串 `"hello"`，不需要额外加引号。
 
-`set` 同时需要 `--key` 和 `--value`。少了任何一个，都会在建立任何连接之前以 `E_ARGS` 失败。除 `get` 与 `set` 以外的动作也以同样的方式失败。
+`set` 同时需要 `--key` 和 `--value`。少了任何一个，都会在建立任何连接之前以 `E_ARGS` 失败。除 `get`、`set`、`remove` 与 `clear` 以外的动作也以同样的方式失败。
+
+## 删除键与清空区域
+
+从 4.4.3 之后的版本起，`remove` 删除你指定的键，`clear` 删除区域里的所有键。两者都会返回被删除的键，在 `--output json` 下形如 `{"removed": ["draft", "lastSeen"]}`。清空一个空区域返回 `{"removed": []}`。
+
+`clear` 会保留 Extension.js 自己存在该区域里的键（名称以 `__extjs` 开头），也就是读取整个区域时 `get` 隐藏的那些键。在 `remove` 中指定其中某个键会以 `E_ARGS` 失败。
+
+`remove` 至少需要一个 `--key`。`clear` 不接受 `--key` 或 `--value`。`get` 与 `set` 只接受一个 `--key`，传入第二个会以 `E_ARGS` 失败，而不是被忽略。这两个动作都不需要 `extension eval --allow-eval`，只需要 `--allow-control`。
 
 ## 失败模式
 

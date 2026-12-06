@@ -92,13 +92,15 @@ export default {
 
 从 4.2.0 之后的版本起，源码压缩包按 git 的方式读取根目录的 `.gitignore` 和每个嵌套的 `.gitignore`。对某个路径有规则的最深的文件做决定，所以嵌套 `.gitignore` 中的 `!file` 规则会把那个文件保留在压缩包中。被忽略的文件夹里的内容不会再回来。
 
+从 4.4.3 之后的版本起，项目根目录的锁文件（`package-lock.json`、`npm-shrinkwrap.json`、`pnpm-lock.yaml`、`yarn.lock`、`bun.lock` 或 `bun.lockb`）总会被打包，即使 `.gitignore` 列出了它，这样运行 `npm ci` 的审核者装到的就是构建时用的版本。代理和编辑器配置不会进入压缩包：`.mcp.json`、所有 `*.local.json`，以及 `.claude`、`.cursor`、`.vscode` 和 `.idea` 文件夹，无论位于哪一层。
+
 在 `--output json` 下，每个压缩包都会列在 `zip_artifacts` 里，带有 `kind`（`dist` 或 `source`）、`path` 和以字节计的 `size`，所以 CI 步骤不必解析控制台就能拿到文件。
 
 ### 位于工作区内的项目
 
 从 4.4.3 起，源码压缩包还会带上重新构建时需要、却位于项目文件夹之外的内容。当构建用到工作区的包、`file:`、`link:` 或 `portal:` 依赖，或者项目文件夹之外的文件时，就属于这种情况。
 
-这时压缩包从工作区根目录开始。没有工作区时，它从同时包含项目和这些文件的最近一层文件夹开始。它带有这些文件、根目录的 `package.json`、`pnpm-workspace.yaml` 和锁文件，所以审核者解压后就能安装并构建。项目上层的 `.npmrc` 永远不会被打包。
+这时压缩包从工作区根目录开始。没有工作区时，它从同时包含项目和这些文件的最近一层文件夹开始。它带有这些文件、根目录的 `package.json`、`pnpm-workspace.yaml` 和锁文件，所以审核者解压后就能安装并构建。从 4.4.3 之后的版本起，没有自己锁文件的工作区成员，其压缩包总是从工作区根目录开始，即使构建不需要项目文件夹以外的其他内容。项目上层的 `.npmrc` 永远不会被打包。
 
 如果那个文件夹是你的主目录或它的上层文件夹，项目之外的文件就不会被打包。这时构建会警告：用这个压缩包重新构建会失败。
 
@@ -108,7 +110,7 @@ export default {
 The source zip starts at <root>, with the project in <folder> and <count> files the build needs from outside it.
 ```
 
-重新构建还需要别的内容时，例如 `../../patches`，用 `zipSourceInclude` 加进来，用 `zipSourceExclude` 把文件排除在外。两者都接受从项目文件夹读取的 glob，指向文件夹的模式会带上其中的全部内容。include 能把 `.gitignore` 忽略的文件带回来。exclude 优先于 include。env 文件、密钥和 `node_modules` 在任何情况下都不会进入压缩包。
+重新构建还需要别的内容时，例如 `../../patches`，用 `zipSourceInclude` 加进来，用 `zipSourceExclude` 把文件排除在外。两者都接受从项目文件夹读取的 glob，指向文件夹的模式会带上其中的全部内容。include 能把 `.gitignore` 忽略的文件带回来，从 4.4.3 之后的版本起也能带回上面的代理和编辑器配置。exclude 优先于 include。env 文件、密钥和 `node_modules` 在任何情况下都不会进入压缩包。
 
 ```js extension.config.js
 /** @type {import('extension').FileConfig} */

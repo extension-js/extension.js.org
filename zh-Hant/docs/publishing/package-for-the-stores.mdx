@@ -92,13 +92,15 @@ export default {
 
 從 4.2.0 之後的版本起，原始碼壓縮檔依 git 的方式讀取根目錄的 `.gitignore` 與每個巢狀的 `.gitignore`。對某個路徑有規則的最深層檔案做決定，所以巢狀 `.gitignore` 中的 `!file` 規則會把那個檔案保留在壓縮檔中。被忽略的資料夾裡的內容不會再回來。
 
+從 4.4.3 之後的版本起，專案根目錄的鎖定檔（`package-lock.json`、`npm-shrinkwrap.json`、`pnpm-lock.yaml`、`yarn.lock`、`bun.lock` 或 `bun.lockb`）一定會被打包，即使 `.gitignore` 列出了它，這樣執行 `npm ci` 的審查者裝到的就是建置時用的版本。代理與編輯器設定不會進入壓縮檔：`.mcp.json`、所有 `*.local.json`，以及 `.claude`、`.cursor`、`.vscode` 和 `.idea` 資料夾，無論位於哪一層。
+
 在 `--output json` 下，每個壓縮檔都會列在 `zip_artifacts` 裡，帶有 `kind`（`dist` 或 `source`）、`path` 和以位元組計的 `size`，所以 CI 步驟不必解析主控台就能拿到檔案。
 
 ### 位於工作區內的專案
 
 從 4.4.3 起，原始碼壓縮檔還會帶上重新建置時需要、卻位於專案資料夾之外的內容。當建置用到工作區的套件、`file:`、`link:` 或 `portal:` 相依套件，或者專案資料夾之外的檔案時，就屬於這種情況。
 
-這時壓縮檔從工作區根目錄開始。沒有工作區時，它從同時包含專案和這些檔案的最近一層資料夾開始。它帶有這些檔案、根目錄的 `package.json`、`pnpm-workspace.yaml` 和鎖定檔，所以審查者解壓縮後就能安裝並建置。專案上層的 `.npmrc` 永遠不會被打包。
+這時壓縮檔從工作區根目錄開始。沒有工作區時，它從同時包含專案和這些檔案的最近一層資料夾開始。它帶有這些檔案、根目錄的 `package.json`、`pnpm-workspace.yaml` 和鎖定檔，所以審查者解壓縮後就能安裝並建置。從 4.4.3 之後的版本起，沒有自己鎖定檔的工作區成員，其壓縮檔一定從工作區根目錄開始，即使建置不需要專案資料夾以外的其他內容。專案上層的 `.npmrc` 永遠不會被打包。
 
 如果那個資料夾是你的家目錄或它的上層資料夾，專案之外的檔案就不會被打包。這時建置會警告：用這個壓縮檔重新建置會失敗。
 
@@ -108,7 +110,7 @@ export default {
 The source zip starts at <root>, with the project in <folder> and <count> files the build needs from outside it.
 ```
 
-重新建置還需要別的內容時，例如 `../../patches`，用 `zipSourceInclude` 加進來，用 `zipSourceExclude` 把檔案排除在外。兩者都接受從專案資料夾讀取的 glob，指向資料夾的模式會帶上其中的全部內容。include 能把 `.gitignore` 忽略的檔案帶回來。exclude 優先於 include。env 檔案、金鑰和 `node_modules` 在任何情況下都不會進入壓縮檔。
+重新建置還需要別的內容時，例如 `../../patches`，用 `zipSourceInclude` 加進來，用 `zipSourceExclude` 把檔案排除在外。兩者都接受從專案資料夾讀取的 glob，指向資料夾的模式會帶上其中的全部內容。include 能把 `.gitignore` 忽略的檔案帶回來，從 4.4.3 之後的版本起也能帶回上面的代理與編輯器設定。exclude 優先於 include。env 檔案、金鑰和 `node_modules` 在任何情況下都不會進入壓縮檔。
 
 ```js extension.config.js
 /** @type {import('extension').FileConfig} */
