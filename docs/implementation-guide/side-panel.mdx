@@ -15,6 +15,8 @@ keywords:
     "sidebarAction.open",
     "setPanelBehavior",
     "openPanelOnActionClick",
+    "activeTab",
+    "popup",
     "firefox side panel",
     "chrome side panel",
     "user gesture",
@@ -124,6 +126,55 @@ Call `setPanelBehavior` at the top level, not inside a click handler. The behavi
 
 The Firefox half uses `browserAction` because the manifest above builds Firefox as Manifest V2. See [environment variables](/docs/features/environment-variables) for the value of `EXTENSION_PUBLIC_BROWSER` on each target.
 
+## Keep your popup and open the panel from it
+
+An extension can have a popup and a panel. The toolbar button opens the popup, and a button in the popup opens the panel. Keep the panel keys from the first manifest, and change these:
+
+```json manifest.json
+{
+  "chromium:action": { "default_popup": "popup/index.html" },
+  "firefox:browser_action": { "default_popup": "popup/index.html" },
+  "chromium:permissions": ["sidePanel", "activeTab", "scripting"],
+  "firefox:permissions": ["activeTab", "scripting"]
+}
+```
+
+`sidePanel` and the popup are enough to open the panel. `activeTab` and `scripting` let the panel [read the current page](#what-activetab-lets-the-panel-read).
+
+```html popup/index.html
+<button id="open-panel">Open the panel</button>
+<script type="module" src="./popup.js"></script>
+```
+
+```js popup/popup.js
+const isFirefoxLike =
+  import.meta.env.EXTENSION_PUBLIC_BROWSER === "firefox" ||
+  import.meta.env.EXTENSION_PUBLIC_BROWSER === "gecko-based";
+
+let windowId;
+
+chrome.windows.getCurrent((currentWindow) => {
+  windowId = currentWindow.id;
+});
+
+// Tell a panel that is already open to read the tab again.
+chrome.runtime.sendMessage("read-tab", () => void chrome.runtime.lastError);
+
+document.getElementById("open-panel").addEventListener("click", () => {
+  if (isFirefoxLike) {
+    browser.sidebarAction.open();
+  } else {
+    chrome.sidePanel.open({ windowId });
+  }
+});
+```
+
+On Chromium, this needs Chrome 116 or later. The sample reads the window id when the popup loads, so the click handler calls `open()` with nothing to wait for. Do not pass `chrome.windows.WINDOW_ID_CURRENT` in its place: Chrome 116 and 143 reject it with `No window with id: -2`.
+
+Leave `openPanelOnActionClick` off in this setup. When it is `true`, the toolbar button opens the panel and the popup never shows.
+
+On Firefox, the same button calls `sidebarAction.open()`, because a click on an extension page counts as a user action.
+
 ## Open the panel from your own gesture
 
 To open the panel from a context menu, a button, or a shortcut, test for the API at runtime. Branch on `sidebarAction.open`, the method that you call, and not on the `browser` object alone:
@@ -170,6 +221,56 @@ Add `contextMenus` to both permission lists:
 From 4.1.18, a production build for Firefox warns when the bundle reads `chrome.sidePanel`. The build still succeeds. The runtime check in the previous section triggers this warning, because the Firefox bundle still contains the `chrome.sidePanel.open` call. The `isFirefoxLike` check from the toolbar sample does not trigger it, because the build removes the Chromium half. See [Firefox builds warn about Chromium-only APIs](/docs/browsers/browsers-available#firefox-builds-warn-about-chromium-only-apis) for the full message and the fix.
 
 To clear the warning in the context menu sample, replace the runtime check in `openPanel` with `isFirefoxLike`.
+
+## What activeTab lets the panel read
+
+A panel stays open while the person changes tabs, but `activeTab` does not follow them. A toolbar click gives access to one tab. This is what a panel can read on Chrome:
+
+| What the person does                            | Can the panel read the page?           |
+| ----------------------------------------------- | -------------------------------------- |
+| Clicks the toolbar button, then opens the panel | Yes                                    |
+| Reloads, or opens another page of the same origin | Yes                                  |
+| Goes to another origin in that tab              | No, and going back to the first origin does not restore it |
+| Changes to a tab with no toolbar click          | No, even after a click inside the panel |
+| Returns to the first tab, still on its origin   | Yes                                    |
+| Clicks the toolbar button in the new tab        | Yes, and the first tab stays readable  |
+
+Without access, `scripting.executeScript` rejects and `tab.url` is `undefined`. This panel reads the title of the current page, and asks for a click when it cannot:
+
+```js sidebar/sidebar.js
+const api = globalThis.browser ?? chrome;
+const output = document.getElementById("page");
+
+async function readActiveTab() {
+  const [tab] = await api.tabs.query({ active: true, currentWindow: true });
+
+  try {
+    const [{ result }] = await api.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: () => document.title,
+    });
+    output.textContent = result;
+  } catch {
+    output.textContent = "Click the toolbar button to read this page.";
+  }
+}
+
+api.tabs.onActivated.addListener(readActiveTab);
+api.tabs.onUpdated.addListener((tabId, change) => {
+  if (change.status === "complete") readActiveTab();
+});
+api.runtime.onMessage.addListener((message) => {
+  if (message === "read-tab") readActiveTab();
+});
+
+readActiveTab();
+```
+
+A toolbar click changes no tab, so `onActivated` and `onUpdated` do not run. The message that the popup sends tells an open panel to read the page again.
+
+- **`openPanelOnActionClick` does not give `activeTab`.** In Chrome 158, a panel that the toolbar button opened that way could not read the page.
+- **Firefox ends the access sooner.** Any navigation that loads a new document ends it, a reload included. See [`activeTab` on MDN](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/activeTab_permission).
+- **To read every tab with no click, ask for host permissions.** See [Permissions and host permissions](/docs/implementation-guide/permissions-and-host-permissions).
 
 ## Next steps
 
