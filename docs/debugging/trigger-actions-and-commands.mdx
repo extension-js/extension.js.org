@@ -40,7 +40,7 @@ This works because Extension.js captures your `chrome.action.onClicked` and `chr
 pnpm extension open action --output json
 ```
 
-From the release after 4.4.3, Chrome, Edge and other Chromium-based browsers from version 146 get a simulated toolbar click instead. See [A real toolbar click on Chromium](#a-real-toolbar-click-on-chromium).
+From 4.4.4, Chrome, Edge and other Chromium-based browsers from version 146 get a simulated toolbar click instead. See [A real toolbar click on Chromium](#a-real-toolbar-click-on-chromium).
 
 On Firefox, and on Chromium before 146, the action works by replay. If the action has a `default_popup`, this opens it. If it doesn't, it replays the `onClicked` listeners:
 
@@ -129,7 +129,7 @@ Open it from the Firefox sidebar button, or View > Sidebar. Once it is open, ext
 
 ## A real toolbar click on Chromium
 
-From the release after 4.4.3, `extension open popup` and `extension open action` send a simulated toolbar click to the active tab in Chrome, Edge and other Chromium-based browsers from version 146. The browser treats it like a person's click: it opens the real popup, or fires `chrome.action.onClicked` when the action has no popup, and it grants `activeTab` on that tab. An `activeTab` extension can then be shown working with no one at the keyboard, headless included.
+From 4.4.4, `extension open popup` and `extension open action` send a simulated toolbar click to the active tab in Chrome, Edge and other Chromium-based browsers from version 146. The browser treats it like a person's click and grants `activeTab` on that tab. The click opens the real popup, or opens or closes the side panel when the extension opens one on a toolbar click. With neither, it fires `chrome.action.onClicked`. An `activeTab` extension can then be shown working with no one at the keyboard, headless included.
 
 ```bash
 pnpm extension open popup --output json
@@ -156,8 +156,10 @@ pnpm extension open popup --output json
 ```
 
 - `activeTabGranted` appears when the manifest declares `activeTab`.
-- With no popup, the value carries `"triggered": "onClicked"` and no `popupUrl`.
+- With no popup and no side panel, the value carries `"triggered": "onClicked"` and no `popupUrl`.
 - `open action` on an action with a popup carries `"triggered": "popup"`.
+- A click can open a side panel, for example after `chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true })`. Then `open action` and `open popup` both carry `"triggered": "sidebar"`, with the panel page in `sidebarUrl`. The value has no `popupUrl` and no `opened`.
+- When the side panel is already open, the click closes it, as a person's click does. The value then also carries `"closed": true`. Run the command again to open the panel.
 - The click goes to the active tab. When two tabs show the same URL, it goes to the first one and brings it to the front.
 
 When the click cannot be sent, for example on a browser older than 146, `open popup` fails with `E_USER_GESTURE_REQUIRED`, and the message ends with the reason. `open action` on an action without a popup falls back to the replay above.

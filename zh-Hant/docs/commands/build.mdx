@@ -100,6 +100,8 @@ npx extension@latest build --out-dir build --zip
 
 這會寫出 `build/chrome` 與 `build/<name>-<version>-chrome.zip`,而 `dist/chrome` 維持 dev 工作階段留下的狀態。同樣的設定也能寫進 `extension.config.js` 的 `commands.build.outDir`。
 
+在建置之後啟動的 dev 工作階段會取代 `dist/<browser>` 中的正式建置。手動壓縮或上傳該資料夾之前，請再次執行 `extension build`，或者[把 dev 輸出寫到別處](/zh-Hant/docs/commands/dev#讓正式建置與-dev-並存)。
+
 ## 瀏覽器目標矩陣
 
 | 目標類型 | 範例                                             | 說明                                                       |
@@ -128,7 +130,7 @@ npx extension@latest build --out-dir build --zip
 | `--no-polyfill`          | -               | 關閉跨瀏覽器 polyfill。                                                             | polyfill 預設停用   |
 | `--zip [boolean]`        | -               | 在任何模式下都產生打包好的 zip 產物。                                                             | `false`             |
 | `--zip-source [boolean]` | -               | 在 zip 輸出中包含原始檔。                                                           | `false`             |
-| `--zip-source-include <globs>` | -         | 從 4.4.3 起。逗號分隔的 glob，從專案資料夾讀取，指定即使被 `.gitignore` 忽略也要放進原始碼壓縮檔的檔案。從 4.4.3 之後的版本起，它也能帶回預設不打包的代理與編輯器設定（`.mcp.json`、`.claude`、`.cursor`、`.vscode`、`.idea`、`*.local.json`）。env 檔案、金鑰和 `node_modules` 仍然不會進入。見 [Zip 行為](#zip-行為)。 | 未設定 |
+| `--zip-source-include <globs>` | -         | 從 4.4.3 起。逗號分隔的 glob，從專案資料夾讀取，指定即使被 `.gitignore` 忽略也要放進原始碼壓縮檔的檔案。從 4.4.4 起，它也能帶回預設不打包的代理與編輯器設定（`.mcp.json`、`.claude`、`.cursor`、`.vscode`、`.idea`、`*.local.json`）。env 檔案、金鑰和 `node_modules` 仍然不會進入。見 [Zip 行為](#zip-行為)。 | 未設定 |
 | `--zip-source-exclude <globs>` | -         | 從 4.4.3 起。逗號分隔的 glob，從專案資料夾讀取，指定原始碼壓縮檔不帶的檔案。exclude 優先於 include。 | 未設定 |
 | `--zip-filename <name>`  | -               | 同時命名發佈壓縮檔與原始碼壓縮檔。發佈壓縮檔一定會附加瀏覽器名稱。從 4.4.3 起，它接受 `{name}`、`{version}`、`{versionName}` 和 `{browser}` 這幾個 token。                      | 清理過的擴充功能名稱、版本與瀏覽器 |
 | `--zip-dir <path>`       | -               | 從 4.1.39 之後的版本起。把 ZIP 檔寫到這個資料夾，路徑相對於專案根目錄，也可以是絕對路徑。見 [Zip 行為](#zip-行為)。 | `dist/<browser>` 所在的資料夾 |
@@ -225,7 +227,7 @@ development 模式的建置是可以直接發布的。它保留你在 manifest �
 
 從 4.4.3 起，`--zip-filename` 會填入四個 token：`{name}`、`{version}`、`{versionName}` 和 `{browser}`。`{name}` 是清理過的擴充功能名稱。`{versionName}` 是 manifest 的 `version_name` 處理成可用於檔名的形式，manifest 沒有它時就是版本號。對一個名為 `My Extension+`、版本為 `1.0.0` 的擴充功能做 Chrome 建置時，`--zip-filename="{name}-v{version}"` 會寫出 `dist/my-extension-v1.0.0-chrome.zip`。名稱裡帶有 `{browser}` 時，不會再附加一次瀏覽器名稱。其他 token 會原樣保留，建置會給出警告。
 
-從 4.4.3 起，位於工作區內的專案，其原始碼壓縮檔從工作區根目錄開始，所以審查者可以用它安裝並建置。從 4.4.3 之後的版本起，原始碼壓縮檔一定帶有專案的鎖定檔，即使 `.gitignore` 列出了它，並且不帶代理與編輯器設定。`--zip-source-include` 和 `--zip-source-exclude` 往原始碼壓縮檔裡加檔案，或把檔案排除在外。同樣的設定可以寫進 `extension.config.js`，鍵是 `commands.build.zipSourceInclude` 和 `commands.build.zipSourceExclude`。見[位於工作區內的專案](/zh-Hant/docs/publishing/package-for-the-stores#位於工作區內的專案)。
+從 4.4.3 起，位於工作區內的專案，其原始碼壓縮檔從工作區根目錄開始，所以審查者可以用它安裝並建置。從 4.4.4 起，原始碼壓縮檔一定帶有專案的鎖定檔，即使 `.gitignore` 列出了它，並且不帶代理與編輯器設定。`--zip-source-include` 和 `--zip-source-exclude` 往原始碼壓縮檔裡加檔案，或把檔案排除在外。同樣的設定可以寫進 `extension.config.js`，鍵是 `commands.build.zipSourceInclude` 和 `commands.build.zipSourceExclude`。見[位於工作區內的專案](/zh-Hant/docs/publishing/package-for-the-stores#位於工作區內的專案)。
 
 從 4.2.0 之後的版本起，編譯失敗時不會建立 ZIP 檔案，因為 `dist/<browser>` 裡仍是上一次的建置。ZIP 檔案無法寫入時，建置以 `E_ZIP_SKIPPED` 失敗，結尾的 `Build failed with 1 error.` 會補充說明輸出資料夾已就位，可以照建置結果載入。
 

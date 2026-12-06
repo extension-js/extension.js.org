@@ -127,6 +127,7 @@ These cover the 80% case. Skip to the [full reference](#arguments-and-flags) for
 | `--polyfill [boolean]`         | -                  | Enable `browser.*` API compatibility polyfill for Chromium targets.                                                                              | `false`                                         |
 | `--no-polyfill`                | -                  | Disable the cross-browser polyfill.                                                                                                              | polyfill disabled                               |
 | `--starting-url <url>`         | -                  | Starting URL in launched browser.                                                                                                                | unset                                           |
+| `--out-dir <path>` | - | From 4.4.4. Writes the development build to `<path>/<browser>` instead of `dist/<browser>`, relative to the project root, so a production build in `dist` stays as it is. See [Keep a production build beside dev](#keep-a-production-build-beside-dev). | `dist` |
 | `--port <port>`                | -                  | Requested dev server port. Use `0` for an OS-assigned port. See [how the port resolves](#how-the-port-resolves).                                 | `8080`                                          |
 | `--strict-port`                | -                  | From 4.4.3. Fail with `E_PORT_TAKEN` when the port is in use instead of moving to the next free one. Also `commands.dev.strictPort` in `extension.config.js`. See [how the port resolves](#how-the-port-resolves). | disabled                                        |
 | `--host <host>`                | -                  | Host to bind the dev server to. Use `0.0.0.0` for Docker/dev containers.                                                                         | `127.0.0.1`                                     |
@@ -242,6 +243,23 @@ The background registered a content script 6.2s after it started, when the first
 In both cases, reload the page if the script did not run on it. A registered script runs only on pages that load after the registration. Firefox can still run the script on a page it was already opening, so check before you reload.
 
 `start` and `preview` hold the first page the same way, for a registration made as the background starts or after a storage read. They do not wait for a registration behind an awaited `fetch` or a timer. For those, they print the second line when the registration arrives in the first 15 seconds.
+
+## Keep a production build beside dev
+
+`extension dev` writes to `dist/<browser>`, the same folder `extension build` uses, so a dev run replaces the production build there. From 4.4.4, `dev` says so before the first compile:
+
+```text
+Warning: dist/chrome holds a production build, and this dev session replaces it with a development build.
+Run extension build --browser chrome again before you zip or upload that folder. Pass --out-dir <path> to keep the dev output somewhere else.
+```
+
+To keep both, send the dev output to another folder:
+
+```bash
+npx extension@latest dev --browser=chrome --out-dir .dev
+```
+
+That writes `.dev/chrome` and leaves `dist/chrome` alone. `ready.json`, the logs, and the managed profiles stay in `dist/extension-js`. `--out-dir` is a flag for `dev`, not a config key: `commands.dev.outDir` is ignored.
 
 ## Automation metadata (recommended for scripts/agents)
 
