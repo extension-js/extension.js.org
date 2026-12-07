@@ -40,9 +40,9 @@ keywords:
 pnpm extension open action --output json
 ```
 
-從 4.4.4 起，Chrome、Edge 以及其他 146 以上版本的 Chromium 系瀏覽器改為接收一次模擬的工具列點擊。參見[Chromium 上的真實工具列點擊](#chromium-上的真實工具列點擊)。
+從 4.4.4 起，Chrome、Edge 以及其他 149 以上版本的 Chromium 系瀏覽器改為接收一次模擬的工具列點擊。參見[Chromium 上的真實工具列點擊](#chromium-上的真實工具列點擊)。
 
-在 Firefox 以及 146 之前的 Chromium 上，動作透過重播運作。如果該動作有 `default_popup`，這會將它開啟。如果沒有，就會重播 `onClicked` 監聽器：
+在 Firefox 以及 149 之前的 Chromium 上，動作透過重播運作。如果該動作有 `default_popup`，這會將它開啟。如果沒有，就會重播 `onClicked` 監聽器：
 
 ```json
 {
@@ -83,7 +83,7 @@ pnpm extension open command --name toggle-theme --output json
 
 ## 唯一的注意事項：沒有使用者手勢
 
-這一點對所有鍵盤指令都適用，對工具列動作則只在 Firefox 以及 146 之前的 Chromium 上適用。重播會呼叫你的處理函式，但它**不是**真正的使用者點擊，所以瀏覽器不會附帶使用者手勢。實際影響如下：
+這一點對所有鍵盤指令都適用，對工具列動作則只在 Firefox 以及 149 之前的 Chromium 上適用。重播會呼叫你的處理函式，但它**不是**真正的使用者點擊，所以瀏覽器不會附帶使用者手勢。實際影響如下：
 
 <Warning>
   真正的工具列點擊會授予暫時性的 **`activeTab`** 權限，並能滿足需要手勢的 API
@@ -112,7 +112,7 @@ Extension.js 會在這件事重要時告訴你：結果會回報 `gesture: false
 }
 ```
 
-對大多數處理邏輯而言 — 切換狀態、寫入儲存空間、開啟分頁、傳訊息 — 重播正是你想要的：可重現且可寫成腳本。在 Chromium 146 以上版本，工具列動作會得到下面介紹的真實點擊。
+對大多數處理邏輯而言 — 切換狀態、寫入儲存空間、開啟分頁、傳訊息 — 重播正是你想要的：可重現且可寫成腳本。在 Chromium 149 以上版本，工具列動作會得到下面介紹的真實點擊。
 
 ## 介面已經開啟或無法開啟時
 
@@ -129,7 +129,7 @@ Open it from the Firefox sidebar button, or View > Sidebar. Once it is open, ext
 
 ## Chromium 上的真實工具列點擊
 
-從 4.4.4 起，在 Chrome、Edge 以及其他 146 以上版本的 Chromium 系瀏覽器中，`extension open popup` 與 `extension open action` 會向目前作用中的分頁送出一次模擬的工具列點擊。瀏覽器會像對待真人點擊一樣處理它，並在該分頁上授予 `activeTab`。這次點擊會開啟真正的 popup。如果擴充功能在工具列點擊時開啟側邊面板，它會開啟或關閉側邊面板。兩者都沒有時，它會觸發 `chrome.action.onClicked`。這樣不需要任何人操作鍵盤，也能展示一個 `activeTab` 擴充功能正常運作，無頭模式同樣適用。
+從 4.4.4 起，在 Chrome、Edge 以及其他 149 以上版本的 Chromium 系瀏覽器中，`extension open popup` 與 `extension open action` 會向目前作用中的分頁送出一次模擬的工具列點擊。瀏覽器會像對待真人點擊一樣處理它，並在該分頁上授予 `activeTab`。這次點擊會開啟真正的 popup。如果擴充功能在工具列點擊時開啟側邊面板，它會開啟或關閉側邊面板。兩者都沒有時，它會觸發 `chrome.action.onClicked`。這樣不需要任何人操作鍵盤，也能展示一個 `activeTab` 擴充功能正常運作，無頭模式同樣適用。
 
 ```bash
 pnpm extension open popup --output json
@@ -162,7 +162,9 @@ pnpm extension open popup --output json
 - 如果側邊面板已經開啟，這次點擊會像真人點擊一樣關閉它。這時 value 還會帶有 `"closed": true`。再執行一次該命令即可開啟側邊面板。
 - 點擊會送往目前作用中的分頁。當兩個分頁顯示同一個 URL 時，點擊會送往第一個，並把它切到前景。
 
-無法送出點擊時，例如瀏覽器版本低於 146，`open popup` 會以 `E_USER_GESTURE_REQUIRED` 失敗，訊息結尾會說明原因。對沒有 popup 的動作，`open action` 會改用上面的重播。
+Chromium 146 到 148 已經有這次點擊，但它們會以 `Method not allowed` 拒絕透過除錯連接埠送來的點擊。Extension.js 透過該連接埠送出點擊，所以需要 Chromium 149 或更新版本。
+
+無法送出點擊時，例如瀏覽器版本低於 149，`open popup` 會以 `E_USER_GESTURE_REQUIRED` 失敗，訊息結尾會說明原因。從 4.4.5 起，這個原因會寫明 Chromium 149，並提示你更新瀏覽器。對沒有 popup 的動作，`open action` 會改用上面的重播。從 4.4.5 起，如果重播找不到 `onClicked` 監聽器，`open action` 會改為回報被拒絕的點擊。例如，工具列按鈕開啟側邊面板時就會這樣。
 
 鍵盤指令仍然以不帶手勢的方式重播。要驅動任意頁面或不是你建置的擴充功能，可以把 [chrome-devtools-mcp](/zh-Hant/docs/integrations/chrome-devtools-mcp) 與 Extension.js 並行使用。
 
@@ -189,7 +191,7 @@ pnpm extension open popup --output json
 
 ## 跨瀏覽器
 
-`open action` 與 `open command` 建構在瀏覽器內伴隨程式之上，因此能在 **Chrome 與 Firefox** 上執行 — 它們只觸及 `addListener`，沒有任何引擎專屬的程式碼，且兩個瀏覽器都已驗證。同一份 `background.service_worker` 原始碼也能在 Firefox 上運作：Extension.js 會在 Firefox 建置時把它轉換成 `background.scripts` 的 event page。（真實工具列點擊僅限 Chromium 146 以上版本，見前述。）
+`open action` 與 `open command` 建構在瀏覽器內伴隨程式之上，因此能在 **Chrome 與 Firefox** 上執行 — 它們只觸及 `addListener`，沒有任何引擎專屬的程式碼，且兩個瀏覽器都已驗證。同一份 `background.service_worker` 原始碼也能在 Firefox 上運作：Extension.js 會在 Firefox 建置時把它轉換成 `background.scripts` 的 event page。（真實工具列點擊僅限 Chromium 149 以上版本，見前述。）
 
 ## 下一步
 

@@ -72,6 +72,27 @@ deno task dev
 
 monorepo 樣板，以及那些已經有 `package.json` 的專案，都會保留它。相依套件仍然宣告在 `package.json` 中，由 `deno install` 從那裡解析。作為伴隨檔的 `deno.jsonc` 只承載 Deno 原生的設定，以及用來執行 CLI 的 `tasks`。
 
+## 發布當天安裝
+
+Deno 不安裝發布未滿 24 小時的 npm 版本。你在 Extension.js 發布當天建立的專案會要求這個新版本，所以安裝可能失敗。
+
+從 4.4.5 起，新的 Deno 專案只讓 Extension.js 的套件跳過這段等待。`create` 透過 `minimumDependencyAge.exclude` 把這項排除寫進 `deno.jsonc`。其他所有相依套件仍保留 24 小時的最短發布時間。範本自己設定了時間或排除項目時，`create` 會保留它們，再加上 Extension.js 的套件。
+
+要在現有專案中得到同樣的行為，請把下面的內容加入 `deno.jsonc`：
+
+```jsonc
+{
+  "minimumDependencyAge": {
+    "exclude": [
+      "npm:extension",
+      "npm:extension-create",
+      "npm:extension-develop",
+      "npm:extension-install"
+    ]
+  }
+}
+```
+
 ## 工具鏈如何偵測 Deno
 
 偵測依據的是檔案，而不是你用什麼方式呼叫 CLI：

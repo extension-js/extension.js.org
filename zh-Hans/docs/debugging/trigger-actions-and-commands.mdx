@@ -39,9 +39,9 @@ keywords:
 pnpm extension open action --output json
 ```
 
-从 4.4.4 起，Chrome、Edge 以及其他 146 及以上版本的 Chromium 系浏览器改为接收一次模拟的工具栏点击。参见[Chromium 上的真实工具栏点击](#chromium-上的真实工具栏点击)。
+从 4.4.4 起，Chrome、Edge 以及其他 149 及以上版本的 Chromium 系浏览器改为接收一次模拟的工具栏点击。参见[Chromium 上的真实工具栏点击](#chromium-上的真实工具栏点击)。
 
-在 Firefox 以及 146 之前的 Chromium 上，action 通过重放工作。如果 action 配置了 `default_popup`，命令会打开它。如果没有，则会重放 `onClicked` 监听器：
+在 Firefox 以及 149 之前的 Chromium 上，action 通过重放工作。如果 action 配置了 `default_popup`，命令会打开它。如果没有，则会重放 `onClicked` 监听器：
 
 ```json
 {
@@ -82,7 +82,7 @@ pnpm extension open command --name toggle-theme --output json
 
 ## 唯一的注意点：没有用户手势
 
-这一点对所有键盘命令都适用，对工具栏 action 则只在 Firefox 以及 146 之前的 Chromium 上适用。重放会调用你的处理器，但它**不是**真正的用户点击，因此浏览器不会附加用户手势。其实际影响是：
+这一点对所有键盘命令都适用，对工具栏 action 则只在 Firefox 以及 149 之前的 Chromium 上适用。重放会调用你的处理器，但它**不是**真正的用户点击，因此浏览器不会附加用户手势。其实际影响是：
 
 <Warning>
   真实的工具栏点击会临时授予 **`activeTab`**，并满足那些需要用户手势的 API
@@ -111,7 +111,7 @@ Extension.js 会在重要时提示你：结果中会上报 `gesture: false`，�
 }
 ```
 
-对于绝大多数处理器逻辑——切换状态、写 storage、打开标签页、发送消息——重放正是你想要的：确定性且可脚本化。在 Chromium 146 及以上版本，工具栏 action 会得到下面介绍的真实点击。
+对于绝大多数处理器逻辑——切换状态、写 storage、打开标签页、发送消息——重放正是你想要的：确定性且可脚本化。在 Chromium 149 及以上版本，工具栏 action 会得到下面介绍的真实点击。
 
 ## 界面已经打开或无法打开时
 
@@ -128,7 +128,7 @@ Open it from the Firefox sidebar button, or View > Sidebar. Once it is open, ext
 
 ## Chromium 上的真实工具栏点击
 
-从 4.4.4 起，在 Chrome、Edge 以及其他 146 及以上版本的 Chromium 系浏览器中，`extension open popup` 和 `extension open action` 会向当前活动标签页发送一次模拟的工具栏点击。浏览器会像对待真人点击一样处理它，并在该标签页上授予 `activeTab`。这次点击会打开真正的 popup。如果扩展在工具栏点击时打开侧边栏，它会打开或关闭侧边栏。两者都没有时，它会触发 `chrome.action.onClicked`。这样，无需任何人操作键盘，也能展示一个 `activeTab` 扩展正常工作，无头模式同样适用。
+从 4.4.4 起，在 Chrome、Edge 以及其他 149 及以上版本的 Chromium 系浏览器中，`extension open popup` 和 `extension open action` 会向当前活动标签页发送一次模拟的工具栏点击。浏览器会像对待真人点击一样处理它，并在该标签页上授予 `activeTab`。这次点击会打开真正的 popup。如果扩展在工具栏点击时打开侧边栏，它会打开或关闭侧边栏。两者都没有时，它会触发 `chrome.action.onClicked`。这样，无需任何人操作键盘，也能展示一个 `activeTab` 扩展正常工作，无头模式同样适用。
 
 ```bash
 pnpm extension open popup --output json
@@ -161,7 +161,9 @@ pnpm extension open popup --output json
 - 如果侧边栏已经打开，这次点击会像真人点击一样关闭它。这时 value 还会带有 `"closed": true`。再运行一次该命令即可打开侧边栏。
 - 点击会发往当前活动标签页。当两个标签页显示同一个 URL 时，点击会发往第一个，并把它切到前台。
 
-无法发送点击时，例如浏览器版本低于 146，`open popup` 会以 `E_USER_GESTURE_REQUIRED` 失败，消息末尾会给出原因。对没有 popup 的 action，`open action` 会回退到上面的重放。
+Chromium 146 到 148 已经有这次点击，但它们会以 `Method not allowed` 拒绝通过调试端口发来的点击。Extension.js 通过该端口发送点击，所以需要 Chromium 149 或更高版本。
+
+无法发送点击时，例如浏览器版本低于 149，`open popup` 会以 `E_USER_GESTURE_REQUIRED` 失败，消息末尾会给出原因。从 4.4.5 起，这个原因会写明 Chromium 149，并提示你更新浏览器。对没有 popup 的 action，`open action` 会回退到上面的重放。从 4.4.5 起，如果重放找不到 `onClicked` 监听器，`open action` 会改为报告被拒绝的点击。例如，工具栏按钮打开侧边栏时就会这样。
 
 键盘命令仍然以不带手势的方式重放。要驱动任意页面或不是你构建的扩展，可以把 [chrome-devtools-mcp](/zh-Hans/docs/integrations/chrome-devtools-mcp) 与 Extension.js 一起使用。
 
@@ -188,7 +190,7 @@ pnpm extension open popup --output json
 
 ## 跨浏览器
 
-`open action` 和 `open command` 是基于浏览器内伴侣进程实现的，所以它们在 **Chrome 与 Firefox** 上都能运行——它们只触及 `addListener`，不依赖引擎特有的行为，并且都已经过验证。一份 `background.service_worker` 源码也能在 Firefox 上工作：Extension.js 会把它翻译为 Firefox 构建中的 `background.scripts` 事件页面。（真实工具栏点击仅 Chromium 146 及以上版本可用，见上文。）
+`open action` 和 `open command` 是基于浏览器内伴侣进程实现的，所以它们在 **Chrome 与 Firefox** 上都能运行——它们只触及 `addListener`，不依赖引擎特有的行为，并且都已经过验证。一份 `background.service_worker` 源码也能在 Firefox 上工作：Extension.js 会把它翻译为 Firefox 构建中的 `background.scripts` 事件页面。（真实工具栏点击仅 Chromium 149 及以上版本可用，见上文。）
 
 ## 下一步
 
