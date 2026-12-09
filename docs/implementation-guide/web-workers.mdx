@@ -117,6 +117,32 @@ The worker file ships, but a worker script must be same-origin with the document
 
 An injected script gets the same warning with `in an injected script` in the first line. The one-line recipe in the warning is the [blob workaround above](#the-blob-workaround-and-its-two-conditions), and it keeps the same two conditions: the worker file must be web accessible, and the host page CSP must allow blob workers. Prefer the extension page route when the work does not have to stay in the page.
 
+## Worker file names in a production build
+
+From 4.4.2, a production build names a worker file after the file that your code starts. `new Worker(new URL("./sqlite-worker.js", import.meta.url))` emits a file such as `sqlite-worker.da2b9732.js`. The same project built in another folder gets the same names.
+
+## Workers from a URL known at run time
+
+From 4.4.2, a `new Worker(new URL(url, import.meta.url))` whose `url` is known only at run time stays as written. The browser builds the URL when the code runs. This applies to your code and to packages. For example, `@ffmpeg/ffmpeg` starts the worker that you pass as `classWorkerURL` this way. Releases up to 4.4.1 compiled the call into one that always threw "Cannot find module".
+
+To give a package the URL of a worker file, import that file with `?url`:
+
+```js
+import classWorkerURL from "@ffmpeg/ffmpeg/worker?url";
+```
+
+From 4.4.2, `?url` also works on the name of a package that has an `exports` map, as in `import url from "pkg?url"`.
+
+## A module imported with `?url`
+
+A `?url` import ships one file as it is, under a hashed name in `assets/`. From 4.4.2, when that file is a JavaScript module, the build also ships the files that it imports by a relative path. It places them beside the hashed copy, at the same relative paths, and follows their imports too. An import made in a call, such as `import("./core.js")`, does not ship, because the module can run without it.
+
+When the build cannot ship an import, it warns and names that import. This happens when the file is not on disk, or when the path climbs above the extension root. The module then fails to load at runtime.
+
+The build stops when two `?url` modules import different files that would ship under the same name. One module would otherwise run the other module's file.
+
+For both cases, copy the folder of the module into `public/`, for example as `public/vendor/`. Then load the module with `chrome.runtime.getURL("vendor/<module>")`. Files in `public/` keep their names and places.
+
 ## Next steps
 
 - Read [Offscreen documents](/docs/implementation-guide/offscreen-documents) for background work without a visible page.
