@@ -191,7 +191,7 @@ chrome.sidePanel?.setPanelBehavior({ openPanelOnActionClick: true });
 
 有些檔案從不以 import 陳述式出現，卻仍必須隨擴充功能一起發布。Extension.js 會把它們追蹤進輸出，讓建置後的擴充功能表現得和在瀏覽器中以未封裝方式載入原始碼一樣：
 
-- **classic service worker 的 `importScripts(...)` 相依項目。** 字串字面值參數會相對於輸出的 worker 位置遞迴解析（相依項目本身也可以呼叫 `importScripts`），因此即使 worker 移動到 `background/service_worker.js`，相對於 worker 的 URL 仍然可用。由 wasm-bindgen 膠水程式碼載入的 WebAssembly 同層檔案（`*_bg.wasm`）會與它的載入器一起發布。
+- **classic service worker 的 `importScripts(...)` 相依項目。** 字串字面值參數會相對於輸出的 worker 位置遞迴解析（相依項目本身也可以呼叫 `importScripts`），因此即使 worker 移動到 `background/service_worker.js`，相對於 worker 的 URL 仍然可用。由 wasm-bindgen 膠水程式碼載入的 WebAssembly 同層檔案（`*_bg.wasm`）會與它的載入器一起發布。從 4.4.6 起，Firefox 建置會把這些檔案列在 `background.scripts` 中，排在 worker 之前，因為 Firefox 的背景頁面沒有 `importScripts`。以字串字面值以外的方式指定檔案的呼叫會在那裡拋出錯誤，並指出該檔案。
 - **`chrome.scripting.executeScript({files: [...]})` 與 `insertCSS({files: [...]})` 的內容。** 只在 `files:` 陣列中被參照、而未在 manifest 的 `content_scripts` 中宣告的檔案，會依其擴充功能根目錄下的路徑原樣複製。
 - **`contentScripts.register` 與 `userScripts.register` 的檔案。** 從 4.1.41 之後的版本起，這些呼叫以 `{file: "..."}` 寫明的腳本，會依其擴充功能根目錄下的路徑複製。
 - **以一般字串保存的路徑。** 從 4.1.41 之後的版本起，如果腳本把一個路徑保存為字串，而這個檔案存在於你專案的某個資料夾裡，建置就會發布它。例如程式碼把一張路徑表交給 `fetch` 或 `chrome.action.setIcon`：
