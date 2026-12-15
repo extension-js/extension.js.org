@@ -120,41 +120,17 @@ deno add npm:vue
 
 </CodeGroup>
 
-如果想在现有项目中显式配置，再安装 Vue 的 SFC 工具链：
+Extension.js 使用你项目自己的 `vue` 所带的编译器来编译 `.vue` 文件，所以只需要安装 `vue`。从 4.5.0 起，早于 3.2.13 的 Vue 还需要同版本的 `@vue/compiler-sfc`，构建错误会给出安装它的命令。
 
-<CodeGroup>
-
-```bash npm
-npm install -D vue-loader @vue/compiler-sfc
-```
-
-```bash pnpm
-pnpm add -D vue-loader @vue/compiler-sfc
-```
-
-```bash yarn
-yarn add -D vue-loader @vue/compiler-sfc
-```
-
-```bash bun
-bun add -d vue-loader @vue/compiler-sfc
-```
-
-```bash deno
-deno add -D npm:vue-loader npm:@vue/compiler-sfc
-```
-
-</CodeGroup>
-
-当缺少 `vue-loader` 或 `@vue/compiler-sfc` 这类可选的 Vue 集成包时，构建错误会指出与内置工具链匹配的确切版本。错误里给出的安装命令会按你项目使用的包管理器来书写。
+你不需要 `vue-loader`。如果项目列出了它，Extension.js 会用你的那一份来编译。从 4.5.0 起，如果那一份找不到 `webpack`（Yarn 不会替它安装），就改用内置的 loader。
 
 ### 配置
 
-Extension.js 期望 Vue 组件以 `.vue` 文件存在。它会在 Rspack 管线中配置 `vue-loader`、`VueLoaderPlugin` 以及 Vue 相关的 define 标志。Vue 项目中的 JSX 与 TSX 页面会通过 `vue/jsx-runtime` 编译。
+Extension.js 期望 Vue 组件以 `.vue` 文件存在。它会在 Rspack 管线中配置 Vue loader、它的插件以及 Vue 相关的 define 标志。Vue 项目中的 JSX 与 TSX 页面会通过 `vue/jsx-runtime` 编译。
 
-Extension.js 只为 Vue 3 编译 `.vue` 文件。从 4.4.5 起，导入了 `.vue` 文件的 Vue 2 项目会停止构建，消息会写明已安装的 Vue 版本，并列出最多五个这样的文件。即使 `extension.config.js` 添加的插件（例如 `VuetifyLoaderPlugin`）会先失败，这条消息也会显示。请升级到 `vue@3` 和 `vue-loader@17`，或者把组件写成渲染函数。
+Extension.js 只为 Vue 3 编译 `.vue` 文件。从 4.4.5 起，导入了 `.vue` 文件的 Vue 2 项目会停止构建，消息会写明已安装的 Vue 版本，并列出最多五个这样的文件。即使 `extension.config.js` 添加的插件（例如 `VuetifyLoaderPlugin`）会先失败，这条消息也会显示。请升级到 `vue@3`，或者把组件写成渲染函数。
 
-项目根目录中 `vue.loader.js`、`vue.loader.mjs`、`vue.loader.ts` 或 `vue.loader.mts` 文件的选项会合并覆盖 `vue-loader` 的默认值。从 4.2.0 之后的版本起，加载时抛出异常的 loader 选项文件会让构建以 `E_CONFIG_LOAD` 停止。消息会点名该文件和原因。
+项目根目录中 `vue.loader.js`、`vue.loader.mjs`、`vue.loader.ts` 或 `vue.loader.mts` 文件的选项会合并覆盖 Vue loader 的默认值。从 4.2.0 之后的版本起，加载时抛出异常的 loader 选项文件会让构建以 `E_CONFIG_LOAD` 停止。消息会点名该文件和原因。
 
 ## 开发期行为
 
@@ -164,13 +140,13 @@ Extension.js 只为 Vue 3 编译 `.vue` 文件。从 4.4.5 起，导入了 `.vue
 - 应用 Vue 运行时别名（保持运行时解析一致）。
 - 支持 content script 在相关 Vue SFC 变更后重新挂载的更新方式。
 
-如果项目缺少可选的 Vue 工具，Extension.js 会给出确切的安装命令并发出警告，而不会替你安装。
+从 4.5.0 起，在 Chromium 浏览器中编辑扩展页面里 Vue 组件的模板或样式时，组件会保留自己的状态。
 
 从 4.4.3 起，项目没有安装 `vue` 却包含 `.vue` 文件时，构建会失败，报出“The vue package isn't installed in this project.”并给出安装它的命令。更早的版本报出的是`JavaScript parse error: Unexpected token '<'`。
 
 ### 排查
 
-- **Vue 工具缺失警告：** 安装 `vue-loader` 与 `@vue/compiler-sfc`。
+- **Vue 编译器缺失错误：** 运行错误里给出的安装命令，或把 `vue` 升级到 3.2.13 或更高版本。
 - **安装后提示重启：** 停止并重新运行 `extension dev`，让 Extension.js 加载新安装的 loader/plugin。
 - **意外的 `.vue` 处理问题：** 确认 `vue` 出现在项目依赖中，以便 Extension.js 启用 Vue 集成。
 
