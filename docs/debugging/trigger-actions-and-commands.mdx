@@ -118,7 +118,7 @@ For most handler logic (toggling state, writing storage, opening a tab, messagin
 
 From the release after 4.1.39, `extension open` answers three Firefox cases in plain terms:
 
-- `open popup` or `open action` on a popup that is already open succeeds, and the value carries `"alreadyOpen": true`.
+- `open popup` or `open action` on a popup that is already open succeeds, and the value carries `"alreadyOpen": true`. From 4.4.6, the value also carries `alreadyOpenView`, which names the open view (`kind`, `views` and `url`), and `openPopup`, which holds the refusal from Firefox.
 - When another panel is open in the browser window, the call fails with `E_COMMAND_UNSUPPORTED_FOR_TARGET`, because one panel shows at a time. The hint tells you to close the open panel and run the command again.
 - `open sidebar` is refused with `E_NOT_IMPLEMENTED`, because a `sidebar_action` sidebar opens only on a user action. The reason and the hint read:
 
@@ -126,6 +126,8 @@ From the release after 4.1.39, `extension open` answers three Firefox cases in p
 the sidebar comes from sidebar_action here and opens only on a user action, so the CLI cannot open it
 Open it from the Firefox sidebar button, or View > Sidebar. Once it is open, extension eval --context sidebar and extension inspect --context sidebar reach it.
 ```
+
+From 4.4.6, `open popup` and `open action` fail with `E_TARGET_NOT_FOUND` on every browser when the manifest declares none of `action`, `browser_action` or `page_action`. The message says that the extension has no toolbar action. The hint names the key to add, with a `default_popup` for `open popup`. Before 4.4.6, Firefox answered that the API was missing, and Chrome reported the click as a success.
 
 ## A real toolbar click on Chromium
 
@@ -156,11 +158,13 @@ pnpm extension open popup --output json
 ```
 
 - `activeTabGranted` appears when the manifest declares `activeTab`.
+- From 4.4.6, `tab` also carries the tab `id` and `windowId`, so you can tell apart two tabs that show one URL.
 - With no popup and no side panel, the value carries `"triggered": "onClicked"` and no `popupUrl`.
 - `open action` on an action with a popup carries `"triggered": "popup"`.
 - A click can open a side panel, for example after `chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true })`. Then `open action` and `open popup` both carry `"triggered": "sidebar"`, with the panel page in `sidebarUrl`. The value has no `popupUrl` and no `opened`.
 - When the side panel is already open, the click closes it, as a person's click does. The value then also carries `"closed": true`. Run the command again to open the panel.
-- The click goes to the active tab. When two tabs show the same URL, it goes to the first one and brings it to the front.
+- The click goes to the active tab. From 4.4.5, when two tabs show the same URL, it goes to the tab in front.
+- From 4.4.5, when the manifest declares a popup and no popup appears within 4 seconds, `open popup` fails with `E_TARGET_NOT_FOUND`. `open action` answers ok with `"triggered": "click"`, `"popupObserved": false` and the wait in `waitedMs`. The click did go through, so a second run can close a popup that opened late. Read `extension logs` for an error in the popup page, and check whether the extension cleared the popup with `action.setPopup`.
 
 Chromium 146 to 148 have the click, but they refuse it over the debugging port with `Method not allowed`. Extension.js sends the click through that port, so it needs Chromium 149 or later.
 
