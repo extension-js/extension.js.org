@@ -118,7 +118,7 @@ For most handler logic (toggling state, writing storage, opening a tab, messagin
 
 From the release after 4.1.39, `extension open` answers three Firefox cases in plain terms:
 
-- `open popup` or `open action` on a popup that is already open succeeds, and the value carries `"alreadyOpen": true`.
+- `open popup` or `open action` on a popup that is already open succeeds, and the value carries `"alreadyOpen": true`. From 4.4.6, the value also carries `alreadyOpenView`, which says what was found: its `kind` (`popup`), the count of open `views`, and the popup `url` when it can be read. The `openPopup` field says that Firefox refused the call, and gives the reason.
 - When another panel is open in the browser window, the call fails with `E_COMMAND_UNSUPPORTED_FOR_TARGET`, because one panel shows at a time. The hint tells you to close the open panel and run the command again.
 - `open sidebar` is refused with `E_NOT_IMPLEMENTED`, because a `sidebar_action` sidebar opens only on a user action. The reason and the hint read:
 
@@ -144,7 +144,7 @@ pnpm extension open popup --output json
   "value": {
     "via": "trigger_action",
     "gesture": true,
-    "tab": { "url": "https://example.org/" },
+    "tab": { "url": "https://example.org/", "id": 412, "windowId": 7 },
     "manifestKey": "action",
     "activeTabGranted": true,
     "popupUrl": "chrome-extension://<id>/action/index.html",
@@ -155,6 +155,7 @@ pnpm extension open popup --output json
 }
 ```
 
+- From 4.4.6, `tab` carries the tab `id` and `windowId` beside the `url`, so two tabs on one URL can be told apart. Both are left out when the session cannot match the clicked tab to the active tab.
 - `activeTabGranted` appears when the manifest declares `activeTab`.
 - With no popup and no side panel, the value carries `"triggered": "onClicked"` and no `popupUrl`.
 - `open action` on an action with a popup carries `"triggered": "popup"`.

@@ -70,7 +70,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["action", "popup", "preact", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: null,
+      video: "tYguwi39miA",
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/preact",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -81,6 +81,33 @@ export const TemplatesGallery = ({ locale = "en" }) => {
         "A toolbar popup rendered by Preact",
         "Quick actions that read and open tabs with no permission",
         "Starting point for Preact extensions with a popup",
+      ],
+    },
+    {
+      slug: "action-react",
+      title: "React Action (Popup)",
+      description:
+        "Adds a toolbar popup to the browser with a simple React page.",
+      surfaces: ["action", "background"],
+      framework: "react",
+      css: "css",
+      browsers: ["chrome", "edge", "firefox", "safari"],
+      featured: false,
+      difficulty: "beginner",
+      tags: ["action", "popup", "react", "typescript"],
+      icon: "src/images/icon.png",
+      screenshot: "screenshot.png",
+      video: "8uQ03nzkRcI",
+      docsUrl: "https://extension.js.org/docs/languages-and-frameworks/react",
+      firstSteps: [
+        "Run npm run dev to launch the extension",
+        "Click the toolbar icon to open the action popup",
+        "Edit src/action/ActionApp.tsx and save to see fast refresh update it",
+      ],
+      useCases: [
+        "A toolbar popup rendered by React",
+        "React and JSX compiled with no extra config",
+        "Starting point for React extensions with a popup",
       ],
     },
     {
@@ -97,7 +124,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["action", "popup", "svelte", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: null,
+      video: "_amLpW6UDeg",
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/svelte",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -108,6 +135,34 @@ export const TemplatesGallery = ({ locale = "en" }) => {
         "Toolbar popup rendered by Svelte as the primary UI surface",
         "Quick actions that update the toolbar badge from the popup",
         "Starting point for Svelte extensions with a popup",
+      ],
+    },
+    {
+      slug: "action-typescript-pdf",
+      title: "PDF Links Popup",
+      description:
+        "Lists the PDF links on the page you are looking at and shows a thumbnail of the first page.",
+      surfaces: ["content", "action"],
+      framework: null,
+      css: "css",
+      browsers: ["chrome", "edge", "firefox", "safari"],
+      featured: false,
+      difficulty: "beginner",
+      tags: ["action", "popup", "pdf", "typescript", "content-scripts"],
+      icon: "src/images/icon.png",
+      screenshot: "screenshot.png",
+      video: "472Kpzgnoco",
+      docsUrl:
+        "https://extension.js.org/docs/languages-and-frameworks/typescript",
+      firstSteps: [
+        "Run npm install, then npm run dev",
+        "Click the toolbar icon to open the popup",
+        "Visit a page that links to a PDF and pick one",
+      ],
+      useCases: [
+        "See which PDFs a page links to without leaving it",
+        "Preview the first page before you open the file",
+        "Refresh the list after the page changes",
       ],
     },
     {
@@ -124,7 +179,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["action", "popup", "vue", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: null,
+      video: "Y-XoVyPZqBA",
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/vue",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -167,7 +222,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
         "Run npm run dev to launch the extension",
         "Open any web page and click the extension icon to open the sidebar",
         "Enter your ChatGPT API key (from platform.openai.com)",
-        "Ask ChatGPT about the active tab, and the content script feeds the page text into the conversation",
+        "Check Include this page and ask ChatGPT about it, and the content script feeds the page text into the conversation",
       ],
       useCases: [
         "Chat with the active tab's content using ChatGPT",
@@ -204,7 +259,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
         "Run npm run dev to launch the extension",
         "Open any web page and click the extension icon to open the sidebar",
         "Enter your Claude API key (from console.anthropic.com)",
-        "Ask Claude about the active tab, and the content script feeds the page text into the conversation",
+        "Check Include this page and ask Claude about it, and the content script feeds the page text into the conversation",
       ],
       useCases: [
         "Chat with the active tab's content using Claude",
@@ -241,7 +296,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
         "Run npm run dev to launch the extension",
         "Open any web page and click the extension icon to open the sidebar",
         "Enter your Gemini API key (from aistudio.google.com)",
-        "Ask Gemini about the active tab, and the content script feeds the page text into the conversation",
+        "Check Include this page and ask Gemini about it, and the content script feeds the page text into the conversation",
       ],
       useCases: [
         "Chat with the active tab's content using Gemini",
@@ -278,7 +333,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
         "Run npm run dev to launch the extension",
         "Open any web page and click the extension icon to open the sidebar",
         "Enter your Perplexity API key (from perplexity.ai/settings/api)",
-        "Ask Perplexity about the active tab, and the content script feeds the page text into the conversation",
+        "Check Include this page and ask Perplexity about it, and the content script feeds the page text into the conversation",
       ],
       useCases: [
         "Chat with the active tab's content using Perplexity",
@@ -903,7 +958,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["devtools", "panel", "sqlite", "wasm", "typescript"],
       icon: "src/images/icon-128.png",
       screenshot: "screenshot.png",
-      video: null,
+      video: "XMmC4HSgX6k",
       docsUrl:
         "https://extension.js.org/docs/languages-and-frameworks/typescript",
       firstSteps: [
@@ -1251,7 +1306,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["new-tab", "preact", "routing", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: null,
+      video: "T72Pn1a0ao4",
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/preact",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1383,7 +1438,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["new-tab", "svelte", "routing", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: null,
+      video: "74AGvDiC1Uc",
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/svelte",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1421,6 +1476,62 @@ export const TemplatesGallery = ({ locale = "en" }) => {
         "A typed new tab page",
         "TypeScript compiled by Extension.js with no extra config",
         "Starting point for TypeScript extensions with a new tab",
+      ],
+    },
+    {
+      slug: "newtab-typescript-sqlite",
+      title: "SQLite Notes New Tab",
+      description:
+        "Replaces your new tab page with a notes list stored in SQLite and saved in extension storage.",
+      surfaces: ["newtab", "background"],
+      framework: null,
+      css: "css",
+      browsers: ["chrome", "edge", "firefox", "safari"],
+      featured: false,
+      difficulty: "beginner",
+      tags: ["sqlite", "wasm", "new-tab", "typescript", "storage"],
+      icon: "src/images/icon.png",
+      screenshot: "screenshot.png",
+      video: "iNMsoYpQUgo",
+      docsUrl:
+        "https://extension.js.org/docs/languages-and-frameworks/typescript",
+      firstSteps: [
+        "Run npm install, then npm run dev",
+        "Open a new tab",
+        "Add a note, reload the tab, and confirm it is still there",
+      ],
+      useCases: [
+        "Keep a notes list in a new tab",
+        "Query SQLite from an extension page with sql.js",
+        "Persist a SQLite database in extension storage",
+      ],
+    },
+    {
+      slug: "newtab-typescript-webp",
+      title: "WebP Converter New Tab",
+      description:
+        "Replaces your new tab page with a converter that turns a PNG or JPEG into WebP.",
+      surfaces: ["newtab", "background"],
+      framework: null,
+      css: "css",
+      browsers: ["chrome", "edge", "firefox", "safari"],
+      featured: false,
+      difficulty: "beginner",
+      tags: ["webp", "wasm", "new-tab", "typescript", "worker"],
+      icon: "src/images/icon.png",
+      screenshot: "screenshot.png",
+      video: "bTp6SInvQ_s",
+      docsUrl:
+        "https://extension.js.org/docs/languages-and-frameworks/typescript",
+      firstSteps: [
+        "Run npm install, then npm run dev",
+        "Open a new tab",
+        "Drop a PNG or JPEG and save the WebP",
+      ],
+      useCases: [
+        "Turn a PNG or JPEG into WebP from a new tab",
+        "Encode an image in a Web Worker so the page stays responsive",
+        "Ship the libwebp codec inside the extension",
       ],
     },
     {
@@ -1463,7 +1574,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["new-tab", "vue", "routing", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: null,
+      video: "VvekmqDBmw4",
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/vue",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1689,6 +1800,34 @@ export const TemplatesGallery = ({ locale = "en" }) => {
         "A sidebar built from shadcn/ui components",
         "Tailwind and Radix primitives inside an extension surface",
         "Starting point for extensions with a modern component kit",
+      ],
+    },
+    {
+      slug: "sidebar-typescript-qrcode",
+      title: "QR Code Sidebar",
+      description:
+        "Reads the QR codes on the page you are looking at and lists what each one says.",
+      surfaces: ["content", "action", "sidebar", "background"],
+      framework: null,
+      css: "css",
+      browsers: ["chrome", "edge", "firefox", "safari"],
+      featured: false,
+      difficulty: "beginner",
+      tags: ["sidebar", "qrcode", "wasm", "typescript", "content-scripts"],
+      icon: "src/images/icon.png",
+      screenshot: "screenshot.png",
+      video: null,
+      docsUrl:
+        "https://extension.js.org/docs/languages-and-frameworks/typescript",
+      firstSteps: [
+        "Run npm install, then npm run dev",
+        "Open the sidebar from the toolbar icon",
+        "Visit a page with a QR code and choose Rescan",
+      ],
+      useCases: [
+        "Read a QR code on the page you already have open",
+        "See the decoded text next to a preview of the image",
+        "Scan again after the page changes",
       ],
     },
     {
@@ -1975,8 +2114,12 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       "action-locales": "添加一个工具栏弹出窗口，其文字会跟随浏览器的语言。",
       "action-preact":
         "为浏览器添加一个工具栏弹出窗口，内含一个简单的 Preact 页面。",
+      "action-react":
+        "为浏览器添加一个工具栏弹出窗口，内含一个简单的 React 页面。",
       "action-svelte":
         "为浏览器添加一个工具栏弹出窗口，内含一个简单的 Svelte 页面。",
+      "action-typescript-pdf":
+        "列出你正在浏览的页面上的 PDF 链接，并显示第一页的缩略图。",
       "action-vue": "为浏览器添加一个工具栏弹出窗口，内含一个简单的 Vue 页面。",
       "ai-chatgpt": "添加一个侧边栏面板，让你就正在浏览的页面与 ChatGPT 对话。",
       "ai-claude": "添加一个侧边栏面板，让你就正在浏览的页面与 Claude 对话。",
@@ -2048,6 +2191,10 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       "newtab-svelte-router":
         "用一个可在多个路由间导航的小型 Svelte 应用替换你的新标签页。",
       "newtab-typescript": "用一个简单的页面替换你的新标签页。",
+      "newtab-typescript-sqlite":
+        "用一个笔记列表替换你的新标签页，笔记存放在 SQLite 中并保存到扩展存储。",
+      "newtab-typescript-webp":
+        "用一个把 PNG 或 JPEG 转成 WebP 的转换器替换你的新标签页。",
       "newtab-vue": "用一个简单的 Vue 页面替换你的新标签页。",
       "newtab-vue-router":
         "用一个可在多个路由间导航的小型 Vue 应用替换你的新标签页。",
@@ -2062,6 +2209,8 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       "sidebar-monorepo-turborepo":
         "添加一个侧边栏面板，并在你访问的每个网页上显示一个小浮层界面。",
       "sidebar-shadcn": "为浏览器添加一个用 shadcn/ui 组件构建的侧边栏面板。",
+      "sidebar-typescript-qrcode":
+        "读取你正在浏览的页面上的二维码，并列出每个二维码的内容。",
       "special-folders-pages": "扩展加载时在新标签页中打开一个欢迎页面。",
       "special-folders-scripts":
         "在网页上显示一个小浮层，并添加一个工具栏弹出窗口来运行扩展打包的脚本。",
@@ -2076,8 +2225,12 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       "action-locales": "新增一個工具列彈出視窗，其文字會跟隨瀏覽器的語言。",
       "action-preact":
         "為瀏覽器新增一個工具列彈出視窗，內含一個簡單的 Preact 頁面。",
+      "action-react":
+        "為瀏覽器新增一個工具列彈出視窗，內含一個簡單的 React 頁面。",
       "action-svelte":
         "為瀏覽器新增一個工具列彈出視窗，內含一個簡單的 Svelte 頁面。",
+      "action-typescript-pdf":
+        "列出你正在瀏覽的頁面上的 PDF 連結，並顯示第一頁的縮圖。",
       "action-vue": "為瀏覽器新增一個工具列彈出視窗，內含一個簡單的 Vue 頁面。",
       "ai-chatgpt": "新增一個側邊欄面板，讓你就正在瀏覽的頁面與 ChatGPT 對話。",
       "ai-claude": "新增一個側邊欄面板，讓你就正在瀏覽的頁面與 Claude 對話。",
@@ -2149,6 +2302,10 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       "newtab-svelte-router":
         "以一個可在多個路由間瀏覽的小型 Svelte 應用程式取代你的新分頁。",
       "newtab-typescript": "以一個簡單的頁面取代你的新分頁。",
+      "newtab-typescript-sqlite":
+        "以一個筆記清單取代你的新分頁，筆記存放在 SQLite 中並儲存到擴充功能儲存空間。",
+      "newtab-typescript-webp":
+        "以一個把 PNG 或 JPEG 轉成 WebP 的轉換器取代你的新分頁。",
       "newtab-vue": "以一個簡單的 Vue 頁面取代你的新分頁。",
       "newtab-vue-router":
         "以一個可在多個路由間瀏覽的小型 Vue 應用程式取代你的新分頁。",
@@ -2163,6 +2320,8 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       "sidebar-monorepo-turborepo":
         "新增一個側邊欄面板，並在你造訪的每個網頁上顯示一個小浮層介面。",
       "sidebar-shadcn": "為瀏覽器新增一個以 shadcn/ui 元件打造的側邊欄面板。",
+      "sidebar-typescript-qrcode":
+        "讀取你正在瀏覽的頁面上的 QR code，並列出每一個的內容。",
       "special-folders-pages": "擴充功能載入時在新分頁中開啟一個歡迎頁面。",
       "special-folders-scripts":
         "在網頁上顯示一個小浮層，並新增一個工具列彈出視窗來執行擴充功能打包的腳本。",

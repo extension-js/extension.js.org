@@ -118,7 +118,7 @@ Extension.js 會在這件事重要時告訴你：結果會回報 `gesture: false
 
 從 4.1.39 之後的版本起，`extension open` 對 Firefox 上的三種情況給出明確的回答：
 
-- 對一個已經開啟的 popup 執行 `open popup` 或 `open action` 會成功，回傳值帶有 `"alreadyOpen": true`。
+- 對一個已經開啟的 popup 執行 `open popup` 或 `open action` 會成功，回傳值帶有 `"alreadyOpen": true`。從 4.4.6 起，回傳值還帶有 `alreadyOpenView`，說明找到了什麼：它的 `kind`（`popup`）、已開啟的 `views` 數量，以及能讀到時 popup 的 `url`。`openPopup` 欄位說明 Firefox 拒絕了這次呼叫，並給出原因。
 - 瀏覽器視窗裡開著另一個面板時，呼叫以 `E_COMMAND_UNSUPPORTED_FOR_TARGET` 失敗，因為同一時間只顯示一個面板。提示會請你關掉那個面板，再執行一次指令。
 - `open sidebar` 會以 `E_NOT_IMPLEMENTED` 被拒絕，因為 `sidebar_action` 的 sidebar 只在使用者操作時開啟。原因與提示如下：
 
@@ -144,7 +144,7 @@ pnpm extension open popup --output json
   "value": {
     "via": "trigger_action",
     "gesture": true,
-    "tab": { "url": "https://example.org/" },
+    "tab": { "url": "https://example.org/", "id": 412, "windowId": 7 },
     "manifestKey": "action",
     "activeTabGranted": true,
     "popupUrl": "chrome-extension://<id>/action/index.html",
@@ -155,6 +155,7 @@ pnpm extension open popup --output json
 }
 ```
 
+- 從 4.4.6 起，`tab` 除了 `url` 之外還帶有分頁的 `id` 和 `windowId`，因此可以區分顯示同一個 URL 的兩個分頁。工作階段無法把被點擊的分頁與作用中分頁對應起來時，這兩個欄位都會省略。
 - 當 manifest 宣告了 `activeTab` 時，才會出現 `activeTabGranted`。
 - 沒有 popup 也沒有側邊面板時，value 帶有 `"triggered": "onClicked"`，而且沒有 `popupUrl`。
 - 對有 popup 的動作執行 `open action` 時，value 帶有 `"triggered": "popup"`。
