@@ -1,0 +1,193 @@
+---
+title: "用 safari 指令啟用擴充功能並讀取介面"
+description: "用 Extension.js 的 safari 指令在 Safari 設定裡開啟擴充功能，讀取它的工具列按鈕和選單，並按下或讀取指令快速鍵。"
+keywords:
+  [
+    "extension.js",
+    "extensions",
+    "safari",
+    "macos",
+    "browser",
+    "accessibility",
+    "automation",
+  ]
+---
+
+從終端機讀取或操作 Safari 自身介面中屬於你的擴充功能的部分。
+
+Safari 把一些控制項放在擴充功能之外：Safari 設定裡的開關、工具列按鈕和快速鍵清單。沒有任何擴充功能 API 能碰到它們。`safari` 透過 macOS 輔助使用讀取並操作它們。
+
+## 何時使用 `safari`
+
+- 你已經建置了 Safari app，想不在 Safari 設定裡點擊就把擴充功能開啟。
+- 某個指令稿需要工具列按鈕的標題、工具提示或標記文字。
+- 你想向 Safari 送出一個 `commands` 快速鍵，看看擴充功能做了什麼。
+- 你想讀取 Safari 為這個擴充功能列出的快速鍵。
+
+## 你需要什麼
+
+- macOS。在其他系統上，指令會以 `E_SAFARI_TOOLCHAIN` 失敗。
+- 給執行指令的 app（例如你的終端機 app）一次性的輔助使用授權。在 系統設定 ▸ 隱私權與安全性 ▸ 輔助使用 裡授權。
+- 對於 `enable`，需要一個 Extension.js 已經建置好的 Safari app。請先執行 `extension dev --browser safari` 或 `extension build --browser safari`。
+
+建置本身見 [Safari 指南](/zh-Hant/docs/browsers/safari)。
+
+## 用法
+
+<CodeGroup>
+
+```bash npm
+extension safari <enable|button|menu|press|shortcut> [project-path] [options]
+```
+
+```bash pnpm
+extension safari <enable|button|menu|press|shortcut> [project-path] [options]
+```
+
+```bash yarn
+extension safari <enable|button|menu|press|shortcut> [project-path] [options]
+```
+
+```bash bun
+extension safari <enable|button|menu|press|shortcut> [project-path] [options]
+```
+
+```bash deno
+extension safari <enable|button|menu|press|shortcut> [project-path] [options]
+```
+
+</CodeGroup>
+
+## 動作
+
+| 動作       | 用途                                                               |
+| ---------- | ------------------------------------------------------------------ |
+| `enable`   | 在 Safari 設定裡開啟擴充功能，然後允許它在其他網站上執行。         |
+| `button`   | 讀取擴充功能的工具列按鈕：標題、工具提示、標記，以及是否可用。     |
+| `menu`     | 開啟工具列按鈕的內容選單並讀取其中的選單項目。                     |
+| `press`    | 向 Safari 送出一個鍵盤快速鍵，寫法與 manifest 中的寫法相同。       |
+| `shortcut` | 讀取 Safari 設定為這個擴充功能列出的快速鍵。                       |
+
+其他任何動作名稱都會以 `E_INVALID_OPTION` 被拒絕，訊息會列出這五個動作。
+
+## 引數與旗標
+
+| 旗標 | 用途 | 預設值 |
+| --- | --- | --- |
+| `<action>` | `enable`、`button`、`menu`、`press`、`shortcut` 其中之一。 | 必填 |
+| `[project-path]` | 擴充功能專案根目錄路徑。 | `process.cwd()` |
+| `--keys <shortcut>` | 搭配 `press`：要送出的快速鍵，例如 `Alt+Shift+H`。 | manifest 的 `commands` 項目 |
+| `--app-name <name>` | Safari app 的名稱，當你在建置時覆寫過它。 | manifest 的 `name` |
+| `--bundle-id <reverse.dns>` | Safari 的 bundle 識別碼，當你在建置時覆寫過它。 | 執行中的工作階段，否則是推導出的 id |
+| `--development-team <id>` | 為 app 簽章的 Apple team id。 | ad-hoc 建置 |
+| `--output <pretty\|json>` | 輸出格式（`json` 會把結果包進 schema-1 信封）。 | `pretty` |
+| `--verbosity <silent\|error\|warn\|info\|debug>` | 指令印出多少內容。你要的結果在每個等級都會印出。參見[全域旗標](/zh-Hant/docs/workflows/global-flags)。 | `info` |
+
+請傳入與你傳給 `dev` 或 `build` 相同的 `--app-name`、`--bundle-id` 和 `--development-team` 值。指令用它們在 Safari 裡找到這個 app 和它的控制項。
+
+## 每個動作回答什麼
+
+pretty 輸出把結果印成帶縮排的 JSON。`--output json` 把同一個結果放進[結果信封](/zh-Hant/docs/contracts/result-envelope)的 `value` 裡。每個結果都帶有 `appName` 和 `bundleId`。
+
+### `enable`
+
+```bash
+extension safari enable
+```
+
+`enable` 依序執行下列步驟，並在每一步之後讀回控制項的狀態：
+
+1. Safari 沒有執行時，它會啟動 Safari。
+2. 對於 ad-hoc 建置，它會開啟 **允許未簽章的擴充功能**。
+3. 它用 `pluginkit` 註冊 app 擴充功能。
+4. 它在 Safari 設定裡打開這個擴充功能的開關。
+5. 它允許這個擴充功能在其他網站上執行。
+
+開關已經開啟時，`enable` 會跳過第 2 到第 4 步。
+
+| 欄位 | 意義 |
+| --- | --- |
+| `enabled` | 結束時開關讀到的是開啟，則為 `true`。 |
+| `listed` | Safari 設定列出了這個擴充功能，則為 `true`。 |
+| `otherWebsites` | 執行結束後 Safari 顯示的網站存取設定；執行提前停止時為 `null`。 |
+| `steps` | 每一步一筆紀錄，帶有 `step`、`before`、`after`、`changed` 和 `ok`。 |
+| `reason` | 某一步讓執行停下時出現，例如沒有人回應的 Safari 提示。 |
+
+Safari 仍然可能要求 Touch ID 或你的密碼。`enable` 會等待這個提示，開關保持關閉時會回報原因。
+
+### `button`
+
+```bash
+extension safari button --output json
+```
+
+| 欄位 | 意義 |
+| --- | --- |
+| `found` | Safari 的工具列上有這個擴充功能的按鈕，則為 `true`。 |
+| `id` | 按鈕的輔助使用識別碼。 |
+| `title` | 按鈕標題，或 `null`。 |
+| `tooltip` | 按鈕的工具提示，或 `null`。 |
+| `badge` | 標記文字，或 `null`。 |
+| `enabled` | 按鈕是否可用；未知時為 `null`。 |
+
+### `menu`
+
+```bash
+extension safari menu --output json
+```
+
+| 欄位 | 意義 |
+| --- | --- |
+| `found` | Safari 的工具列上有這個擴充功能的按鈕，則為 `true`。 |
+| `opened` | 內容選單已開啟，則為 `true`。 |
+| `id` | 按鈕的輔助使用識別碼。 |
+| `items` | 選單項目，每一項帶有 `title` 和布林值 `enabled`。 |
+
+### `press`
+
+```bash
+extension safari press --keys Alt+Shift+H
+```
+
+不帶 `--keys` 時，`press` 從 manifest 的 `commands` 鍵讀取快速鍵。它優先使用 `_execute_action`，其次是第一個指令。在該指令裡，它先讀 `suggested_key.mac`，再讀 `suggested_key.default`。
+
+| 欄位 | 意義 |
+| --- | --- |
+| `shortcut` | 你或 manifest 寫下的快速鍵原文。 |
+| `key` | 實際送出的按鍵。 |
+| `modifiers` | 實際送出的修飾鍵。 |
+
+### `shortcut`
+
+```bash
+extension safari shortcut --output json
+```
+
+| 欄位 | 意義 |
+| --- | --- |
+| `listed` | Safari 設定列出了這個擴充功能，則為 `true`。 |
+| `shown` | Safari 顯示的快速鍵原文，或 `null`。 |
+| `shortcut` | 同一個快速鍵的 manifest 寫法，例如 `Alt+Shift+H`，或 `null`。 |
+
+## 失敗情境
+
+| 情況 | 錯誤碼 |
+| --- | --- |
+| 系統不是 macOS。 | `E_SAFARI_TOOLCHAIN` |
+| macOS 沒有給宿主 app 輔助使用授權。 | `E_ACCESSIBILITY_DENIED` |
+| `enable` 找不到已建置的 Safari app。 | `E_TARGET_NOT_FOUND` |
+| `button` 或 `menu` 找不到工具列按鈕。 | `E_TARGET_NOT_FOUND` |
+| `shortcut` 發現 Safari 沒有列出這個擴充功能。 | `E_TARGET_NOT_FOUND` |
+| `press` 沒有 `--keys`，manifest 也沒有快速鍵。 | `E_INVALID_OPTION` |
+| 動作名稱不是這五個之一。 | `E_INVALID_OPTION` |
+| 讀取或操作 Safari 介面時的其他任何失敗。 | `E_SAFARI_UI` |
+
+輔助使用被拒絕時，錯誤訊息會指出要加入哪個 app，以及在哪裡加入。找不到工具列按鈕通常表示擴充功能是關閉的，所以請先執行 `extension safari enable`。
+
+成功時結束碼是 `0`，任何失敗都是 `1`。機器消費端應該讀取 `--output json` 輸出的信封（參見[錯誤碼](/zh-Hant/docs/contracts/error-codes)）。
+
+## 後續步驟
+
+- 依照 [Safari 指南](/zh-Hant/docs/browsers/safari) 建置並執行 Safari app。
+- 用 [`dev --enable-extension`](/zh-Hant/docs/commands/dev) 讓 dev 執行替你開啟擴充功能。
+- 在其他瀏覽器上重播擴充功能動作，見[不用點擊就能測試工具列動作或鍵盤指令](/zh-Hant/docs/debugging/trigger-actions-and-commands)。
