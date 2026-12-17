@@ -118,6 +118,32 @@ The worker file ships, but a worker script must be same-origin with the document
 
 注入指令碼會得到同樣的警告，只是第一行寫的是 `in an injected script`。警告裡那一行做法就是[上面的 blob 變通做法](#blob-變通做法與它的兩個前提)，兩個前提也一樣：worker 檔案必須是 web accessible，宿主頁面的 CSP 必須允許 blob worker。當工作不必留在頁面裡時，優先走擴充功能頁面那條路。
 
+## 正式版建置中的 worker 檔名
+
+從 4.4.2 起，正式版建置會用你的程式碼啟動的那個檔案來命名 worker 檔案。`new Worker(new URL("./sqlite-worker.js", import.meta.url))` 會輸出類似 `sqlite-worker.da2b9732.js` 的檔案。同一個專案在另一個資料夾裡建置，得到的名稱相同。
+
+## 用執行階段才知道的 URL 啟動 worker
+
+從 4.4.2 起，`url` 只有在執行階段才知道的 `new Worker(new URL(url, import.meta.url))` 會保持原樣。瀏覽器在程式碼執行時建構這個 URL。這適用於你的程式碼，也適用於各種套件。例如，`@ffmpeg/ffmpeg` 就是這樣啟動你透過 `classWorkerURL` 傳入的 worker 的。4.4.1 及之前的版本會把這個呼叫編譯成一個總是拋出 "Cannot find module" 的呼叫。
+
+要把某個 worker 檔案的 URL 交給一個套件，請用 `?url` 匯入該檔案：
+
+```js
+import classWorkerURL from "@ffmpeg/ffmpeg/worker?url";
+```
+
+從 4.4.2 起，`?url` 也可以用在帶有 `exports` 對應表的套件名稱上，例如 `import url from "pkg?url"`。
+
+## 用 `?url` 匯入的模組
+
+`?url` 匯入會原樣輸出一個檔案，以帶雜湊的名稱放在 `assets/` 下。從 4.4.2 起，當這個檔案是 JavaScript 模組時，建置還會輸出它透過相對路徑匯入的檔案。建置把這些檔案放在帶雜湊的副本旁邊，保持相同的相對路徑，並繼續跟隨它們的匯入。寫在呼叫裡的匯入（例如 `import("./core.js")`）不會被輸出，因為模組沒有它也能執行。
+
+當建置無法輸出某個匯入時，它會發出警告並指出這個匯入。檔案不在磁碟上，或者路徑跳到了擴充功能根目錄之上時，就會出現這種情況。這時模組會在執行階段載入失敗。
+
+當兩個 `?url` 模組匯入了會以同一個名稱輸出的不同檔案時，建置會停止。否則，一個模組會執行另一個模組的檔案。
+
+這兩種情況下，都請把模組所在的資料夾複製到 `public/` 裡，例如 `public/vendor/`。然後用 `chrome.runtime.getURL("vendor/<module>")` 載入模組。`public/` 裡的檔案會保留它們的名稱和位置。
+
 ## 後續步驟
 
 - 閱讀 [Offscreen 文件](/zh-Hant/docs/implementation-guide/offscreen-documents)，了解沒有可見頁面的背景工作。

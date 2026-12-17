@@ -1,0 +1,193 @@
+---
+title: "用 safari 命令启用扩展并读取界面"
+description: "用 Extension.js 的 safari 命令在 Safari 设置里开启扩展，读取它的工具栏按钮和菜单，并按下或读取命令快捷键。"
+keywords:
+  [
+    "extension.js",
+    "extensions",
+    "safari",
+    "macos",
+    "browser",
+    "accessibility",
+    "automation",
+  ]
+---
+
+从终端读取或操作 Safari 自身界面中属于你的扩展的部分。
+
+Safari 把一些控件放在扩展之外：Safari 设置里的开关、工具栏按钮和快捷键列表。没有任何扩展 API 能碰到它们。`safari` 通过 macOS 辅助功能读取并操作它们。
+
+## 何时使用 `safari`
+
+- 你已经构建了 Safari app，想不在 Safari 设置里点击就把扩展开启。
+- 某个脚本需要工具栏按钮的标题、工具提示或徽标文字。
+- 你想向 Safari 发送一个 `commands` 快捷键，看看扩展做了什么。
+- 你想读取 Safari 为这个扩展列出的快捷键。
+
+## 你需要什么
+
+- macOS。在其他系统上，命令以 `E_SAFARI_TOOLCHAIN` 失败。
+- 给运行命令的 app（例如你的终端 app）一次性的辅助功能授权。在 系统设置 ▸ 隐私与安全性 ▸ 辅助功能 里授权。
+- 对于 `enable`，需要一个 Extension.js 已经构建好的 Safari app。请先运行 `extension dev --browser safari` 或 `extension build --browser safari`。
+
+构建本身见 [Safari 指南](/zh-Hans/docs/browsers/safari)。
+
+## 用法
+
+<CodeGroup>
+
+```bash npm
+extension safari <enable|button|menu|press|shortcut> [project-path] [options]
+```
+
+```bash pnpm
+extension safari <enable|button|menu|press|shortcut> [project-path] [options]
+```
+
+```bash yarn
+extension safari <enable|button|menu|press|shortcut> [project-path] [options]
+```
+
+```bash bun
+extension safari <enable|button|menu|press|shortcut> [project-path] [options]
+```
+
+```bash deno
+extension safari <enable|button|menu|press|shortcut> [project-path] [options]
+```
+
+</CodeGroup>
+
+## 动作
+
+| 动作       | 作用                                                         |
+| ---------- | ------------------------------------------------------------ |
+| `enable`   | 在 Safari 设置里开启扩展，然后允许它在其他网站上运行。       |
+| `button`   | 读取扩展的工具栏按钮：标题、工具提示、徽标，以及是否可用。   |
+| `menu`     | 打开工具栏按钮的上下文菜单并读取其中的菜单项。               |
+| `press`    | 向 Safari 发送一个键盘快捷键，写法与 manifest 中的写法相同。 |
+| `shortcut` | 读取 Safari 设置为这个扩展列出的快捷键。                     |
+
+其他任何动作名都会以 `E_INVALID_OPTION` 被拒绝，消息会列出这五个动作。
+
+## 参数与 flag
+
+| flag | 作用 | 默认值 |
+| --- | --- | --- |
+| `<action>` | `enable`、`button`、`menu`、`press`、`shortcut` 之一。 | 必填 |
+| `[project-path]` | 扩展项目根目录路径。 | `process.cwd()` |
+| `--keys <shortcut>` | 配合 `press`：要发送的快捷键，例如 `Alt+Shift+H`。 | manifest 的 `commands` 条目 |
+| `--app-name <name>` | Safari app 的名称，当你在构建时覆盖过它。 | manifest 的 `name` |
+| `--bundle-id <reverse.dns>` | Safari 的 bundle 标识符，当你在构建时覆盖过它。 | 正在运行的会话，否则是推导出的 id |
+| `--development-team <id>` | 为 app 签名的 Apple team id。 | 临时签名的构建 |
+| `--output <pretty\|json>` | 输出格式（`json` 会把结果包进 schema-1 信封）。 | `pretty` |
+| `--verbosity <silent\|error\|warn\|info\|debug>` | 命令打印多少内容。你要的结果在每个级别都会打印。参见[全局标志](/zh-Hans/docs/workflows/global-flags)。 | `info` |
+
+请传入与你传给 `dev` 或 `build` 相同的 `--app-name`、`--bundle-id` 和 `--development-team` 值。命令用它们在 Safari 里找到这个 app 和它的控件。
+
+## 每个动作回答什么
+
+pretty 输出把结果打印为带缩进的 JSON。`--output json` 把同一个结果放进[结果信封](/zh-Hans/docs/contracts/result-envelope)的 `value` 里。每个结果都带有 `appName` 和 `bundleId`。
+
+### `enable`
+
+```bash
+extension safari enable
+```
+
+`enable` 按顺序执行下面的步骤，并在每一步之后读回控件的状态：
+
+1. Safari 没有运行时，它会启动 Safari。
+2. 对于临时签名的构建，它会开启 **允许未签名的扩展**。
+3. 它用 `pluginkit` 注册 app 扩展。
+4. 它在 Safari 设置里打开这个扩展的开关。
+5. 它允许这个扩展在其他网站上运行。
+
+开关已经开启时，`enable` 会跳过第 2 到第 4 步。
+
+| 字段 | 含义 |
+| --- | --- |
+| `enabled` | 结束时开关读到的是开启，则为 `true`。 |
+| `listed` | Safari 设置列出了这个扩展，则为 `true`。 |
+| `otherWebsites` | 运行结束后 Safari 显示的网站访问设置；运行提前停止时为 `null`。 |
+| `steps` | 每一步一条记录，带有 `step`、`before`、`after`、`changed` 和 `ok`。 |
+| `reason` | 某一步让运行停下时出现，例如没有人回应的 Safari 提示。 |
+
+Safari 仍然可能要求 Touch ID 或你的密码。`enable` 会等待这个提示，开关保持关闭时会报告原因。
+
+### `button`
+
+```bash
+extension safari button --output json
+```
+
+| 字段 | 含义 |
+| --- | --- |
+| `found` | Safari 的工具栏上有这个扩展的按钮，则为 `true`。 |
+| `id` | 按钮的辅助功能标识符。 |
+| `title` | 按钮标题，或 `null`。 |
+| `tooltip` | 按钮的工具提示，或 `null`。 |
+| `badge` | 徽标文字，或 `null`。 |
+| `enabled` | 按钮是否可用；未知时为 `null`。 |
+
+### `menu`
+
+```bash
+extension safari menu --output json
+```
+
+| 字段 | 含义 |
+| --- | --- |
+| `found` | Safari 的工具栏上有这个扩展的按钮，则为 `true`。 |
+| `opened` | 上下文菜单已打开，则为 `true`。 |
+| `id` | 按钮的辅助功能标识符。 |
+| `items` | 菜单项，每一项带有 `title` 和布尔值 `enabled`。 |
+
+### `press`
+
+```bash
+extension safari press --keys Alt+Shift+H
+```
+
+不带 `--keys` 时，`press` 从 manifest 的 `commands` 键读取快捷键。它优先使用 `_execute_action`，其次是第一个命令。在该命令里，它先读 `suggested_key.mac`，再读 `suggested_key.default`。
+
+| 字段 | 含义 |
+| --- | --- |
+| `shortcut` | 你或 manifest 写下的快捷键原文。 |
+| `key` | 实际发送的按键。 |
+| `modifiers` | 实际发送的修饰键。 |
+
+### `shortcut`
+
+```bash
+extension safari shortcut --output json
+```
+
+| 字段 | 含义 |
+| --- | --- |
+| `listed` | Safari 设置列出了这个扩展，则为 `true`。 |
+| `shown` | Safari 显示的快捷键原文，或 `null`。 |
+| `shortcut` | 同一个快捷键的 manifest 写法，例如 `Alt+Shift+H`，或 `null`。 |
+
+## 失败模式
+
+| 情况 | 错误码 |
+| --- | --- |
+| 系统不是 macOS。 | `E_SAFARI_TOOLCHAIN` |
+| macOS 没有给宿主 app 辅助功能授权。 | `E_ACCESSIBILITY_DENIED` |
+| `enable` 找不到已构建的 Safari app。 | `E_TARGET_NOT_FOUND` |
+| `button` 或 `menu` 找不到工具栏按钮。 | `E_TARGET_NOT_FOUND` |
+| `shortcut` 发现 Safari 没有列出这个扩展。 | `E_TARGET_NOT_FOUND` |
+| `press` 没有 `--keys`，manifest 也没有快捷键。 | `E_INVALID_OPTION` |
+| 动作名不是这五个之一。 | `E_INVALID_OPTION` |
+| 读取或操作 Safari 界面时的其他任何失败。 | `E_SAFARI_UI` |
+
+辅助功能被拒绝时，报错会指出要添加哪个 app，以及在哪里添加。找不到工具栏按钮通常说明扩展是关闭的，所以请先运行 `extension safari enable`。
+
+成功时退出码是 `0`，任何失败都是 `1`。机器消费方应当读取 `--output json` 输出的信封（参见[错误码](/zh-Hans/docs/contracts/error-codes)）。
+
+## 下一步
+
+- 按照 [Safari 指南](/zh-Hans/docs/browsers/safari) 构建并运行 Safari app。
+- 用 [`dev --enable-extension`](/zh-Hans/docs/commands/dev) 让 dev 运行替你开启扩展。
+- 在其他浏览器上重放扩展动作，见[无需点击即可测试工具栏按钮或键盘命令](/zh-Hans/docs/debugging/trigger-actions-and-commands)。

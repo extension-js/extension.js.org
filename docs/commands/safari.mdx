@@ -1,0 +1,193 @@
+---
+title: "Safari command for enabling and reading UI"
+description: "Turn an extension on in Safari Settings, read its toolbar button and menu, and press or read a command shortcut with the Extension.js safari command."
+keywords:
+  [
+    "extension.js",
+    "extensions",
+    "safari",
+    "macos",
+    "browser",
+    "accessibility",
+    "automation",
+  ]
+---
+
+Read or drive Safari's own UI for your extension from the terminal.
+
+Safari keeps some controls outside the extension: the switch in Safari Settings, the toolbar button, and the shortcut list. No extension API reaches them. `safari` reads and drives them through macOS Accessibility.
+
+## When to use `safari`
+
+- You built the Safari app and want the extension turned on without clicking in Safari Settings.
+- A script needs the toolbar button's title, tooltip, or badge text.
+- You want to send a `commands` shortcut to Safari and see what the extension does.
+- You want to read the shortcut that Safari lists for the extension.
+
+## What you need
+
+- macOS. On any other system the command fails with `E_SAFARI_TOOLCHAIN`.
+- A one-time Accessibility grant for the app that runs the command, such as your terminal app. Grant it in System Settings ▸ Privacy & Security ▸ Accessibility.
+- For `enable`, a Safari app that Extension.js already built. Run `extension dev --browser safari` or `extension build --browser safari` first.
+
+See the [Safari guide](/docs/browsers/safari) for the build itself.
+
+## Usage
+
+<CodeGroup>
+
+```bash npm
+extension safari <enable|button|menu|press|shortcut> [project-path] [options]
+```
+
+```bash pnpm
+extension safari <enable|button|menu|press|shortcut> [project-path] [options]
+```
+
+```bash yarn
+extension safari <enable|button|menu|press|shortcut> [project-path] [options]
+```
+
+```bash bun
+extension safari <enable|button|menu|press|shortcut> [project-path] [options]
+```
+
+```bash deno
+extension safari <enable|button|menu|press|shortcut> [project-path] [options]
+```
+
+</CodeGroup>
+
+## Actions
+
+| Action     | What it does                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------- |
+| `enable`   | Turns the extension on in Safari Settings, then allows it on other websites.                |
+| `button`   | Reads the extension's toolbar button: title, tooltip, badge, and whether it is enabled.     |
+| `menu`     | Opens the toolbar button's context menu and reads its items.                                |
+| `press`    | Sends a keyboard shortcut to Safari, written the way the manifest writes it.                |
+| `shortcut` | Reads the shortcut that Safari Settings lists for the extension.                            |
+
+Any other action name is refused with `E_INVALID_OPTION`, and the message lists the five actions.
+
+## Arguments and flags
+
+| Flag                                             | What it does                                                                                                                                | Default                                    |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `<action>`                                       | One of `enable`, `button`, `menu`, `press`, `shortcut`.                                                                                     | required                                   |
+| `[project-path]`                                 | Path to the extension project root.                                                                                                         | `process.cwd()`                            |
+| `--keys <shortcut>`                              | With `press`: the shortcut to send, for example `Alt+Shift+H`.                                                                              | the manifest `commands` entry              |
+| `--app-name <name>`                              | The Safari app name, when you overrode it at build time.                                                                                    | the manifest `name`                |
+| `--bundle-id <reverse.dns>`                      | The Safari bundle identifier, when you overrode it at build time.                                                                           | the running session, else the derived id   |
+| `--development-team <id>`                        | The Apple team id that signed the app.                                                                                                      | an ad-hoc build                            |
+| `--output <pretty\|json>`                        | Output format (`json` wraps the result in the schema-1 envelope).                                                                           | `pretty`                                   |
+| `--verbosity <silent\|error\|warn\|info\|debug>` | How much the command prints. What you asked for prints at every level. See [Verbosity](/docs/workflows/global-flags#verbosity).             | `info`                                     |
+
+Pass the same `--app-name`, `--bundle-id`, and `--development-team` values that you passed to `dev` or `build`. The command uses them to find the app and its controls in Safari.
+
+## What each action answers
+
+Pretty output prints the result as indented JSON. `--output json` puts the same result in `value` of the [result envelope](/docs/contracts/result-envelope). Every result carries `appName` and `bundleId`.
+
+### `enable`
+
+```bash
+extension safari enable
+```
+
+`enable` runs these steps in order and reads each control back:
+
+1. It starts Safari when Safari is not running.
+2. For an ad-hoc build, it turns on **Allow unsigned extensions**.
+3. It registers the app extension with `pluginkit`.
+4. It turns on the extension's switch in Safari Settings.
+5. It allows the extension on other websites.
+
+When the switch is already on, `enable` skips steps 2 to 4.
+
+| Field           | Meaning                                                                                              |
+| --------------- | ---------------------------------------------------------------------------------------------------- |
+| `enabled`       | `true` when the switch reads on at the end.                                                          |
+| `listed`        | `true` when Safari Settings lists the extension.                                                     |
+| `otherWebsites` | The website access setting that Safari shows after the run, or `null` when the run stopped early.    |
+| `steps`         | One record per step, with `step`, `before`, `after`, `changed`, and `ok`.                            |
+| `reason`        | Present when a step stopped the run, such as a Safari prompt that nobody answered.                   |
+
+Safari can still ask for Touch ID or your password. `enable` waits for the prompt, and reports the reason when the switch stays off.
+
+### `button`
+
+```bash
+extension safari button --output json
+```
+
+| Field     | Meaning                                                     |
+| --------- | ----------------------------------------------------------- |
+| `found`   | `true` when Safari's toolbar has the extension's button.    |
+| `id`      | The Accessibility identifier of the button.                 |
+| `title`   | The button title, or `null`.                                |
+| `tooltip` | The button tooltip, or `null`.                              |
+| `badge`   | The badge text, or `null`.                                  |
+| `enabled` | Whether the button is enabled, or `null` when unknown.      |
+
+### `menu`
+
+```bash
+extension safari menu --output json
+```
+
+| Field    | Meaning                                                           |
+| -------- | ----------------------------------------------------------------- |
+| `found`  | `true` when Safari's toolbar has the extension's button.          |
+| `opened` | `true` when the context menu opened.                              |
+| `id`     | The Accessibility identifier of the button.                       |
+| `items`  | The menu items, each with a `title` and an `enabled` boolean.     |
+
+### `press`
+
+```bash
+extension safari press --keys Alt+Shift+H
+```
+
+Without `--keys`, `press` reads the shortcut from the manifest `commands` key. It prefers `_execute_action`, then the first command. Inside that command it reads `suggested_key.mac`, then `suggested_key.default`.
+
+| Field       | Meaning                                  |
+| ----------- | ---------------------------------------- |
+| `shortcut`  | The shortcut as you or the manifest wrote it. |
+| `key`       | The key that was sent.                   |
+| `modifiers` | The modifier keys that were sent.        |
+
+### `shortcut`
+
+```bash
+extension safari shortcut --output json
+```
+
+| Field      | Meaning                                                                    |
+| ---------- | -------------------------------------------------------------------------- |
+| `listed`   | `true` when Safari Settings lists the extension.                           |
+| `shown`    | The shortcut text exactly as Safari shows it, or `null`.                   |
+| `shortcut` | The same shortcut in manifest form, such as `Alt+Shift+H`, or `null`.      |
+
+## Failure modes
+
+| Situation                                                  | Code                     |
+| ---------------------------------------------------------- | ------------------------ |
+| The system is not macOS.                                   | `E_SAFARI_TOOLCHAIN`     |
+| macOS has not granted the host app Accessibility.          | `E_ACCESSIBILITY_DENIED` |
+| `enable` finds no built Safari app.                        | `E_TARGET_NOT_FOUND`     |
+| `button` or `menu` finds no toolbar button.                | `E_TARGET_NOT_FOUND`     |
+| `shortcut` finds that Safari does not list the extension.  | `E_TARGET_NOT_FOUND`     |
+| `press` has no `--keys` and the manifest has no shortcut.  | `E_INVALID_OPTION`       |
+| The action name is not one of the five.                    | `E_INVALID_OPTION`       |
+| Any other failure to read or drive Safari's UI.            | `E_SAFARI_UI`            |
+
+The Accessibility refusal names the app to add and where to add it. A missing toolbar button usually means the extension is off, so run `extension safari enable` first.
+
+The exit code is `0` on success and `1` on any failure. Machine consumers should read the envelope from `--output json` (see [Error codes](/docs/contracts/error-codes)).
+
+## Next steps
+
+- Build and run the Safari app with the [Safari guide](/docs/browsers/safari).
+- Let a dev run turn the extension on with [`dev --enable-extension`](/docs/commands/dev).
+- Replay an extension action on other browsers with [Trigger actions and commands](/docs/debugging/trigger-actions-and-commands).

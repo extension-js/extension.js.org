@@ -83,7 +83,7 @@ extension inspect [project-path] [options]
 
 There is no `--deep-dom` flag. Deep DOM support is a bridge capability the session reports internally, not something you toggle per call.
 
-From 4.4.6, the `--output json` answer carries a top-level `document` object with the `kind`, the `url` and, for a tab, the `tabId` of the document that `inspect` read. The fields match those of [`eval`](/docs/commands/eval#where-the-expression-ran). On Firefox, `--context popup` reads only the toolbar popup when a tab also shows the popup page.
+From 4.4.6, the `--output json` answer carries a top-level `document` object with the `kind`, the `url` and, for a web page, the `tabId` of the document that `inspect` read. The fields match those of [`eval`](/docs/commands/eval#where-the-expression-ran). On Firefox, `--context popup` reads only the toolbar popup when a tab also shows the popup page.
 
 ### Your extension's own pages in a tab
 
@@ -92,6 +92,18 @@ From the release after 4.1.39, `--context page` also reads a tab that shows one 
 A browser refuses to inject a script into an extension page. The CLI reads that tab over the browser's debugger port instead, and it needs exactly one open tab on that URL. On Firefox, it finds the page through `extensionBaseUrl` in [`ready.json`](/docs/contracts/ready-json).
 
 `--context content` on such a tab fails with a hint, because an extension page has no content script world. A tab that shows a page of another extension stays out of reach.
+
+## Which document answered
+
+From 4.4.6, the `--output json` answer says which document `inspect` read. The envelope carries a top-level `document` object:
+
+| Field   | Meaning |
+| ------- | ------- |
+| `kind`  | `tab` for a web page or an extension page shown in a tab. Otherwise the surface that the view belongs to, such as `popup` or `sidebar`. |
+| `url`   | The URL of that document, when the session can read it. |
+| `tabId` | The tab id, when the document is a tab and the session knows the id. |
+
+Feed `document.tabId` into `--tab` to read the same tab again.
 
 ## The discovery loop
 

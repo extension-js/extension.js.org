@@ -118,6 +118,32 @@ The worker file ships, but a worker script must be same-origin with the document
 
 注入脚本会得到同样的警告，只是第一行写的是 `in an injected script`。警告里那一行配方就是[上面的 blob 变通方案](#blob-变通方案及其两个前提)，两个前提也一样：worker 文件必须是 web accessible，宿主页面的 CSP 必须允许 blob worker。当工作不必留在页面里时，优先走扩展页面那条路。
 
+## 生产构建中的 worker 文件名
+
+从 4.4.2 起，生产构建会用你的代码启动的那个文件来命名 worker 文件。`new Worker(new URL("./sqlite-worker.js", import.meta.url))` 会输出类似 `sqlite-worker.da2b9732.js` 的文件。同一个项目在另一个文件夹里构建，得到的名字相同。
+
+## 用运行时才知道的 URL 启动 worker
+
+从 4.4.2 起，`url` 只有在运行时才知道的 `new Worker(new URL(url, import.meta.url))` 会保持原样。浏览器在代码运行时构造这个 URL。这适用于你的代码，也适用于各种包。例如，`@ffmpeg/ffmpeg` 就是这样启动你通过 `classWorkerURL` 传入的 worker 的。4.4.1 及之前的版本会把这个调用编译成一个总是抛出 "Cannot find module" 的调用。
+
+要把某个 worker 文件的 URL 交给一个包，请用 `?url` 导入该文件：
+
+```js
+import classWorkerURL from "@ffmpeg/ffmpeg/worker?url";
+```
+
+从 4.4.2 起，`?url` 也可以用在带有 `exports` 映射的包名上，例如 `import url from "pkg?url"`。
+
+## 用 `?url` 导入的模块
+
+`?url` 导入会原样输出一个文件，以带哈希的名字放在 `assets/` 下。从 4.4.2 起，当这个文件是 JavaScript 模块时，构建还会输出它通过相对路径导入的文件。构建把这些文件放在带哈希的副本旁边，保持相同的相对路径，并继续跟随它们的导入。写在调用里的导入（例如 `import("./core.js")`）不会被输出，因为模块没有它也能运行。
+
+当构建无法输出某个导入时，它会发出警告并指出这个导入。文件不在磁盘上，或者路径跳到了扩展根目录之上时，就会出现这种情况。这时模块会在运行时加载失败。
+
+当两个 `?url` 模块导入了会以同一个名字输出的不同文件时，构建会停止。否则，一个模块会运行另一个模块的文件。
+
+这两种情况下，都请把模块所在的文件夹复制到 `public/` 里，例如 `public/vendor/`。然后用 `chrome.runtime.getURL("vendor/<module>")` 加载模块。`public/` 里的文件会保留它们的名字和位置。
+
 ## 后续步骤
 
 - 阅读 [Offscreen 文档](/zh-Hans/docs/implementation-guide/offscreen-documents)，了解无可见页面的后台工作。
