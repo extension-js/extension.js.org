@@ -127,6 +127,8 @@ the sidebar comes from sidebar_action here and opens only on a user action, so t
 Open it from the Firefox sidebar button, or View > Sidebar. Once it is open, extension eval --context sidebar and extension inspect --context sidebar reach it.
 ```
 
+From 4.4.6, `open popup` and `open action` fail with `E_TARGET_NOT_FOUND` on every browser when the manifest declares none of `action`, `browser_action` or `page_action`. The message says that the extension has no toolbar action. The hint names the key to add, with a `default_popup` for `open popup`. Before 4.4.6, Firefox answered that the API was missing, and Chrome reported the click as a success.
+
 ## A real toolbar click on Chromium
 
 From 4.4.4, `extension open popup` and `extension open action` send a simulated toolbar click to the active tab in Chrome, Edge and other Chromium-based browsers from version 149. The browser treats it like a person's click and grants `activeTab` on that tab. The click opens the real popup, or opens or closes the side panel when the extension opens one on a toolbar click. With neither, it fires `chrome.action.onClicked`. An `activeTab` extension can then be shown working with no one at the keyboard, headless included.
@@ -161,7 +163,8 @@ pnpm extension open popup --output json
 - `open action` on an action with a popup carries `"triggered": "popup"`.
 - A click can open a side panel, for example after `chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true })`. Then `open action` and `open popup` both carry `"triggered": "sidebar"`, with the panel page in `sidebarUrl`. The value has no `popupUrl` and no `opened`.
 - When the side panel is already open, the click closes it, as a person's click does. The value then also carries `"closed": true`. Run the command again to open the panel.
-- The click goes to the active tab. When two tabs show the same URL, it goes to the first one and brings it to the front.
+- The click goes to the active tab. From 4.4.5, when two tabs show the same URL, it goes to the tab in front.
+- From 4.4.5, when the manifest declares a popup and no popup appears within 4 seconds, or within `--timeout` when that is shorter, `open popup` fails with `E_TARGET_NOT_FOUND`. `open action` answers ok with `"triggered": "click"`, `"popupObserved": false` and the wait in `waitedMs`. The click did go through, so a second run can close a popup that opened late. Read `extension logs` for an error in the popup page, and check whether the extension cleared the popup with `action.setPopup`.
 
 Chromium 146 to 148 have the click, but they refuse it over the debugging port with `Method not allowed`. Extension.js sends the click through that port, so it needs Chromium 149 or later.
 
