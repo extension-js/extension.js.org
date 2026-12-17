@@ -30,11 +30,25 @@ import CreateHook from "/snippets/create-hook.zh-Hans.mdx";
 | 跨浏览器       | 一份源码输出 Chrome、Edge、Firefox、Safari | Chrome、Edge、Firefox、Safari(仅构建)，支持 MV2 | 默认 Chrome，通过 `browser` 选项支持 Firefox | Chrome MV3、Firefox MV2、Firefox MV3(实验性) |
 | 配置           | 无需配置                           | `wxt.config.ts`           | `vite.config.ts` + 插件    | `package.json` 的 manifest 字段 |
 | 与打包器的耦合 | 框架内部细节                       | 跟随 Vite 主版本          | 跟随 Vite 主版本(3 到 8)   | 与 Parcel 绑定                  |
+| Safari         | `dev` 和 `build` 可用，已在 4.5.0 上测试。不支持 `start` 和 `preview` | 仅构建，不启动浏览器 | CRXJS 文档没有 Safari 指南 | `safari-mv3` 目标，然后你自己运行 Apple 的转换器 |
+| 重载           | popup/options/devtools 使用 HMR，content script 和 background 使用精准重载 | popup/options/devtools 使用 HMR，content script 使用精准重载 | 页面和内容脚本的 HMR | 实时重载加 React HMR |
+| 商店 ZIP       | `build --zip`，加上用于 Firefox 源码归档的 `--zip-source` | `wxt zip` | 你自己把 Vite 的输出目录打包成 zip | `plasmo package`，或 `plasmo build --zip` |
 
 有两点结构性的差异比任何特性表格都更重要：
 
 - **manifest 在哪里。** Extension.js 读取你的 `manifest.json`，并编译它声明的所有内容。WXT 与 Plasmo 通过文件约定和配置来生成 manifest。CRXJS 也读取 manifest，但通过 Vite 的插件 API 解析，所以每个 Vite 主版本都需要 CRXJS 做兼容工作。Vite 8 就需要过（参见 [Vite 8 fileName 错误](/zh-Hans/docs/migrate/crxjs-content-script-filename-undefined)），当前的 CRXJS 支持 Vite 3 到 8。
 - **谁拥有打包器。** 一个封装了通用打包器的框架，会继承那个打包器的破坏性变更。Extension.js 把打包器当作内部细节：你永远不需要配置它，升级是框架的事，而不是你的事。
+
+## 关于 Extension.js 的更多事实
+
+这些事实只针对 Extension.js。在这几点上，本页不对其他工具做任何断言。
+
+- **Tailwind CSS。** 安装 `tailwindcss` 和 `@tailwindcss/postcss` 之后，不需要配置文件就能用。见 [Tailwind CSS](/zh-Hans/docs/integrations/tailwindcss)。
+- **测试。** 文档记载的工作流使用 Playwright。见 [Playwright E2E 测试](/zh-Hans/docs/workflows/playwright-e2e)。
+- **商店提交。** `build --zip` 写出商店用的 ZIP。`build --zip-source` 额外生成 Firefox Add-ons 要求的源码归档。CLI 不会向商店上传。商店提交是可选的，通过 [extension.dev](https://docs.extension.dev?utm_source=extension-js-org&utm_medium=sponsor&utm_campaign=docs-seam) 平台完成。`extension publish` 向该平台请求一个分享链接。见 [Publish 命令](/zh-Hans/docs/commands/publish)。
+- **启动浏览器。** `dev` 在每个目标上都替你启动浏览器。在 Safari 上，它打开 app 和一个 Safari WebDriver 会话。
+- **存储与消息辅助库。** 没有。Extension.js 使用浏览器原生 API。这是一个设计选择。
+- **升级策略。** 见路线图里的[发布流程怎么走](/zh-Hans/docs/roadmap)。
 
 ## 详细对比与迁移
 
