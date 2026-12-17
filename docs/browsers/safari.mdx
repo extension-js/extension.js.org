@@ -44,6 +44,17 @@ to maintain by hand.
   />
 </Frame>
 
+## Tested on 4.5.0
+
+One run was measured on macOS with Xcode 26.6, `extension@4.5.0`, and the default JavaScript template.
+
+- `extension dev --browser=safari` built the extension and converted it to an Xcode project. It then built the app and opened it. After that, the run opened a Safari WebDriver session. The first run took about 35 seconds to report the extension ready for development.
+- Without `--enable-extension`, the extension was registered but off. A save still ran the rebuild and the app resync. The CLI printed `Extension not connected, your edit compiled but no page received it`, with the Settings steps.
+- With `--enable-extension`, the CLI did the three Safari steps itself. See [Let `dev` turn it on](#let-dev-turn-it-on).
+- A content script edit, with a page open, printed `Reloading content_script`. The open page showed the new code about 4 seconds after the save, with no page reload. The page kept its state and had one root element, with no duplicate.
+
+That run did not test background or popup edits, a manifest edit, a team-signed build, or iOS.
+
 ## What you need
 
 Safari is **macOS only** and needs the **full Xcode app**, not just the Command Line Tools. The converter (`safari-web-extension-converter`) and `xcodebuild` ship inside `Xcode.app`.
@@ -131,6 +142,14 @@ export default {
 };
 ```
 
+Three more keys sit beside them under `browser.safari`. Each one matches a flag from the table above:
+
+| Key               | Flag                 | What it does                                               |
+| ----------------- | -------------------- | ---------------------------------------------------------- |
+| `safariBinary`    | `--safari-binary`    | The Safari binary to open after packaging.                 |
+| `macOsOnly`       | `--macos-only`       | Generate a macOS-only Xcode project. Defaults to `true`.   |
+| `forceRegenerate` | `--force-regenerate` | Regenerate the Xcode project even when it is up to date.   |
+
 Changing the bundle id, app name, or manifest regenerates the Xcode project on
 the next run (see the regeneration warning below).
 
@@ -148,11 +167,15 @@ nothing to run.
 Extension.js prints the steps that match your build when the app opens (`dev`,
 or `build --open`), and confirms when macOS has registered the extension.
 
-The one-time gesture is the same for signed and ad-hoc builds:
+An ad-hoc build needs three steps in Safari:
 
-1. Safari ▸ Settings ▸ Extensions ▸ turn on your extension.
+1. Safari ▸ Settings ▸ Developer ▸ turn on **Allow unsigned extensions**.
+2. Safari ▸ Settings ▸ Extensions ▸ turn on your extension.
+3. Safari ▸ Settings ▸ Websites ▸ your extension ▸ **For other websites** ▸ **Allow**.
 
-The toggle survives Safari restarts, so this is genuinely one time per machine, not once per launch. An ad-hoc build also needs **Allow unsigned extensions** on after each Safari launch.
+A team-signed build skips step 1. Use a regular Safari window for these steps. A trip to Settings from the automation window ends the WebDriver session.
+
+The extension toggle survives Safari restarts, so step 2 is genuinely one time per machine, not once per launch. Safari turns **Allow unsigned extensions** off when it quits, so an ad-hoc build needs step 1 again after each Safari launch.
 
 Turning the extension **on is not the same as giving it access to pages**.
 Safari asks for website access separately, and until you grant it a content
@@ -161,7 +184,7 @@ This holds even when your manifest declares `<all_urls>` in both
 `content_scripts.matches` and `host_permissions`, which is the part that
 surprises people coming from Chrome, where installing grants it.
 
-In the same panel, under **Permissions**, use:
+Step 3 grants that access. The Extensions panel has the same control under **Permissions**:
 
 - **Always Allow on Every Website…** for an extension that you iterate on. It
   persists, so you grant it once.
@@ -172,8 +195,12 @@ why. Check the permission before you go looking at your code.
 
 ### Let `dev` turn it on
 
-`--enable-extension` does both steps for you through macOS Accessibility. Your
+`--enable-extension` does the steps for you through macOS Accessibility. Your
 terminal app needs a one-time Accessibility grant.
+
+Tested on 4.5.0 with an ad-hoc build, the run turned on **Allow unsigned
+extensions** and the extension switch. It also set **For other websites** to
+**Allow**.
 
 ```bash
 npx extension@latest dev --browser safari --enable-extension
@@ -265,9 +292,12 @@ npx extension dev --browser=safari
 Once the extension is enabled, the loop needs no further clicking. Measured on
 Safari 26.5.2, a save reaches a reloaded extension in roughly 4 seconds.
 
-A plain `extension dev --browser safari` opens the container app that the converter built, not Safari itself. Safari is where you enable and use the extension, so open it yourself, or pass `--safari-binary` and the session opens Safari beside the app. Once the extension is enabled and the session runs with `--allow-control`, `extension navigate <url>` points Safari's active tab at a page through the extension, a static `tabs` call rather than an eval, so a content script's page can be opened without touching the browser by hand.
+Tested on 4.5.0, a content script edit reached the open page about 4 seconds
+after the save. The page did not reload, and it kept its state.
 
-Each save prints what it did. A resync ends with `Rebuilt <App>.`, and a content script change follows it with `Reloading content_script (content.ts)…`. When the extension is not connected at that moment, the line reads `Queued content_script (content.ts) for the extension to apply when it reconnects.` instead. A background or manifest edit prints only `Rebuilt`, because Safari restarts the extension itself after the resync, and there is nothing left to dispatch.
+A plain `extension dev --browser safari` opens the container app that the converter built. Tested on 4.5.0, the run then opens a Safari WebDriver session in an automation window. Enable the extension in a regular Safari window, not in the automation window. Pass `--safari-binary` to name the Safari binary that the session opens. Once the extension is enabled and the session runs with `--allow-control`, `extension navigate <url>` points Safari's active tab at a page through the extension, a static `tabs` call rather than an eval, so a content script's page can be opened without touching the browser by hand.
+
+Each save prints what it did. A resync ends with `Rebuilt <App>.`, and a content script change follows it with `Reloading content_script (content.ts)…`. When the extension is not connected at that moment, the line reads `Queued content_script (content.ts) for the extension to apply when it reconnects.` instead. While the extension is still off in Safari Settings, the CLI prints `Extension not connected, your edit compiled but no page received it`, followed by the Settings steps. A background or manifest edit prints only `Rebuilt`, because Safari restarts the extension itself after the resync, and there is nothing left to dispatch.
 
 After a conversion, the converter's own warning list is printed, one line per manifest key that it does not know. A key that the build keeps on purpose is annotated under `Extension.js kept one of these keys on purpose:`. Today those are `world`, with the reason `Safari has honored the MAIN world since Safari 18, so the key stays`, and `icon_variants`, with the reason `WebKit has code for the key and the build fills icons beside it, so the key stays`.
 
@@ -396,6 +426,8 @@ translation in both directions.
 
 Manifest keys and permissions that Safari does not implement are dropped from the Safari build automatically. From 4.1.20, the build prints one line per dropped key, naming the key and why it went. Nothing is dropped silently, and your source `manifest.json` is untouched.
 
+`side_panel` is one of those keys. Safari has no side panel surface, so the Safari build drops the key with a warning.
+
 `content_scripts[].world` is deliberately **kept**, because Safari has supported it since Safari 18.
 
 For Safari-only overrides, use the `safari:` and `webkit:` manifest prefixes. They win over the `chromium:` family keys that Safari otherwise inherits. See [Browser-specific manifest fields](/docs/features/browser-specific-fields).
@@ -476,17 +508,6 @@ npx extension build --browser=webkit-based
 | `start`   | ❌ Not supported. Same reason as `preview`.                           |
 
 `preview` and `start` exist to launch an already-built extension in a running browser. The Safari route for that is WebDriver, and it was measured. `safaridriver` does load an unpacked folder, and the background even runs, but Safari grants the extension **zero host origins**. Content scripts never inject, and no API call can grant the access afterwards. A session that looks healthy would test nothing, so both commands refuse Safari targets instead and point at `extension dev --browser safari` or `extension build --browser safari --open`.
-
-<Frame>
-  <iframe
-    className="w-full aspect-video rounded-xl"
-    src="https://www.youtube-nocookie.com/embed/AqmncRR_tSU?rel=0"
-    title="Extension.js: extension dev --browser=safari"
-    loading="lazy"
-    allow="encrypted-media; picture-in-picture; fullscreen"
-    allowFullScreen
-  />
-</Frame>
 
 ## Limitations
 

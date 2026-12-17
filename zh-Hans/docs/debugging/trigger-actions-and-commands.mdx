@@ -117,7 +117,7 @@ Extension.js 会在重要时提示你：结果中会上报 `gesture: false`，�
 
 从 4.1.39 之后的版本起，`extension open` 对 Firefox 上的三种情况给出明确的回答：
 
-- 对一个已经打开的 popup 运行 `open popup` 或 `open action` 会成功，返回值带有 `"alreadyOpen": true`。
+- 对一个已经打开的 popup 运行 `open popup` 或 `open action` 会成功，返回值带有 `"alreadyOpen": true`。从 4.4.6 起，返回值还带有 `alreadyOpenView`，说明找到了什么：它的 `kind`（`popup`）、已打开的 `views` 数量，以及能读到时 popup 的 `url`。`openPopup` 字段说明 Firefox 拒绝了这次调用，并给出原因。
 - 浏览器窗口里开着另一个面板时，调用以 `E_COMMAND_UNSUPPORTED_FOR_TARGET` 失败，因为同一时间只显示一个面板。提示会让你关掉那个面板，再运行一次命令。
 - `open sidebar` 会以 `E_NOT_IMPLEMENTED` 被拒绝，因为 `sidebar_action` 的 sidebar 只在用户操作时打开。原因和提示如下：
 
@@ -143,7 +143,7 @@ pnpm extension open popup --output json
   "value": {
     "via": "trigger_action",
     "gesture": true,
-    "tab": { "url": "https://example.org/" },
+    "tab": { "url": "https://example.org/", "id": 412, "windowId": 7 },
     "manifestKey": "action",
     "activeTabGranted": true,
     "popupUrl": "chrome-extension://<id>/action/index.html",
@@ -154,6 +154,7 @@ pnpm extension open popup --output json
 }
 ```
 
+- 从 4.4.6 起，`tab` 除了 `url` 之外还带有标签页的 `id` 和 `windowId`，因此可以区分显示同一个 URL 的两个标签页。会话无法把被点击的标签页与活动标签页对应起来时，这两个字段都会省略。
 - 当 manifest 声明了 `activeTab` 时，才会出现 `activeTabGranted`。
 - 没有 popup 也没有侧边栏时，value 带有 `"triggered": "onClicked"`，并且没有 `popupUrl`。
 - 对有 popup 的 action 执行 `open action` 时，value 带有 `"triggered": "popup"`。

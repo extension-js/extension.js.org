@@ -71,14 +71,32 @@ extension publish [project-path] [options]
 三者都没有时，命令会在发出任何网络请求之前以退出码 `1` 退出，并向 stderr 打印：
 
 ```plaintext
-No token. Publishing needs an extension.dev access token.
-Get one: https://docs.extension.dev/tools/publish
-Pass --token, set EXTENSION_DEV_TOKEN, or run npx @extension.dev/mcp login.
+No token. Publishing needs a platform access token.
+Pass --token, set EXTENSION_DEV_TOKEN, or sign in with the platform MCP.
 ```
+
+使用 `--output json` 时，同一次拒绝带有错误码 `E_AUTH_REQUIRED`。
 
 可以在 extension.dev 控制台或项目的 access-tokens API 创建令牌，文档见 [Access tokens](https://docs.extension.dev/tools/access-tokens?utm_source=extension-js-org&utm_medium=sponsor&utm_campaign=docs-seam)。
 
 令牌是免费的。每个 extension.dev 项目都可以创建令牌，免费方案也可以。各方案包含的内容见 [extension.dev 定价页面](https://www.extension.dev/pricing)。
+
+## 平台 URL 要求
+
+`publish` 没有内置的平台 URL。请用下面两种方式之一指定平台：
+
+1. 命令行上的 `--api <url>`。
+2. 环境变量 `EXTENSION_DEV_API_URL`（CI 中推荐用这个）。
+
+有令牌但没有平台 URL 时，命令会在发出任何网络请求之前以退出码 `1` 退出。它会向 stderr 打印：
+
+```plaintext
+Publishing needs a platform URL. Pass --api or set EXTENSION_DEV_API_URL.
+```
+
+使用 `--output json` 时，这次拒绝带有错误码 `E_ARGS`。令牌检查先运行，所以没有令牌的运行会停在 `E_AUTH_REQUIRED`，不会走到这一步检查。
+
+平台的[发布页面](https://docs.extension.dev/tools/publish?utm_source=extension-js-org&utm_medium=sponsor&utm_campaign=docs-seam)写明了该用哪个 URL。
 
 ## 作用域检查
 
@@ -97,7 +115,7 @@ Pass --token, set EXTENSION_DEV_TOKEN, or run npx @extension.dev/mcp login.
 | ------------------------- | ---------------------------------------------------------------- | --------------------------------------- |
 | `[project-path]`          | 作用域检查读取项目名的那个目录。不会被上传。                     | `process.cwd()`                         |
 | `--token <token>`         | extension.dev 访问令牌。                                         | `EXTENSION_DEV_TOKEN`，然后是已存储登录 |
-| `--api <url>`             | 平台的基础 URL。用于自托管或 staging 端点。                      | `EXTENSION_DEV_API_URL`，然后是平台 URL |
+| `--api <url>`             | 平台的基础 URL。未设置 `EXTENSION_DEV_API_URL` 时必须提供。      | `EXTENSION_DEV_API_URL`。没有内置 URL。 |
 | `--ttl <hours>`           | 分享链接的存活时长（小时），取值 1 到 168。仅对私有项目有效。    | `24`                                    |
 | `--build-sha <sha>`       | 把分享 URL 固定到某个特定构建，而不是最新构建。                  | 最新构建                                |
 | `--project <slug>`        | 当要发布的项目不是你当前所在的目录时，指明这次发布针对哪个项目。 | 未设置                                  |
@@ -109,9 +127,11 @@ Pass --token, set EXTENSION_DEV_TOKEN, or run npx @extension.dev/mcp login.
 pretty 输出只有一行，就是分享 URL，因此可以干净地用在管道里：
 
 ```bash
-extension publish
+extension publish --api=<platform-url>
 # https://<workspace>.extension.dev/<project>
 ```
+
+只有在设置了 `EXTENSION_DEV_API_URL` 并且有可用令牌时，不带参数的 `extension publish` 才会打印 URL。
 
 `--output json` 打印一个信封。平台响应放在 `value` 里，而它携带的不只是那个 URL：
 
@@ -184,7 +204,7 @@ extension publish --build-sha=9fceb02
 
 ```bash
 EXTENSION_DEV_TOKEN=$EXTENSION_DEV_TOKEN npx extension@latest build --browser=chrome --zip
-SHARE_URL=$(EXTENSION_DEV_TOKEN=$EXTENSION_DEV_TOKEN extension publish)
+SHARE_URL=$(EXTENSION_DEV_TOKEN=$EXTENSION_DEV_TOKEN EXTENSION_DEV_API_URL=$EXTENSION_DEV_API_URL extension publish)
 echo "Review build: $SHARE_URL"
 ```
 
@@ -217,7 +237,7 @@ extension publish --ttl=4
 ## 行为说明
 
 - `publish` 从不编译。想让链接指向新鲜的输出时，请先运行 [`build`](/zh-Hans/docs/commands/build)。
-- 每一条失败路径都以退出码 `1` 退出：令牌缺失、平台不可达，或任何非 2xx 响应——后者会打印为 `publish failed (<status>): <message>`。
+- 每一条失败路径都以退出码 `1` 退出：令牌缺失、平台 URL 缺失、平台不可达，或任何非 2xx 响应。非 2xx 响应会打印为 `publish failed (<status>): <message>`。
 - `--api` 接受带结尾斜杠或不带结尾斜杠的基础 URL。命令会自己补上 `/api/cli/publish`。
 - `--ttl` 会被平台钳制在 1 到 168 小时的范围内。
 - 这个命令返回的 `?share=` 令牌，不是那个可撤销的 30 天预览链接。那种链接来自另一个动作，它会上传构建；而 `publish` 什么都不上传。参见 [平台的 publish 页面](https://docs.extension.dev/tools/publish?utm_source=extension-js-org&utm_medium=sponsor&utm_campaign=docs-seam)。

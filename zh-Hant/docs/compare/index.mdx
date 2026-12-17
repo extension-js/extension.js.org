@@ -30,11 +30,25 @@ import CreateHook from "/snippets/create-hook.zh-Hant.mdx";
 | 跨瀏覽器         | 同一份原始碼支援 Chrome、Edge、Firefox、Safari | Chrome、Edge、Firefox、Safari（僅建置）、支援 MV2 | 預設 Chrome，透過 `browser` 選項支援 Firefox | Chrome MV3、Firefox MV2、Firefox MV3（實驗性） |
 | 設定             | 無需任何設定                           | `wxt.config.ts`           | `vite.config.ts` + plugin    | `package.json` 的 manifest 欄位 |
 | 與打包工具耦合度 | 內部細節                               | 須跟著 Vite 主版本        | 跟著 Vite 主版本（3 到 8）   | 綁定 Parcel                     |
+| Safari           | `dev` 和 `build` 可用，已在 4.5.0 上測試。不支援 `start` 和 `preview` | 只建置，不會啟動瀏覽器 | CRXJS 文件沒有 Safari 指南 | `safari-mv3` 目標，然後你自己執行 Apple 的轉換工具 |
+| 重新載入         | popup/options/devtools 採用 HMR，content script 與 background 採用定向重新載入 | popup/options/devtools 採用 HMR，content script 採用定向重新載入 | 頁面與內容腳本的 HMR | 即時重新載入加 React HMR |
+| 商店 ZIP         | `build --zip`，加上用於 Firefox 原始碼封存檔的 `--zip-source` | `wxt zip` | 你自己把 Vite 的輸出資料夾打包成 zip | `plasmo package`，或 `plasmo build --zip` |
 
 有兩項結構性的差異，比任何單一功能列都更值得關注：
 
 - **manifest 放在哪裡。** Extension.js 讀取你的 `manifest.json`，並編譯它所宣告的所有內容。WXT 與 Plasmo 則是從檔案慣例與設定產生 manifest。CRXJS 雖然會讀取 manifest，但會透過 Vite 的 plugin API 解析，所以每個 Vite 主版本都需要 CRXJS 做相容工作。Vite 8 就需要過（參見 [Vite 8 的 fileName 錯誤](/zh-Hant/docs/migrate/crxjs-content-script-filename-undefined)），目前的 CRXJS 支援 Vite 3 到 8。
 - **由誰掌控打包工具。** 包裝通用打包工具的框架，就會繼承該打包工具的破壞性變更。Extension.js 把打包工具視為內部細節：你永遠不會去設定它，升級的問題由框架負責，而不是你。
+
+## 關於 Extension.js 的更多事實
+
+這些事實只針對 Extension.js。在這幾點上，本頁不對其他工具做任何斷言。
+
+- **Tailwind CSS。** 安裝 `tailwindcss` 和 `@tailwindcss/postcss` 之後，不需要設定檔就能用。見 [Tailwind CSS](/zh-Hant/docs/integrations/tailwindcss)。
+- **測試。** 文件記載的工作流程使用 Playwright。見 [Playwright E2E 測試](/zh-Hant/docs/workflows/playwright-e2e)。
+- **商店提交。** `build --zip` 寫出商店用的 ZIP。`build --zip-source` 額外產生 Firefox Add-ons 要求的原始碼封存檔。CLI 不會上傳到商店。商店提交是選用的，透過 [extension.dev](https://docs.extension.dev?utm_source=extension-js-org&utm_medium=sponsor&utm_campaign=docs-seam) 平台完成。`extension publish` 向該平台要求一個分享連結。見 [Publish 指令](/zh-Hant/docs/commands/publish)。
+- **啟動瀏覽器。** `dev` 在每個目標上都替你啟動瀏覽器。在 Safari 上，它開啟 app 和一個 Safari WebDriver 工作階段。
+- **儲存與訊息輔助函式庫。** 沒有。Extension.js 使用瀏覽器原生 API。這是一個設計選擇。
+- **升級策略。** 見路線圖裡的[發行如何運作](/zh-Hant/docs/roadmap)。
 
 ## 詳細比較與遷移指南
 

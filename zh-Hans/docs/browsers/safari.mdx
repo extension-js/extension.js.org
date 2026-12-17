@@ -42,6 +42,17 @@ keywords:
   />
 </Frame>
 
+## 在 4.5.0 上测试过的内容
+
+这次测量在 macOS、Xcode 26.6、`extension@4.5.0` 和默认的 JavaScript 模板上进行。
+
+- `extension dev --browser=safari` 构建了扩展，把它转换成 Xcode 工程，构建了 app，并打开了它。随后这次运行打开了一个 Safari WebDriver 会话。第一次运行大约用了 35 秒，CLI 才报告扩展已可用于开发。
+- 不带 `--enable-extension` 时，扩展已注册，但处于关闭状态。保存仍然会重新构建并重新同步 app。CLI 打印了 `Extension not connected, your edit compiled but no page received it`，并附上设置步骤。
+- 带 `--enable-extension` 时，CLI 自己完成了 Safari 的三个步骤。见下文的「让 `dev` 替你启用」。
+- 在页面打开的情况下编辑内容脚本，CLI 打印了 `Reloading content_script`。保存后大约 4 秒，打开的页面显示了新代码，页面没有重新加载。页面保留了它的状态，只有一个根元素，没有重复。
+
+这次测量没有测试 background 或 popup 的改动、manifest 的改动、团队签名的构建，也没有测试 iOS。
+
 ## 你需要准备什么
 
 Safari **仅支持 macOS**，并且需要 **完整的 Xcode app**，不能只装 Command Line Tools。转换器（`safari-web-extension-converter`）与 `xcodebuild` 都包含在 `Xcode.app` 中。
@@ -126,6 +137,14 @@ export default {
 };
 ```
 
+另外还有三个键与它们并列在 `browser.safari` 下。每一个都对应上表中的一个 flag：
+
+| 键                | flag                 | 作用                                         |
+| ----------------- | -------------------- | -------------------------------------------- |
+| `safariBinary`    | `--safari-binary`    | 打包后要打开的 Safari 二进制文件。           |
+| `macOsOnly`       | `--macos-only`       | 生成仅 macOS 的 Xcode 工程。默认值为 `true`。 |
+| `forceRegenerate` | `--force-regenerate` | 即使 Xcode 工程已是最新，也重新生成它。      |
+
 修改 bundle id、app 名称或 manifest，都会在下一次运行时重新生成 Xcode
 工程（参见下面关于重新生成的警告）。
 
@@ -141,11 +160,15 @@ macOS，因为没有打包步骤的 Safari 开发循环没有任何东西可运�
 
 app 打开时（`dev`，或 `build --open`），Extension.js 会打印与你这次构建相匹配的步骤，并在 macOS 注册扩展后给出确认。
 
-无论是团队签名还是临时签名，这个一次性操作都一样：
+临时签名的构建需要在 Safari 里完成三个步骤：
 
-1. Safari ▸ 设置 ▸ 扩展 ▸ 开启你的扩展。
+1. Safari ▸ 设置 ▸ 开发者 ▸ 开启 **允许未签名的扩展**。
+2. Safari ▸ 设置 ▸ 扩展 ▸ 开启你的扩展。
+3. Safari ▸ 设置 ▸ 网站 ▸ 你的扩展 ▸ **对于其他网站（For other websites）** ▸ **允许（Allow）**。
 
-这个开关在 Safari 重启后仍然保留，所以每台机器真的只需要做一次，而不是每次启动都做一次。临时签名的构建还需要在每次启动 Safari 后开启 **允许未签名的扩展**。
+团队签名的构建不需要第 1 步。请在普通的 Safari 窗口里完成这些步骤。从自动化窗口进入设置会结束 WebDriver 会话。
+
+扩展的开关在 Safari 重启后仍然保留，所以第 2 步每台机器真的只需要做一次，而不是每次启动都做一次。Safari 退出时会关闭 **允许未签名的扩展**，所以临时签名的构建在每次启动 Safari 后都要重做第 1 步。
 
 把扩展 **打开，并不等于给了它访问页面的权限**。Safari
 会单独询问网站访问权限，在你授予之前，内容脚本根本不会运行：扩展被列出、已启用，却什么都不做。
@@ -153,7 +176,7 @@ app 打开时（`dev`，或 `build --open`），Extension.js 会打印与你这�
 里都声明了 `<all_urls>`，情况也是如此，这正是从 Chrome
 过来的人最容易意外的地方，因为在 Chrome 里安装即授予。
 
-在同一个面板的 **权限（Permissions）** 下，使用：
+第 3 步授予的就是这个权限。扩展面板的 **权限（Permissions）** 下也有同样的控制项：
 
 - **在每个网站上始终允许…（Always Allow on Every Website…）** 适合你正在迭代的开发扩展。它会持久保存，只需授予一次。
 - **编辑网站…（Edit Websites…）** 只允许你正在测试的那些主机。
@@ -162,7 +185,9 @@ app 打开时（`dev`，或 `build --open`），Extension.js 会打印与你这�
 
 ### 让 `dev` 替你启用
 
-`--enable-extension` 通过 macOS 辅助功能替你完成这两步。你的终端 app 需要一次性的辅助功能授权。
+`--enable-extension` 通过 macOS 辅助功能替你完成这些步骤。你的终端 app 需要一次性的辅助功能授权。
+
+在 4.5.0 上用临时签名的构建测试时，这次运行开启了 **允许未签名的扩展** 和扩展的开关，还把 **对于其他网站（For other websites）** 设为 **允许（Allow）**。
 
 ```bash
 npx extension@latest dev --browser safari --enable-extension
@@ -217,9 +242,11 @@ npx extension dev --browser=safari
 
 扩展启用之后，这个循环不再需要你点任何东西。在 Safari 26.5.2 上测量，从保存到扩展完成重载大约需要 4 秒。
 
-普通的 `extension dev --browser safari` 打开的是转换器构建出的容器 app，而不是 Safari 本身。启用和使用扩展都在 Safari 里，所以请自己打开它，或者传入 `--safari-binary`，会话就会在 app 之外一并打开 Safari。
+在 4.5.0 上测试时，内容脚本的改动在保存后大约 4 秒到达打开的页面。页面没有重新加载，并保留了它的状态。
 
-每次保存都会打印它做了什么。一次重新同步以 `Rebuilt <App>.` 结束，内容脚本的改动会紧接着打印 `Reloading content_script (content.ts)…`。如果那一刻扩展没有连接，这一行会改为 `Queued content_script (content.ts) for the extension to apply when it reconnects.`。background 或 manifest 的改动只会打印 `Rebuilt`，因为 Safari 会在重新同步之后自己重启扩展，没有什么需要再分发的了。
+普通的 `extension dev --browser safari` 打开的是转换器构建出的容器 app。在 4.5.0 上测试时，这次运行随后会在自动化窗口里打开一个 Safari WebDriver 会话。请在普通的 Safari 窗口里启用扩展，不要在自动化窗口里启用。传入 `--safari-binary` 可以指定会话要打开的 Safari 二进制文件。
+
+每次保存都会打印它做了什么。一次重新同步以 `Rebuilt <App>.` 结束，内容脚本的改动会紧接着打印 `Reloading content_script (content.ts)…`。如果那一刻扩展没有连接，这一行会改为 `Queued content_script (content.ts) for the extension to apply when it reconnects.`。如果扩展在 Safari 设置里仍然处于关闭状态，CLI 会打印 `Extension not connected, your edit compiled but no page received it`，后面跟着设置步骤。background 或 manifest 的改动只会打印 `Rebuilt`，因为 Safari 会在重新同步之后自己重启扩展，没有什么需要再分发的了。
 
 转换之后，转换器自己的警告列表会被打印出来，它不认识的每个 manifest 键各占一行。构建有意保留的键会在 `Extension.js kept one of these keys on purpose:` 下面加注。目前有两个：`world`，理由是 `Safari has honored the MAIN world since Safari 18, so the key stays`，以及 `icon_variants`，理由是 `WebKit has code for the key and the build fills icons beside it, so the key stays`。
 
@@ -322,6 +349,8 @@ if (import.meta.env.EXTENSION_PUBLIC_BROWSER !== "safari") {
 
 Safari 没有实现的 manifest 键与权限会从 Safari 构建里自动移除。从 4.1.20 起，构建会为每个被移除的键打印一行，说明是哪个键、为什么被移除。没有任何东西被静默丢弃，你的源 `manifest.json` 也不会被改动。
 
+`side_panel` 就是其中一个键。Safari 没有侧边面板，所以 Safari 构建会移除这个键，并给出一条警告。
+
 `content_scripts[].world` 是被 **保留** 的，因为从 Safari 18 起 Safari 就支持它。
 
 只针对 Safari 的覆盖请使用 `safari:` 与 `webkit:` manifest 前缀。它们优先于 Safari 默认继承的 `chromium:` 家族键。详见 [按浏览器划分的 manifest 字段](/zh-Hans/docs/features/browser-specific-fields)。
@@ -368,17 +397,6 @@ npx extension build --browser=webkit-based
 | `start`   | ❌ 不支持。原因同 `preview`。                              |
 
 `preview` 与 `start` 的存在是为了在正在运行的浏览器中启动一个已经构建好的扩展。Safari 这条路走的是 WebDriver，而它已经被测量过：`safaridriver` 确实能加载一个未打包的目录，background 也确实会运行，但 Safari 给这个扩展的主机来源是 **零个**。内容脚本永远不会注入，之后也没有任何 API 调用可以补上这个权限。一个看起来健康、实际什么都没测到的会话毫无意义，所以这两个命令会拒绝 Safari 目标，并把你引导到 `extension dev --browser safari` 或 `extension build --browser safari --open`。
-
-<Frame>
-  <iframe
-    className="w-full aspect-video rounded-xl"
-    src="https://www.youtube-nocookie.com/embed/AqmncRR_tSU?rel=0"
-    title="Extension.js: extension dev --browser=safari"
-    loading="lazy"
-    allow="encrypted-media; picture-in-picture; fullscreen"
-    allowFullScreen
-  />
-</Frame>
 
 ## 限制
 
