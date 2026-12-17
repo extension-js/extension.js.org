@@ -42,6 +42,17 @@ keywords:
   />
 </Frame>
 
+## 在 4.5.0 上測試過的內容
+
+這次量測在 macOS、Xcode 26.6、`extension@4.5.0` 和預設的 JavaScript 範本上進行。
+
+- `extension dev --browser=safari` 建置了擴充功能，把它轉換成 Xcode 專案，建置了 app，並開啟了它。接著這次執行開啟了一個 Safari WebDriver 工作階段。第一次執行大約花了 35 秒，CLI 才回報擴充功能已可用於開發。
+- 不帶 `--enable-extension` 時，擴充功能已註冊，但處於關閉狀態。儲存仍然會重新建置並重新同步 app。CLI 印出了 `Extension not connected, your edit compiled but no page received it`，並附上設定步驟。
+- 帶 `--enable-extension` 時，CLI 自己完成了 Safari 的三個步驟。見下文的「讓 `dev` 替你啟用」。
+- 在頁面開啟的情況下編輯 content script，CLI 印出了 `Reloading content_script`。儲存後大約 4 秒，開啟的頁面顯示了新的程式碼，頁面沒有重新載入。頁面保留了它的狀態，只有一個根元素，沒有重複。
+
+這次量測沒有測試 background 或 popup 的改動、manifest 的改動、團隊簽章的建置，也沒有測試 iOS。
+
 ## 你需要什麼
 
 Safari **僅限 macOS**，而且需要**完整的 Xcode 應用程式**，不是僅安裝 Command Line Tools。轉換工具（`safari-web-extension-converter`）與 `xcodebuild` 都打包在 `Xcode.app` 中。
@@ -149,11 +160,15 @@ macOS，因為少了打包步驟的 Safari 開發迴圈沒有任何東西可以�
 
 app 開啟時（`dev`，或 `build --open`），Extension.js 會印出符合你這次建置的步驟，並在 macOS 註冊好擴充功能時加以確認。
 
-不論是團隊簽章還是 ad-hoc 簽章，這個一次性的動作都相同：
+ad-hoc 建置需要在 Safari 裡完成三個步驟：
 
-1. Safari ▸ 設定 ▸ 擴充功能 ▸ 啟用你的擴充功能。
+1. Safari ▸ 設定 ▸ 開發者 ▸ 開啟 **允許未簽章的擴充功能**。
+2. Safari ▸ 設定 ▸ 擴充功能 ▸ 啟用你的擴充功能。
+3. Safari ▸ 設定 ▸ 網站 ▸ 你的擴充功能 ▸ **對於其他網站（For other websites）** ▸ **允許（Allow）**。
 
-這個開關在 Safari 重新啟動後仍會保留，所以每台機器真的只需要做一次，而不是每次啟動都做一次。ad-hoc 建置還需要在每次啟動 Safari 後開啟 **允許未簽章的擴充功能**。
+團隊簽章的建置不需要第 1 步。請在一般的 Safari 視窗裡完成這些步驟。從自動化視窗進入設定會結束 WebDriver 工作階段。
+
+擴充功能的開關在 Safari 重新啟動後仍會保留，所以第 2 步每台機器真的只需要做一次，而不是每次啟動都做一次。Safari 結束時會關閉 **允許未簽章的擴充功能**，所以 ad-hoc 建置在每次啟動 Safari 後都要重做第 1 步。
 
 把擴充功能 **開啟，並不等於給了它存取頁面的權限**。Safari
 會另外詢問網站存取權，在你授予之前，content script 根本不會執行：擴充功能被列出、已啟用，卻什麼都不做。
@@ -161,7 +176,7 @@ app 開啟時（`dev`，或 `build --open`），Extension.js 會印出符合你�
 中都宣告了 `<all_urls>`，情況也一樣，這正是從 Chrome
 過來的人最容易感到意外的地方，因為在 Chrome 中安裝即授予。
 
-在同一個面板的 **權限（Permissions）** 底下，使用：
+第 3 步授予的就是這個存取權。擴充功能面板的 **權限（Permissions）** 底下也有同樣的控制項：
 
 - **在每個網站上一律允許…（Always Allow on Every Website…）** 適合你正在迭代的開發用擴充功能。它會持續保留，只需授予一次。
 - **編輯網站…（Edit Websites…）** 只允許你正在測試的主機。
@@ -170,7 +185,9 @@ app 開啟時（`dev`，或 `build --open`），Extension.js 會印出符合你�
 
 ### 讓 `dev` 替你啟用
 
-`--enable-extension` 透過 macOS 輔助使用替你完成這兩個步驟。你的終端機 app 需要一次性的輔助使用授權。
+`--enable-extension` 透過 macOS 輔助使用替你完成這些步驟。你的終端機 app 需要一次性的輔助使用授權。
+
+在 4.5.0 上以 ad-hoc 建置測試時，這次執行開啟了 **允許未簽章的擴充功能** 和擴充功能的開關，還把 **對於其他網站（For other websites）** 設為 **允許（Allow）**。
 
 ```bash
 npx extension@latest dev --browser safari --enable-extension
@@ -225,9 +242,11 @@ npx extension dev --browser=safari
 
 擴充功能啟用之後，這個迴圈不再需要你點任何東西。在 Safari 26.5.2 上量測，從儲存到擴充功能完成重新載入大約需要 4 秒。
 
-單純的 `extension dev --browser safari` 開啟的是轉換器建置出的容器 app，而不是 Safari 本身。啟用與使用擴充功能都在 Safari 裡，所以請自己開啟它，或者傳入 `--safari-binary`，工作階段就會在 app 之外一併開啟 Safari。
+在 4.5.0 上測試時，content script 的改動在儲存後大約 4 秒到達開啟的頁面。頁面沒有重新載入，並保留了它的狀態。
 
-每次儲存都會印出它做了什麼。一次同步以 `Rebuilt <App>.` 結束，內容指令碼的改動會緊接著印出 `Reloading content_script (content.ts)…`。如果那一刻擴充功能沒有連線，這一行會改為 `Queued content_script (content.ts) for the extension to apply when it reconnects.`。background 或 manifest 的改動只會印出 `Rebuilt`，因為 Safari 會在同步之後自己重新啟動擴充功能，沒有什麼需要再派送的了。
+單純的 `extension dev --browser safari` 開啟的是轉換器建置出的容器 app。在 4.5.0 上測試時，這次執行接著會在自動化視窗裡開啟一個 Safari WebDriver 工作階段。請在一般的 Safari 視窗裡啟用擴充功能，不要在自動化視窗裡啟用。傳入 `--safari-binary` 可以指定工作階段要開啟的 Safari 執行檔。
+
+每次儲存都會印出它做了什麼。一次同步以 `Rebuilt <App>.` 結束，內容指令碼的改動會緊接著印出 `Reloading content_script (content.ts)…`。如果那一刻擴充功能沒有連線，這一行會改為 `Queued content_script (content.ts) for the extension to apply when it reconnects.`。如果擴充功能在 Safari 設定裡仍然處於關閉狀態，CLI 會印出 `Extension not connected, your edit compiled but no page received it`，後面接著設定步驟。background 或 manifest 的改動只會印出 `Rebuilt`，因為 Safari 會在同步之後自己重新啟動擴充功能，沒有什麼需要再派送的了。
 
 轉換之後，轉換器自己的警告清單會被印出來，它不認識的每個 manifest 鍵各佔一行。建置刻意保留的鍵會在 `Extension.js kept one of these keys on purpose:` 下面加註。目前有兩個：`world`，理由是 `Safari has honored the MAIN world since Safari 18, so the key stays`，以及 `icon_variants`，理由是 `WebKit has code for the key and the build fills icons beside it, so the key stays`。
 
@@ -329,6 +348,8 @@ if (import.meta.env.EXTENSION_PUBLIC_BROWSER !== "safari") {
 ### Safari 無法使用的鍵與權限
 
 Safari 沒有實作的 manifest 鍵與權限，會從 Safari 建置中自動移除。從 4.1.20 起，建置會為每個被移除的鍵印出一行，說明是哪個鍵、以及為什麼被移除。沒有任何東西被靜默丟棄，你的來源 `manifest.json` 也不會被更動。
+
+`side_panel` 就是其中一個鍵。Safari 沒有側邊面板，所以 Safari 建置會移除這個鍵，並給出一則警告。
 
 `content_scripts[].world` 是刻意 **保留** 的，因為 Safari 從 Safari 18 起就支援它。
 
