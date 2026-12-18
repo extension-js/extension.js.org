@@ -15,7 +15,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["action", "popup", "javascript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "AWMlWK934qE",
+      video: null,
       docsUrl:
         "https://extension.js.org/docs/implementation-guide/manifest-json",
       firstSteps: [
@@ -43,7 +43,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["action", "popup", "i18n", "javascript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "bY0Mtv77bVc",
+      video: null,
       docsUrl: "https://extension.js.org/docs/implementation-guide/locales",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -70,7 +70,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["action", "popup", "preact", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "tYguwi39miA",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/preact",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -97,7 +97,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["action", "popup", "react", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "8uQ03nzkRcI",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/react",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -124,7 +124,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["action", "popup", "svelte", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "_amLpW6UDeg",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/svelte",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -151,7 +151,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["action", "popup", "pdf", "typescript", "content-scripts"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "472Kpzgnoco",
+      video: null,
       docsUrl:
         "https://extension.js.org/docs/languages-and-frameworks/typescript",
       firstSteps: [
@@ -179,7 +179,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["action", "popup", "vue", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "Y-XoVyPZqBA",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/vue",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -216,7 +216,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       ],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "oEiJ_b36EtE",
+      video: null,
       docsUrl: "https://platform.openai.com/docs/api-reference/chat",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -253,7 +253,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       ],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "z3JmyUlmiUw",
+      video: null,
       docsUrl: "https://docs.anthropic.com/en/api/getting-started",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -290,7 +290,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       ],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "I2uhXovfurE",
+      video: null,
       docsUrl: "https://ai.google.dev/gemini-api/docs",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -327,7 +327,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       ],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "W9j9rUrevjI",
+      video: null,
       docsUrl: "https://docs.perplexity.ai/",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -355,7 +355,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["content", "options", "storage", "javascript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "GflWcgdS9Tw",
+      video: null,
       docsUrl:
         "https://extension.js.org/docs/implementation-guide/content-scripts",
       firstSteps: [
@@ -383,7 +383,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["content-scripts", "css-modules", "javascript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "ondh3B28ieQ",
+      video: null,
       docsUrl:
         "https://extension.js.org/docs/languages-and-frameworks/css-modules",
       firstSteps: [
@@ -411,7 +411,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["content", "fonts", "options", "storage", "javascript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "IAbckjfGO5Y",
+      video: null,
       docsUrl: "https://extension.js.org/docs/implementation-guide/css",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -438,7 +438,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["content-scripts", "env", "configuration", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "Q-ugTIZVZ-U",
+      video: null,
       docsUrl: "https://extension.js.org/docs/features/environment-variables",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -465,7 +465,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["content", "options", "storage", "less"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "VGssDbxBeMM",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/less",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -492,7 +492,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["content", "options", "storage", "less-modules"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "Q1fNVB2ZuNw",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/less",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -526,7 +526,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       ],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "3-C3wCE3fWU",
+      video: null,
       docsUrl:
         "https://extension.js.org/docs/implementation-guide/content-scripts",
       firstSteps: [
@@ -553,7 +553,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["content-scripts", "multi-entry", "javascript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "l1QWq7lIKo8",
+      video: null,
       docsUrl:
         "https://extension.js.org/docs/implementation-guide/content-scripts",
       firstSteps: [
@@ -580,7 +580,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["content-scripts", "multi-entry", "javascript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "oDcdmGaIBjw",
+      video: null,
       docsUrl:
         "https://extension.js.org/docs/implementation-guide/content-scripts",
       firstSteps: [
@@ -615,7 +615,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       ],
       icon: "src/images/icon-128.png",
       screenshot: "screenshot.png",
-      video: "sYA3V9YIWwo",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/preact",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -649,7 +649,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       ],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "oGNhj9k4bNs",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/react",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -676,7 +676,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["content", "sass", "options", "storage"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "-VceQYe_KMk",
+      video: null,
       docsUrl: "https://extension.js.org/docs/implementation-guide/css",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -703,7 +703,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["content", "sass", "css-modules", "options", "storage"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "Ma9f_Q1C7Eo",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/sass",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -737,7 +737,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       ],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "g6-GZ6_Rn38",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/svelte",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -764,7 +764,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["content", "options", "storage", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "9OBuuh3N_cM",
+      video: null,
       docsUrl:
         "https://extension.js.org/docs/languages-and-frameworks/typescript",
       firstSteps: [
@@ -792,7 +792,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["content", "options", "storage", "vue", "typescript", "tailwind"],
       icon: "src/images/logo.svg",
       screenshot: "screenshot.png",
-      video: "LIfZxR-B2Nk",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/vue",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -819,7 +819,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["devtools", "panel", "javascript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "kyJk6ksDOsU",
+      video: null,
       docsUrl:
         "https://extension.js.org/docs/implementation-guide/manifest-json",
       firstSteps: [
@@ -847,7 +847,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["devtools", "panel", "preact", "typescript"],
       icon: "src/images/icon-128.png",
       screenshot: "screenshot.png",
-      video: "WjPVn5SlGaU",
+      video: null,
       docsUrl:
         "https://extension.js.org/docs/implementation-guide/manifest-json",
       firstSteps: [
@@ -875,7 +875,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["devtools", "panel", "react", "typescript"],
       icon: "src/images/icon-128.png",
       screenshot: "screenshot.png",
-      video: "mRZO9Eg2aUQ",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/react",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -902,7 +902,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["devtools", "panel", "svelte", "typescript"],
       icon: "src/images/icon-128.png",
       screenshot: "screenshot.png",
-      video: "SqOxa9hRg1s",
+      video: null,
       docsUrl:
         "https://extension.js.org/docs/implementation-guide/manifest-json",
       firstSteps: [
@@ -930,7 +930,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["devtools", "panel", "typescript"],
       icon: "src/images/icon-128.png",
       screenshot: "screenshot.png",
-      video: "iI1Th6Hi_ck",
+      video: null,
       docsUrl:
         "https://extension.js.org/docs/implementation-guide/manifest-json",
       firstSteps: [
@@ -958,7 +958,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["devtools", "panel", "sqlite", "wasm", "typescript"],
       icon: "src/images/icon-128.png",
       screenshot: "screenshot.png",
-      video: "XMmC4HSgX6k",
+      video: null,
       docsUrl:
         "https://extension.js.org/docs/languages-and-frameworks/typescript",
       firstSteps: [
@@ -986,7 +986,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["devtools", "panel", "vue", "typescript"],
       icon: "src/images/icon-128.png",
       screenshot: "screenshot.png",
-      video: "sp-bjexg2X8",
+      video: null,
       docsUrl:
         "https://extension.js.org/docs/implementation-guide/manifest-json",
       firstSteps: [
@@ -1040,7 +1040,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["sidebar", "javascript", "content-scripts"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "Ryjuq2o-kzc",
+      video: null,
       docsUrl:
         "https://extension.js.org/docs/getting-started/templates/javascript",
       firstSteps: [
@@ -1068,7 +1068,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["new-tab", "javascript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "fouoMkXLyvQ",
+      video: null,
       docsUrl: "https://extension.js.org/docs/implementation-guide/html",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1121,7 +1121,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["new-tab", "configuration", "javascript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "CoS-_Cv-SvM",
+      video: null,
       docsUrl: "https://extension.js.org/docs/integrations/eslint",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1147,7 +1147,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["new-tab", "configuration", "javascript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "JnNNaUzefTg",
+      video: null,
       docsUrl: "https://extension.js.org/docs/integrations/prettier",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1173,7 +1173,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["new-tab", "sass", "configuration"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "3DVh7oDKFxo",
+      video: null,
       docsUrl: "https://extension.js.org/docs/integrations/stylelint",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1200,7 +1200,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["new-tab", "web-crypto", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "dPdh5H_sTgw",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/node",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1227,7 +1227,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["env", "configuration", "new-tab", "javascript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "8XP2acacpK8",
+      video: null,
       docsUrl: "https://extension.js.org/docs/features/environment-variables",
       firstSteps: [
         "Copy .env.example to .env and edit the values",
@@ -1253,7 +1253,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["new-tab", "less", "javascript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "T4Bgw8pCYY0",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/less",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1279,7 +1279,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["new-tab", "preact", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "ezN6818j744",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/preact",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1306,7 +1306,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["new-tab", "preact", "routing", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "T72Pn1a0ao4",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/preact",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1332,7 +1332,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["new-tab", "react", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "jt4HgQPdJX8",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/react",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1359,7 +1359,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["new-tab", "react", "routing", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "ysvv7Q10p3Q",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/react",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1385,7 +1385,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["new-tab", "sass", "javascript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "bUWLBJeWzpc",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/sass",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1411,7 +1411,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["new-tab", "svelte", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "uq-HVZb51U8",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/svelte",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1438,7 +1438,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["new-tab", "svelte", "routing", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "74AGvDiC1Uc",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/svelte",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1464,7 +1464,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["new-tab", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "0sRMGlx7MbA",
+      video: null,
       docsUrl:
         "https://extension.js.org/docs/languages-and-frameworks/typescript",
       firstSteps: [
@@ -1492,7 +1492,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["sqlite", "wasm", "new-tab", "typescript", "storage"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "iNMsoYpQUgo",
+      video: null,
       docsUrl:
         "https://extension.js.org/docs/languages-and-frameworks/typescript",
       firstSteps: [
@@ -1520,7 +1520,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["webp", "wasm", "new-tab", "typescript", "worker"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "bTp6SInvQ_s",
+      video: null,
       docsUrl:
         "https://extension.js.org/docs/languages-and-frameworks/typescript",
       firstSteps: [
@@ -1547,7 +1547,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["new-tab", "vue", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "g4rjynbMI5c",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/vue",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1574,7 +1574,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["new-tab", "vue", "routing", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "VvekmqDBmw4",
+      video: null,
       docsUrl: "https://extension.js.org/docs/languages-and-frameworks/vue",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1601,7 +1601,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["testing", "playwright", "e2e", "sidebar", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "k8PP2Gs1AsU",
+      video: null,
       docsUrl: "https://extension.js.org/docs/workflows/playwright-e2e",
       firstSteps: [
         "Run npm install to set up Playwright deps",
@@ -1628,7 +1628,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["sidebar", "preact", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "VcAPgX8KHgI",
+      video: null,
       docsUrl: "https://extension.js.org/docs/getting-started/templates/preact",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1655,7 +1655,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["sidebar", "react", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "mRgWdPgv1hE",
+      video: null,
       docsUrl: "https://extension.js.org/docs/getting-started/templates/react",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1681,7 +1681,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["sidebar", "javascript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "bgGUqLiaZFI",
+      video: null,
       docsUrl: "https://extension.js.org/docs/implementation-guide/html",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1708,7 +1708,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["sidebar", "react", "antd"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "7YSGpO-RmVE",
+      video: null,
       docsUrl: "https://ant.design/docs/react/introduce",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1735,7 +1735,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["sidebar", "monorepo", "nx", "javascript"],
       icon: "packages/extension/src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "2zuBnmCVvqg",
+      video: null,
       docsUrl: "https://nx.dev/docs",
       firstSteps: [
         "Run npm install at the workspace root to link the packages",
@@ -1762,7 +1762,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["sidebar", "monorepo", "turborepo", "javascript"],
       icon: "packages/extension/src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "l3Z90k_4c3I",
+      video: null,
       docsUrl: "https://turborepo.dev/docs",
       firstSteps: [
         "Run npm install at the workspace root to link the packages",
@@ -1789,7 +1789,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["sidebar", "react", "shadcn", "tailwind"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "gTpQ7v7zSuY",
+      video: null,
       docsUrl: "https://extension.js.org/docs/integrations/shadcnui",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1871,7 +1871,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["special-folders", "scripts", "javascript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "P8Q8TDQqbQE",
+      video: null,
       docsUrl: "https://extension.js.org/docs/features/special-folders",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1898,7 +1898,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["sidebar", "svelte", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "RgMo9t-oLL4",
+      video: null,
       docsUrl: "https://extension.js.org/docs/getting-started/templates/svelte",
       firstSteps: [
         "Run npm run dev to launch the extension",
@@ -1925,7 +1925,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["sidebar", "ai", "transformers", "javascript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "cTxqV5HXXWE",
+      video: null,
       docsUrl:
         "https://extension.js.org/docs/languages-and-frameworks/webassembly",
       firstSteps: [
@@ -1952,7 +1952,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["sidebar", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "UX91cqUH2DU",
+      video: null,
       docsUrl:
         "https://extension.js.org/docs/getting-started/templates/typescript",
       firstSteps: [
@@ -1980,7 +1980,7 @@ export const TemplatesGallery = ({ locale = "en" }) => {
       tags: ["sidebar", "vue", "typescript"],
       icon: "src/images/icon.png",
       screenshot: "screenshot.png",
-      video: "x55b3Md2zIY",
+      video: null,
       docsUrl: "https://extension.js.org/docs/getting-started/templates/vue",
       firstSteps: [
         "Run npm run dev to launch the extension",

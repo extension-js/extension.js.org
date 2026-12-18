@@ -40,7 +40,8 @@ function toEntry(template) {
     tags: template.tags || [],
     icon: strip(template.icon),
     screenshot: strip(template.screenshot),
-    video: template.video || null,
+    // The page shows each template's screenshot. Walkthrough videos are off.
+    video: null,
     docsUrl: template.docsUrl || null,
     firstSteps: template.firstSteps || [],
     useCases: template.useCases || [],
