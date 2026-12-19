@@ -30,7 +30,7 @@ keywords:
 
 特殊資料夾只會從專案根目錄解析，別無其他位置。規則如下：
 
-- 專案根目錄是包含 `package.json`（或 `deno.json`）的目錄。
+- 專案根目錄是包含 `package.json`（或 `deno.json` / `deno.jsonc`）的目錄。
 - 把 `pages/`、`scripts/`、`public/` 與 `extensions/` 放在那個目錄，也就是 `package.json` 旁邊。
 - `src/scripts/` 不是特殊資料夾。Extension.js 會忽略巢狀的特殊資料夾副本，因此那裡的檔案永遠不會成為 entrypoint 或被複製的資產。
 - 把 `manifest.json` 移進 `src/` 不會移動專案根目錄。骨架範本出貨時就是 `src/manifest.json` 加上高一層的 `package.json`，而特殊資料夾屬於 `package.json` 那一層。
@@ -130,7 +130,7 @@ manifest 並未直接宣告許多擴充功能檔案，包括 iframe 頁面、你
 
 Extension.js 會把 `pages/` 中的每個 `.html` 視為 entrypoint，並像 manifest 宣告的頁面一樣編譯。
 
-從 4.1.41 之後的版本開始，如果指令碼用 `getURL` 指明了 `pages/` 裡的某個頁面（例如 `pages/welcome/index.html`），編譯後的頁面也會在這個路徑上提供。它的來源檔案不會被複製。
+從 4.2.0 開始，如果指令碼用 `getURL` 指明了 `pages/` 裡的某個頁面（例如 `pages/welcome/index.html`），編譯後的頁面也會在這個路徑上提供。它的來源檔案不會被複製。
 
 關於 sandbox iframe 範例，請參考 [Chrome Sandbox Sample](https://github.com/GoogleChrome/chrome-extensions-samples/tree/main/api-samples/sandbox/sandbox)。
 
@@ -144,9 +144,9 @@ Extension.js 會把 `scripts/` 中的檔案編譯為 entrypoint，並使用與�
 
 大多數 `scripts/` 設定問題都出在這兩點。
 
-**位置。**`scripts/` 放在 `package.json`（或 `deno.json`）旁邊，也就是專案根目錄，而不是 `src/` 裡。即使 `manifest.json` 位於 `src/`，這條規則仍然成立。唯一的例外是既沒有 `package.json` 也沒有 `deno.json` 的專案，此時 manifest 所在目錄就是根目錄。請見[特殊資料夾的位置](#特殊資料夾的位置)。
+**位置。**`scripts/` 放在 `package.json`（或 `deno.json` / `deno.jsonc`）旁邊，也就是專案根目錄，而不是 `src/` 裡。即使 `manifest.json` 位於 `src/`，這條規則仍然成立。唯一的例外是既沒有 `package.json` 也沒有 `deno.json` 的專案，此時 manifest 所在目錄就是根目錄。請見[特殊資料夾的位置](#特殊資料夾的位置)。
 
-**輸出路徑。**注入編譯後的檔案。`scripts/foo.ts` 原始檔會被編譯為 `scripts/foo.js`，所以 `chrome.scripting.executeScript({ files })` 與 `chrome.scripting.registerContentScripts({ js })` 必須寫 `.js` 檔案。寫 `.ts` 路徑時建置正常，但在瀏覽器裡會 404。Extension.js 會在建置時對編譯原始路徑字面值發出警告，並指出應使用的輸出路徑。
+**輸出路徑。**注入編譯後的檔案。`scripts/foo.ts` 原始檔會被編譯為 `scripts/foo.js`，所以 `chrome.scripting.executeScript({ files })` 與 `chrome.scripting.registerContentScripts({ js })` 必須寫 `.js` 檔案。寫 `.ts` 路徑時建置正常，但在瀏覽器裡會 404。當 `manifest.json` 位於專案根目錄時，建置會對編譯原始路徑字面值發出警告，並指出應使用的輸出路徑。
 
 ```ts background.ts
 // 原始檔：scripts/foo.ts
@@ -179,21 +179,21 @@ export default {
 
 完整的 `folders` 鍵請參閱[特殊資料夾的位置](/zh-Hant/docs/features/extension-configuration#特殊資料夾的位置)。
 
-從 4.2.0 之後的版本起，建置只在 `pages/` 與 `scripts/` 中尋找入口，任意深度，並略過 `node_modules` 資料夾。頁面以 `.html` 結尾。腳本以 `.js`、`.mjs`、`.jsx`、`.mjsx`、`.ts`、`.mts`、`.tsx` 或 `.mtsx` 結尾，並且必須是小寫，所以 `scripts/Foo.JS` 不是入口。兩個資料夾裡的連結只要仍在專案之內就會被跟隨。`pages/` 或 `scripts/` 裡建置無法讀取的資料夾會讓建置以 `E_FOLDER_UNREADABLE` 停止，訊息會指名那個資料夾。
+從 4.3.0 起，建置只在 `pages/` 與 `scripts/` 中尋找入口，任意深度，並略過 `node_modules` 資料夾。頁面以 `.html` 結尾。腳本以 `.js`、`.mjs`、`.jsx`、`.mjsx`、`.ts`、`.mts`、`.tsx` 或 `.mtsx` 結尾，並且必須是小寫，所以 `scripts/Foo.JS` 不是入口。兩個資料夾裡的連結只要仍在專案之內就會被跟隨。`pages/` 或 `scripts/` 裡建置無法讀取的資料夾會讓建置以 `E_FOLDER_UNREADABLE` 停止，訊息會指名那個資料夾。
 
-從 4.2.0 之後的版本起，這兩個資料夾也必須以小寫命名。任何建置在任何磁碟上都不會讀取 `Pages/` 或 `Scripts/` 資料夾，因此同一個專案在 macOS、Windows 與 Linux 上的建置結果相同。每個這樣的資料夾都會印出一則 `W_PROJECT_LAYOUT` 警告，指名該資料夾並請你重新命名。
+從 4.3.0 起，這兩個資料夾也必須以小寫命名。任何建置在任何磁碟上都不會讀取 `Pages/` 或 `Scripts/` 資料夾，因此同一個專案在 macOS、Windows 與 Linux 上的建置結果相同。每個這樣的資料夾都會印出一則 `W_PROJECT_LAYOUT` 警告，指名該資料夾並請你重新命名。
 
-從 4.2.0 之後的版本起，`scripts/` 中的宣告檔（`.d.ts`、`.d.mts` 或 `.d.cts`）永遠不是入口。
+從 4.3.0 起，`scripts/` 中的宣告檔（`.d.ts`、`.d.mts` 或 `.d.cts`）永遠不是入口。
 
 ### 兩個檔案對應同一個入口名稱
 
 入口以它在資料夾內的路徑去掉副檔名來命名。子資料夾裡名為 `index.html` 的頁面代表該子資料夾。所以 `pages/a.html` 與 `pages/a/index.html` 都佔用 `pages/a` 這個名稱，`scripts/a.js` 與 `scripts/a.ts` 都佔用 `scripts/a`。
 
-從 4.2.0 之後的版本起，建置使用路徑排序最後的檔案：`pages/a/index.html` 優先於 `pages/a.html`，`scripts/a.ts` 優先於 `scripts/a.js`。透過資料夾內的連結到達的檔案遵循同樣的規則。一則 `W_PROJECT_LAYOUT` 警告會指名每個入口名稱、被使用的檔案以及每個被忽略的檔案。請重新命名或刪除被忽略的檔案。
+從 4.3.0 起，建置使用路徑排序最後的檔案：`pages/a/index.html` 優先於 `pages/a.html`，`scripts/a.ts` 優先於 `scripts/a.js`。透過資料夾內的連結到達的檔案遵循同樣的規則。一則 `W_PROJECT_LAYOUT` 警告會指名每個入口名稱、被使用的檔案以及每個被忽略的檔案。請重新命名或刪除被忽略的檔案。
 
 ### `scripts/` 裡的輔助模組
 
-`scripts/` 裡的每個檔案都會被建置成一個獨立的 entry。被其他檔案匯入的輔助模組會多輸出一個沒有任何東西載入的檔案。從 4.1.39 之後的版本起，如果一個檔案被其他檔案匯入，又沒有任何地方依輸出路徑提到它，建置會為它印出一則警告。警告裡給出可以直接貼上的 `exclude` 值：
+`scripts/` 裡的每個檔案都會被建置成一個獨立的 entry。被其他檔案匯入的輔助模組會多輸出一個沒有任何東西載入的檔案。從 4.1.40 起，如果一個檔案被其他檔案匯入，又沒有任何地方依輸出路徑提到它，建置會為它印出一則警告。警告裡給出可以直接貼上的 `exclude` 值：
 
 ```plaintext
 scripts/helper.js is built as an entry of its own because every file in scripts/ is, yet other files import it and nothing names its output path. For a helper module, add exclude: ['scripts/helper.js'] to extension.config.js. For a script the extension injects, keep it.
@@ -223,10 +223,11 @@ Extension.js 會把 `scripts/` 內的每個檔案以瀏覽器 content-script 掛
 
 shebang 不再位於第 1 行，且瀏覽器情境中無法使用僅限 Node 的 API。
 
-Extension.js 會偵測兩種 Node.js 指標，並把該檔案排除在建置之外：
+Extension.js 會偵測三種 Node.js 指標，並把該檔案排除在建置之外：
 
 - 第 1 行的 shebang（`#!/usr/bin/env node`）。
 - 來自 `node:` 協定的 import（例如 `import fs from 'node:fs'`）。
+- `package.json` 指令碼執行的路徑，例如 `node scripts/tool.js`。
 
 <Warning>
   如果你看到 `scripts/ is a reserved folder in Extension.js`，請把檔案移到專案
@@ -288,24 +289,24 @@ export default {
 
 Extension.js 會把 `public/` 下的所有內容 1:1 複製到輸出根目錄。
 
-從 4.1.39 之後的版本起，這次複製在每種模式下都是逐位元組的。正式建置不會壓縮或轉換 `public/` 下的檔案。第三方腳本會保留它的授權標頭註解、最後一個運算式，以及 `sourceMappingURL` 註解。你在 `extension.config.js` 的 `include` 下宣告的檔案也以同樣的方式產出，腳本除外。除非你選擇關閉，正式建置會壓縮 include 進來的腳本，見[建置中的額外檔案](/zh-Hant/docs/features/extension-configuration#extra-files-in-the-build)。
+從 4.1.40 起，這次複製在每種模式下都是逐位元組的。正式建置不會壓縮或轉換 `public/` 下的檔案。第三方腳本會保留它的授權標頭註解、最後一個運算式，以及 `sourceMappingURL` 註解。你在 `extension.config.js` 的 `include` 下宣告的檔案也以同樣的方式產出，腳本除外。除非你選擇關閉，正式建置會壓縮 include 進來的腳本，見[建置中的額外檔案](/zh-Hant/docs/features/extension-configuration#extra-files-in-the-build)。
 
 ### 重要的 `public/` 防護
 
 不要把 `manifest.json` 放在 `public/manifest.json`。Extension.js 會阻擋這種情況，避免在編譯時覆蓋產生的 manifest。
 
-建置會停止。從 4.2.0 之後的版本起，建置會以 `E_MANIFEST_IN_PUBLIC` 停止，訊息如下：
+建置會停止。從 4.3.0 起，建置會以 `E_MANIFEST_IN_PUBLIC` 停止，訊息如下：
 
 ```plaintext
 public/manifest.json is left out of the build: the manifest the build writes comes from the manifest.json the project names, and only one file can claim that output path.
 Move it out of the public folder, or delete it.
 ```
 
-從 4.2.0 之後的版本起，某個入口已經寫入其輸出路徑的 `public/` 檔案不會被複製。入口的檔案勝出，一則 `W_PROJECT_LAYOUT` 警告會指名該檔案。
+從 4.3.0 起，某個入口已經寫入其輸出路徑的 `public/` 檔案不會被複製。入口的檔案勝出，一則 `W_PROJECT_LAYOUT` 警告會指名該檔案。
 
 ### 資料夾名稱必須小寫
 
-從 4.2.0 之後的版本起，public 資料夾必須命名為小寫的 `public/`。`Public/` 或 `PUBLIC/` 資料夾會印出一則 `W_PROJECT_LAYOUT` 警告，請你重新命名：
+從 4.3.0 起，public 資料夾必須命名為小寫的 `public/`。`Public/` 或 `PUBLIC/` 資料夾會印出一則 `W_PROJECT_LAYOUT` 警告，請你重新命名：
 
 - 在不區分大小寫的磁碟上（macOS 的預設設定），這個資料夾仍會發布。
 - 此時警告會說明，其他拼寫會在下一個主要版本中失效。
@@ -314,9 +315,9 @@ Move it out of the public folder, or delete it.
 
 ### 永遠不會打包的檔案
 
-從 4.1.41 之後的版本起，私有檔案永遠不會進入建置，即使它們位於 `public/` 中。這包括 `.env`、`.npmrc`、`.git` 與 `.DS_Store` 等檔案。引用這類檔案的頁面或樣式表 `url()` 會警告一次，說明該檔案未被打包。警告帶有同類缺少檔案所用的代碼。請把內容移到另一個名稱的檔案中。
+從 4.2.0 起，私有檔案永遠不會進入建置，即使它們位於 `public/` 中。這包括 `.env`、`.npmrc`、`.git` 與 `.DS_Store` 等檔案。引用這類檔案的頁面或樣式表 `url()` 會警告一次，說明該檔案未被打包。警告帶有同類缺少檔案所用的代碼。請把內容移到另一個名稱的檔案中。
 
-從 4.1.41 之後的版本起，`dev` 也不會提供這些檔案。這包括 env 檔案、`Thumbs.db` 與 `desktop.ini` 等作業系統中繼資料、儲存庫檔案，以及 `name~` 等編輯器備份。請求這類檔案會像缺少檔案一樣回傳 404，編輯它們也不會重新載入擴充功能。
+從 4.2.0 起，`dev` 也不會提供這些檔案。這包括 env 檔案、`Thumbs.db` 與 `desktop.ini` 等作業系統中繼資料、儲存庫檔案，以及 `name~` 等編輯器備份。請求這類檔案會像缺少檔案一樣回傳 404，編輯它們也不會重新載入擴充功能。
 
 ## `extensions/`：附屬擴充功能（僅載入）
 
@@ -343,7 +344,7 @@ Extension.js 會自動下載、解壓並把商店 URL 與你的擴充功能一�
 
 可接受的商店連結有 `chromewebstore.google.com`（以及舊的 `chrome.google.com/webstore` 形式）、`microsoftedge.microsoft.com` 與 `addons.mozilla.org`，有沒有協定或 `www.` 前綴都可以。下載的商店擴充功能會落在 `extensions/<browser>/` 下，而且只為該瀏覽器載入。來自其他主機的連結、單獨的商店 id，或既不是連結也不是路徑的項目會被回報為錯誤，而不是被默默丟棄。
 
-從 4.1.41 之後的版本起，有些搭配擴充功能條目只會以 `W_COMPANION_EXTENSION_PATH` 警告。這涵蓋專案之外的條目、不是未封裝擴充功能的資料夾，以及不存在的資料夾。瀏覽器會在沒有它的情況下開啟。唯一 manifest 屬於 `extensions/` 底下某個搭配擴充功能的專案，仍會以 `E_COMPANION_EXTENSION_PATH` 遭到拒絕。
+從 4.2.0 起，有些搭配擴充功能條目只會以 `W_COMPANION_EXTENSION_PATH` 警告。這涵蓋專案之外的條目、不是未封裝擴充功能的資料夾，以及不存在的資料夾。瀏覽器會在沒有它的情況下開啟。唯一 manifest 屬於 `extensions/` 底下某個搭配擴充功能的專案，仍會以 `E_COMPANION_EXTENSION_PATH` 遭到拒絕。
 
 從 4.4.4 起，附屬擴充功能會在 `dev`、`start` 和 `preview` 中載入，品牌版 Google Chrome 與 Yandex 也包括在內。品牌版 Google Chrome 會忽略 `--load-extension`，所以 Extension.js 在那裡透過 DevTools 協定載入它們。會有一則警告寫明瀏覽器沒有接受的每個附屬擴充功能，[`ready.json`](/zh-Hant/docs/contracts/ready-json) 中的 `managedExtensions` 也不會列出它。
 
@@ -353,7 +354,7 @@ Extension.js 會自動下載、解壓並把商店 URL 與你的擴充功能一�
 
 在開發監看模式下，Extension.js 會監控 `pages/` 與 `scripts/` 的檔案集合變更。
 
-在 `pages/` 或 `scripts/` 下新增檔案，會讓編譯器自行重新啟動。從 4.1.41 之後的版本開始，在那裡刪除或重新命名檔案也會這樣，而且重新啟動會移除已不存在的檔案的輸出。不需要手動重新啟動。
+在 `pages/` 或 `scripts/` 下新增檔案，會讓編譯器自行重新啟動。從 4.2.0 開始，在那裡刪除或重新命名檔案也會這樣，而且重新啟動會移除已不存在的檔案的輸出。不需要手動重新啟動。
 
 ## 最佳實務
 

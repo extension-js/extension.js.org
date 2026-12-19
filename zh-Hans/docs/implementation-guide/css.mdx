@@ -14,7 +14,7 @@ keywords:
   ]
 ---
 
-Extension.js 无需任何配置即可支持纯 CSS 以及 Sass、Less 预处理器。对页面上下文（popup、options、side panel）和 content script 上下文，它会采用不同的样式路由方式。
+Extension.js 开箱即支持纯 CSS，安装 `sass` 或 `less` 后也支持 Sass 和 Less。对页面上下文（popup、options、side panel）和 content script 上下文，它会采用不同的样式路由方式。
 
 页面样式会作为关联的资源发布。在 content script 里，样式作用在哪里取决于你怎么引用它。本页的 content script 一节列出了每一种方式。
 
@@ -161,7 +161,7 @@ export default function main() {
 
 你在运行时注入的 `scripts/` 文件不会得到任何自动放置。在那里请读取这个值，再把它设到 `<link>` 上。
 
-从 4.1.39 之后的版本起，如果一条只为副作用而写的样式导入没有被任何东西放置，构建会打印一条警告。
+从 4.1.40 起，如果一条只为副作用而写的样式导入没有被任何东西放置，构建会打印一条警告。
 
 ### 样式策略严格的页面
 
@@ -243,7 +243,7 @@ export default function initial() {
 
 ## 以 URL 导入样式表
 
-从 4.1.41 之后的版本起，在 content script 之外，`?url` 导入会给出编译后样式表的 URL：
+从 4.2.0 起，在 content script 之外，`?url` 导入会给出编译后样式表的 URL：
 
 ```ts
 import href from "./panel.css?url";
@@ -255,20 +255,20 @@ import href from "./panel.css?url";
 
 | 上下文          | 输出行为                                                                       |
 | --------------- | ------------------------------------------------------------------------------ |
-| HTML/页面上下文 | Extension.js 将 CSS 与页面入口一起打包（`feature.css`）                        |
-| Content script  | Extension.js 将 CSS 作为 `content_scripts/[name].css` 资源输出，并同步改写 manifest |
+| HTML/页面上下文 | Extension.js 将 CSS 与页面入口一起打包（`<surface>/index.css`）                        |
+| Content script  | Extension.js 将 CSS 作为 `content_scripts/content-<index>.css` 资源输出，并同步改写 manifest |
 
 Extension.js 会根据哪个入口导入了 CSS 自动拆分上下文。
 
-从 4.1.41 之后的版本起，content script 样式表会带上它导入的每个项目 `.css` 文件中的规则。导入时的 media、supports 或 layer 条件会被保留。content script 样式表从 `data:` URL 加载，浏览器在那里不会获取任何相对导入。包导入和远程导入保持原样。项目之外的样式表或私有文件不会被引入，构建会针对该文件发出警告。所有工具运行完之后仍留在样式表中的 `@import` 会发出警告，说明它的规则不会加载。
+从 4.2.0 起，content script 样式表会带上它导入的每个项目 `.css` 文件中的规则。导入时的 media、supports 或 layer 条件会被保留。content script 样式表从 `data:` URL 加载，浏览器在那里不会获取任何相对导入。包导入和远程导入保持原样。项目之外的样式表或私有文件不会被引入，构建会针对该文件发出警告。所有工具运行完之后仍留在样式表中的 `@import` 会发出警告，说明它的规则不会加载。
 
-从 4.1.41 之后的版本起，Extension.js 用自己的规则编译每个样式表，这些规则优先于你的配置。你的配置为 `.css`、`.scss`、`.sass` 或 `.less` 文件设置的 `type` 不会生效。一条警告会说明这一点。请从该规则中移除 `type`。要得到文件 URL，用 `?url` 导入样式表。要得到文本，用 `?raw` 导入。
+从 4.2.0 起，Extension.js 用自己的规则编译每个样式表，这些规则优先于你的配置。你的配置为 `.css`、`.scss`、`.sass` 或 `.less` 文件设置的 `type` 不会生效。一条警告会说明这一点。请从该规则中移除 `type`。要得到文件 URL，用 `?url` 导入样式表。要得到文本，用 `?raw` 导入。
 
-生产构建压缩样式表时，Extension.js 会把结果与压缩前的样式表进行比较。丢失了规则的样式表按原样发布，并附带一条警告，指出被丢掉的内容。从 4.1.41 之后的版本起，只有构建进行压缩时才运行这项检查，所以 `dev` 会跳过它。从 4.2.0 起，这条警告带有代码 `W_CSS_PARSE`。
+生产构建压缩样式表时，Extension.js 会把结果与压缩前的样式表进行比较。丢失了规则的样式表按原样发布，并附带一条警告，指出被丢掉的内容。从 4.2.0 起，只有构建进行压缩时才运行这项检查，所以 `dev` 会跳过它。从 4.2.0 起，这条警告带有代码 `W_CSS_PARSE`。
 
 `url()` 指向项目中任何地方都不存在的文件时，会以 `W_CSS_DEAD_REF` 警告，样式表的其余部分照常发布。浏览器对那个地址返回 404。设置 `EXTENSION_STRICT_REFS=true` 可以让构建以 `E_CSS_DEAD_REF` 失败。
 
-从 4.2.0 之后的版本开始，打包器无法解析的 `url()`，比如没有扩展名的裸名称，或者未安装的作用域包路径，也会报告同样的 `W_CSS_DEAD_REF`，并且 `EXTENSION_STRICT_REFS=true` 会让构建以 `E_CSS_DEAD_REF` 失败。4.2.0 及之前的版本把它报告为 `W_ASSET_MISSING`，严格引用模式也不会因此失败。
+从 4.3.0 开始，打包器无法解析的 `url()`，比如没有扩展名的裸名称，或者未安装的作用域包路径，也会报告同样的 `W_CSS_DEAD_REF`，并且 `EXTENSION_STRICT_REFS=true` 会让构建以 `E_CSS_DEAD_REF` 失败。4.2.0 及之前的版本把它报告为 `W_ASSET_MISSING`，严格引用模式也不会因此失败。
 
 ## 开发期行为
 
@@ -281,7 +281,7 @@ Extension.js 会根据哪个入口导入了 CSS 自动拆分上下文。
 
 - CSS 模块在扩展页面上下文中表现最好。
 - 当你安装相关依赖时，Extension.js 会启用 Sass/Less 支持。
-- 如果项目引用了 `.scss`/`.less` 文件但没有安装预处理器，`extension dev` 会发出警告并把源文件原样拷贝过去（不编译）。浏览器会把这份未编译的源码当作坏掉的 CSS，于是相关界面会完全没有样式。从 4.4.3 起，`extension build` 会失败，报出“This Sass/SCSS file was not compiled.”并给出安装预处理器的命令。
+- 如果项目引用了 `.scss`/`.less` 文件但没有安装预处理器，`extension dev` 会发出警告并把源文件原样拷贝过去（不编译）。浏览器会把这份未编译的源码当作坏掉的 CSS，于是相关界面会完全没有样式。从 4.4.3 起，`extension build` 会失败，报出“This Sass/SCSS file was not compiled.”或“This Less file was not compiled.”，并给出安装预处理器的命令。
 - 当 Extension.js 检测到项目中存在 PostCSS 配置，或者你显式配置时，会自动运行 PostCSS。
 
 ## 最佳实践

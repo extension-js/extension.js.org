@@ -88,9 +88,9 @@ export default {
 
 ## 範本範例
 
-### `new-browser-flags`
+### `newtab-browser-flags`
 
-![new-browser-flags template screenshot](/images/examples/newtab-browser-flags/screenshot.png)
+![newtab-browser-flags template screenshot](/images/examples/newtab-browser-flags/screenshot.png)
 
 透過一個會設定啟動行為的 new-tab 擴充功能,實際看看瀏覽器旗標的運作方式。
 
@@ -148,7 +148,7 @@ export default {
   browser: {
     chrome: {
       browserFlags: ["--disable-web-security", "--auto-open-devtools-for-tabs"],
-      excludeBrowserFlags: ["--mute-audio"],
+      excludeBrowserFlags: ["--hide-scrollbars"],
     },
     firefox: {
       browserFlags: ["--devtools", "--new-instance"],
@@ -185,7 +185,6 @@ Extension.js 在啟動 Chromium 系列瀏覽器時會自動套用以下旗標。
 | `--disable-features=InterestFeedContentSuggestions`        | 在新分頁(NTP)上停用 Discover 資訊流                                   |
 | `--disable-features=Translate`                             | 停用 Chrome 翻譯                                                      |
 | `--hide-scrollbars`                                        | 在截圖中隱藏捲軸                                                      |
-| `--mute-audio`                                             | 將任何音訊靜音                                                        |
 | `--no-default-browser-check`                               | 停用預設瀏覽器檢查提示                                                |
 | `--ash-no-nudges`                                          | 避免使用者教學提示                                                    |
 | `--disable-search-engine-choice-screen`                    | 停用搜尋引擎選擇畫面                                                  |
@@ -199,12 +198,15 @@ Extension.js 在啟動 Chromium 系列瀏覽器時會自動套用以下旗標。
 | `--enable-features=SidePanelUpdates`                       | 確保側邊面板可見                                                      |
 | `--disable-features=DisableLoadExtensionCommandLineSwitch` | 允許在命令列使用 `--load-extension`                                   |
 | `--disable-features=ExtensionDisableUnsupportedDeveloper`  | 讓未封裝的擴充功能在 `runtime.reload()` 之後仍存活(Chromium 152 以上) |
+| `--disable-features=SafetyHubExtensionsOffStoreTrigger` | 避免 Chromium 126 以上把重新載入後的未封裝擴充功能列為不安全 |
 | `--enable-unsafe-extension-debugging`                      | 允許透過 Chrome DevTools Protocol (CDP) 管理擴充功能(Chrome 126 以上) |
 | `--silent-debugger-extension-api`                          | 隱藏「X is debugging this browser」的資訊列                           |
 
+啟動模式還會再加一個旗標。無頭啟動會帶上 `--mute-audio`。有介面的視窗會播放聲音,並帶上 `--disable-blink-features=AutomationControlled`,讓網站不會把 `navigator.webdriver` 讀成 true。傳入 `--enable-automation` 的有介面啟動會略過它。`excludeBrowserFlags` 可以移除這兩個旗標。
+
 ### `debugger` 權限會更動兩個旗標
 
-會附加 `chrome.debugger` 的擴充功能必須處理 Chrome 偵錯列上的 Cancel 按鈕。從 4.1.39 之後的版本起,當你的 manifest 在 `permissions` 或 `optional_permissions` 下列出 `debugger` 時,工作階段會顯示這個偵錯列:
+會附加 `chrome.debugger` 的擴充功能必須處理 Chrome 偵錯列上的 Cancel 按鈕。從 4.1.40 起,當你的 manifest 在 `permissions` 或 `optional_permissions` 下列出 `debugger` 時,工作階段會顯示這個偵錯列:
 
 - 不再傳入 `--silent-debugger-extension-api`,因為這個旗標會隱藏偵錯列。
 - 會傳入 `--disable-infobars`,因為它能清掉擋住偵錯列的那則通知。
@@ -222,7 +224,7 @@ Chrome for Testing 會在同一個位置顯示它自己的測試通知,偵錯列
 
 ### 一律生效的工作階段旗標
 
-除了上面的預設表格,每一次 Chromium 啟動都會帶上一組固定的工作階段穩定性旗標。它們能避免背景計時器、被遮蔽的視窗與轉譯程序節流扭曲自動化與 AI 驅動的工作階段。`excludeBrowserFlags` 無法移除它們:
+除了上面的預設表格,每一次 Chromium 啟動都會帶上一組固定的工作階段穩定性旗標。它們能避免背景計時器、被遮蔽的視窗與轉譯程序節流扭曲自動化與 AI 驅動的工作階段。`excludeBrowserFlags` 會用與預設旗標相同的比對規則移除它們,例如去掉 `--disable-dev-shm-usage`:
 
 ```text
 --disable-background-timer-throttling
@@ -236,7 +238,7 @@ Chrome for Testing 會在同一個位置顯示它自己的測試通知,偵錯列
 --disable-dev-shm-usage
 ```
 
-只有在 `dev` 模式下,Extension.js 才會用三個旗標接上除錯通道:`--remote-debugging-port=<derived port>`、`--remote-debugging-address=127.0.0.1` 與 `--remote-debugging-pipe`。正式模式的啟動(`start`、`preview`)會略過這三個。
+每一次 Chromium 啟動(`dev`、`start` 與 `preview`)都會用三個旗標接上除錯通道:`--remote-debugging-port=<derived port>`、`--remote-debugging-address=127.0.0.1` 與 `--remote-debugging-pipe`。
 
 ### feature 開關的合併
 
@@ -259,7 +261,7 @@ Chromium 只認重複開關中最後出現的那一個。因此 Extension.js 會
 | 瀏覽器         | 用法                                     | 更多資訊                                                                               |
 | -------------- | ---------------------------------------- | -------------------------------------------------------------------------------------- |
 | Chrome         | `extension dev --browser=chrome`         | [Chrome Flags](https://peter.sh/experiments/chromium-command-line-switches/)           |
-| Edge           | `extension dev --browser=edge`           | [Edge Flags](https://docs.microsoft.com/en-us/deployedge/microsoft-edge-policies)      |
+| Edge           | `extension dev --browser=edge`           | [Edge 原則](https://docs.microsoft.com/en-us/deployedge/microsoft-edge-policies)      |
 | Firefox        | `extension dev --browser=firefox`        | [Firefox Flags](https://developer.mozilla.org/en-US/docs/Mozilla/Command_Line_Options) |
 | Chromium-based | `extension dev --browser=chromium-based` | [Chromium Flags](https://peter.sh/experiments/chromium-command-line-switches/)         |
 | Gecko-based    | `extension dev --browser=gecko-based`    | 以 Firefox 為基礎的瀏覽器共用與 Firefox 相同的旗標。                                   |

@@ -25,16 +25,16 @@ keywords:
 
 ## 運作方式
 
-路徑解析在兩個地方執行：
+路徑解析對兩個地方的處理不同：
 
 - **Manifest 編譯流水線**：把 manifest 宣告的路徑解析到輸出的資產。
-- **JS/TS 的 path-resolve plugin**：改寫傳入受支援擴充功能 API 的靜態路徑字串（例如 `runtime.getURL`、`tabs.update`、`scripting.*`、`action.*`、`sidePanel.*`）。
+- **你的 JS/TS 程式碼**：Extension.js 不會改寫程式碼中的路徑字串。`chrome.runtime.getURL()` 的參數會原樣發布，所以請寫輸出路徑，例如 `/icons/icon.png`。
 
-這兩個階段都以專案根目錄為錨點，也就是包含 `package.json` 的目錄。這就是為什麼 `pages/`、`scripts/` 與 `public/` 輸入只會從那個目錄解析，絕不從 `src/` 解析，即使是 `src/manifest.json` 定義了擴充功能也一樣。參見 [特殊資料夾](/zh-Hant/docs/features/special-folders#where-special-folders-live) 中的根目錄規則。
+Manifest 解析以專案根目錄為錨點，也就是包含 `package.json` 的目錄。這就是為什麼 `pages/`、`scripts/` 與 `public/` 輸入只會從那個目錄解析，絕不從 `src/` 解析，即使是 `src/manifest.json` 定義了擴充功能也一樣。參見 [特殊資料夾](/zh-Hant/docs/features/special-folders#where-special-folders-live) 中的根目錄規則。
 
 ## 支援的輸入樣式
 
-Extension.js 會將常見的路徑輸入正規化如下：
+Extension.js 會將 manifest 欄位中常見的路徑輸入正規化如下：
 
 | 輸入樣式               | 範例                                               | 正規化後的輸出                                           |
 | ---------------------- | -------------------------------------------------- | -------------------------------------------------------- |
@@ -89,7 +89,7 @@ Extension.js 會把所有編譯後的輸出寫入 `dist/<browser>`。
 
 ## 你的程式碼依路徑指明的頁面
 
-從 4.1.41 之後的版本開始，如果擴充功能裡的腳本把某個頁面撰寫時的路徑當作字串保存，建置會讓這個路徑繼續可用。只回應 `sender.url` 以 `/ui/popup/index.html` 結尾的背景，或是比較 `location.pathname` 的頁面，在建置輸出中的表現與在來源資料夾中一致。
+從 4.2.0 開始，如果擴充功能裡的腳本把某個頁面撰寫時的路徑當作字串保存，建置會讓這個路徑繼續可用。只回應 `sender.url` 以 `/ui/popup/index.html` 結尾的背景，或是比較 `location.pathname` 的頁面，在建置輸出中的表現與在來源資料夾中一致。
 
 - 編譯後的頁面同時發布在 `action/index.html` 和 `ui/popup/index.html`。
 - 建置出的 manifest 在 `ui/popup/index.html` 開啟它。
@@ -97,7 +97,7 @@ Extension.js 會把所有編譯後的輸出寫入 `dist/<browser>`。
 
 沒有任何腳本指明的頁面，仍使用上表中的輸出路徑。`background.page` 一律發布為 `background/index.html`。
 
-從 4.1.41 之後的版本開始，如果指令碼用 `getURL` 指明了 `pages/` 裡的某個頁面（例如 `pages/welcome/index.html`），編譯後的頁面也會在這個路徑上提供。它的來源檔案不會被複製。
+從 4.2.0 開始，如果指令碼用 `getURL` 指明了 `pages/` 裡的某個頁面（例如 `pages/welcome/index.html`），編譯後的頁面也會在這個路徑上提供。它的來源檔案不會被複製。
 
 ## 被移動的頁面裡設定的相對路徑
 
@@ -111,7 +111,7 @@ image.src = "images/logo.png"; // 請求 sidebar/images/logo.png，得到 404
 image.src = "/images/logo.png"; // 請求 images/logo.png
 ```
 
-讓路徑以 `/` 開頭，它就會從擴充功能根目錄解析。從 4.1.39 之後的版本起，如果檔案只存在於原本的相對位置，建置會印出一則 `Runtime-risk` 警告。警告會寫明頁面、頁面請求的路徑、輸出裡實際的路徑，以及應該寫的路徑。
+讓路徑以 `/` 開頭，它就會從擴充功能根目錄解析。從 4.1.40 起，如果檔案只存在於原本的相對位置，建置會印出一則 `Runtime-risk` 警告。警告會寫明頁面、頁面請求的路徑、輸出裡實際的路徑，以及應該寫的路徑。
 
 ## 引用輸出檔案
 
@@ -126,8 +126,7 @@ console.log(iconUrl);
 
 ## 診斷與安全檢查
 
-當解析器無法把引用的路徑對應到封裝後的資產時，會發出警告（例如嵌套的 `src/pages/...`，或改寫後 `public/` 檔案缺失）。  
-Extension.js 會在每次檔案轉換時對警告進行去重，以減少噪音。
+當解析器無法把引用的路徑對應到封裝後的資產時，會發出警告（例如嵌套的 `src/pages/...`，或改寫後 `public/` 檔案缺失）。
 
 ## 重要路徑規則
 

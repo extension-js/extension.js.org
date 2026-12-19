@@ -137,7 +137,7 @@ deno run -A npm:extension build --browser=chrome,edge,firefox
 
 </CodeGroup>
 
-這會依序為 `chrome`、`edge` 與 `firefox` 進行建置。
+這會依序為 `chrome`、`edge` 與 `firefox` 進行建置。`--browser=all` 會建置同樣這三個目標。
 
 ## 輸出結構
 
@@ -161,6 +161,9 @@ deno run -A npm:extension build --browser=chrome,edge,firefox
 | `--zip`                 | 為每個目標輸出產生發佈用 zip。                          |
 | `--zip-filename=<name>` | 同時命名兩個壓縮檔。發佈壓縮檔一定會附加瀏覽器名稱。    |
 | `--zip-source`          | 額外建立原始碼封存檔。                                  |
+| `--zip-source-include=<globs>` | 以逗號分隔的 glob，即使被 `.gitignore` 忽略，原始碼封存檔也會收入這些檔案。 |
+| `--zip-source-exclude=<globs>` | 以逗號分隔的 glob，原始碼封存檔會排除這些檔案。 |
+| `--zip-dir=<path>`      | 把封存檔寫到這個資料夾，相對於專案根目錄或使用絕對路徑。預設 `dist`。 |
 | `--polyfill`            | 在 Chromium 家族目標啟用 `browser.*` API 的相容性行為。 |
 
 ## 產生 zip 檔
@@ -233,7 +236,7 @@ deno run -A npm:extension build --zip --zip-filename=my-release
 
 ## Firefox 商店審核的資料收集權限
 
-自 2025 年 11 月起，[addons.mozilla.org](https://addons.mozilla.org) 會拒絕所有 manifest 中缺少 `browser_specific_settings.gecko.data_collection_permissions` 的新擴充功能，Mozilla 也已宣佈該鍵將在 2026 年內對所有擴充功能強制生效。即使擴充功能不傳輸任何資料，也必須明確宣告：
+自 2025 年 11 月起，[addons.mozilla.org](https://addons.mozilla.org) 會拒絕所有 manifest 中缺少 `browser_specific_settings.gecko.data_collection_permissions` 的新擴充功能。截至 2026 年 12 月，Mozilla 的 Extension Workshop 表示現有擴充功能之後也需要它，但尚未公布日期。即使擴充功能不傳輸任何資料，也必須明確宣告：
 
 ```json
 {
@@ -247,7 +250,7 @@ deno run -A npm:extension build --zip --zip-filename=my-release
 }
 ```
 
-從 4.4.4 起，`extension create` 產生的專案不包含此宣告，因為只有擁有者才能說明擴充功能收集哪些資料。提交前請加上它，並保留 `firefox:` 前綴，讓它不會進入 Chromium 建置。正式環境的 Firefox 建置會在最終 manifest 缺少該鍵時發出警告，因此缺失宣告會在建置時暴露，而不是等到商店審查。從 4.4.5 起，不帶 `--zip` 或 `--zip-source` 的建置把它當作一則說明印出，帶其中任何一個的建置會發出警告，兩者都會給出不收集任何資料的擴充功能該寫的宣告。從 4.2.0 之後的版本起，因其他原因失敗的正式環境 Firefox 建置仍會印出這則警告，內容依你撰寫的 manifest 讀取。
+從 4.4.4 起，`extension create` 產生的專案不包含此宣告，因為只有擁有者才能說明擴充功能收集哪些資料。提交前請加上它，並保留 `firefox:` 前綴，讓它不會進入 Chromium 建置。正式環境的 Firefox 建置會在最終 manifest 缺少該鍵時發出警告，因此缺失宣告會在建置時暴露，而不是等到商店審查。從 4.4.5 起，不帶 `--zip` 或 `--zip-source` 的建置把它當作一則說明印出，帶其中任何一個的建置會發出警告，兩者都會給出不收集任何資料的擴充功能該寫的宣告。從 4.3.0 起，因其他原因失敗的正式環境 Firefox 建置仍會印出這則警告，內容依你撰寫的 manifest 讀取。
 
 擴充功能確實傳輸使用者資料卻宣告 `"none"` 屬於違反 AMO 政策的行為。如果你的擴充功能收集或傳輸任何資料，請宣告對應的分類。分類清單見 Mozilla 的[內建資料同意文件](https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/)。Firefox 桌面版從 140 起（Android 從 142 起）解析該鍵，Manifest V2 與 V3 均可安全使用。
 

@@ -137,7 +137,7 @@ deno run -A npm:extension build --browser=chrome,edge,firefox
 
 </CodeGroup>
 
-这会依次为 `chrome`、`edge` 和 `firefox` 构建。
+这会依次为 `chrome`、`edge` 和 `firefox` 构建。`--browser=all` 会构建同样这三个目标。
 
 ## 输出布局
 
@@ -161,6 +161,9 @@ deno run -A npm:extension build --browser=chrome,edge,firefox
 | `--zip`                 | 为每个目标产物生成发布用 zip。                            |
 | `--zip-filename=<name>` | 同时命名两个归档。分发归档总会追加浏览器名。              |
 | `--zip-source`          | 在产物旁额外生成源码归档。                                |
+| `--zip-source-include=<globs>` | 以逗号分隔的 glob，即使被 `.gitignore` 忽略，源码归档也会收入这些文件。 |
+| `--zip-source-exclude=<globs>` | 以逗号分隔的 glob，源码归档会排除这些文件。 |
+| `--zip-dir=<path>`      | 把归档写到这个文件夹，相对于项目根目录或使用绝对路径。默认 `dist`。 |
 | `--polyfill`            | 为 Chromium 系目标中使用 `browser.*` API 启用兼容性行为。 |
 
 ## 生成 zip 文件
@@ -233,7 +236,7 @@ deno run -A npm:extension build --zip --zip-filename=my-release
 
 ## Firefox 商店审核的数据收集权限
 
-自 2025 年 11 月起，[addons.mozilla.org](https://addons.mozilla.org) 会拒绝所有 manifest 中缺少 `browser_specific_settings.gecko.data_collection_permissions` 的新扩展，Mozilla 也已宣布该键将在 2026 年内对所有扩展强制生效。即使扩展不传输任何数据，也必须显式声明：
+自 2025 年 11 月起，[addons.mozilla.org](https://addons.mozilla.org) 会拒绝所有 manifest 中缺少 `browser_specific_settings.gecko.data_collection_permissions` 的新扩展。截至 2026 年 12 月，Mozilla 的 Extension Workshop 表示现有扩展以后也需要它，但尚未公布日期。即使扩展不传输任何数据，也必须显式声明：
 
 ```json
 {
@@ -247,7 +250,7 @@ deno run -A npm:extension build --zip --zip-filename=my-release
 }
 ```
 
-从 4.4.4 起，`extension create` 生成的项目不包含此声明，因为只有所有者才能说明扩展收集哪些数据。提交前请加上它，并保留 `firefox:` 前缀，让它不会进入 Chromium 构建。生产环境的 Firefox 构建会在最终 manifest 缺少该键时发出警告，因此缺失声明会在构建时暴露，而不是等到商店审核。从 4.4.5 起，不带 `--zip` 或 `--zip-source` 的构建把它作为一条说明打印，带其中任何一个的构建会发出警告，两者都会给出不收集任何数据的扩展该写的声明。从 4.2.0 之后的版本起，因其他原因失败的生产环境 Firefox 构建仍会打印这条警告，内容按你编写的 manifest 读取。
+从 4.4.4 起，`extension create` 生成的项目不包含此声明，因为只有所有者才能说明扩展收集哪些数据。提交前请加上它，并保留 `firefox:` 前缀，让它不会进入 Chromium 构建。生产环境的 Firefox 构建会在最终 manifest 缺少该键时发出警告，因此缺失声明会在构建时暴露，而不是等到商店审核。从 4.4.5 起，不带 `--zip` 或 `--zip-source` 的构建把它作为一条说明打印，带其中任何一个的构建会发出警告，两者都会给出不收集任何数据的扩展该写的声明。从 4.3.0 起，因其他原因失败的生产环境 Firefox 构建仍会打印这条警告，内容按你编写的 manifest 读取。
 
 扩展确实传输用户数据却声明 `"none"` 属于违反 AMO 政策的行为。如果你的扩展收集或传输任何数据，请声明对应的分类。分类列表见 Mozilla 的[内置数据同意文档](https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/)。Firefox 桌面版从 140 起（Android 从 142 起）解析该键，Manifest V2 与 V3 均可安全使用。
 

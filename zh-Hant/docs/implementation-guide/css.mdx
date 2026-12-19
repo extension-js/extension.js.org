@@ -14,7 +14,7 @@ keywords:
   ]
 ---
 
-Extension.js 支援純 CSS，以及 Sass 與 Less 等預處理器，無需任何設定。它會針對頁面情境（popup、options、side panel）與 content script 情境採用不同的路由方式。
+Extension.js 開箱即支援純 CSS，安裝 `sass` 或 `less` 後也支援 Sass 與 Less。它會針對頁面情境（popup、options、side panel）與 content script 情境採用不同的路由方式。
 
 頁面樣式以連結資產的方式出貨。在 content script 裡，樣式套用在哪裡取決於你怎麼引用它。本頁的 content script 一節列出了每一種方式。
 
@@ -161,7 +161,7 @@ export default function main() {
 
 你在執行階段注入的 `scripts/` 檔案不會得到任何自動放置。在那裡請讀取這個值，再把它設到 `<link>` 上。
 
-從 4.1.39 之後的版本起，如果一條只為副作用而寫的樣式 import 沒有被任何東西放置，建置會印出一則警告。
+從 4.1.40 起，如果一條只為副作用而寫的樣式 import 沒有被任何東西放置，建置會印出一則警告。
 
 ### 樣式政策嚴格的頁面
 
@@ -243,7 +243,7 @@ export default function initial() {
 
 ## 以 URL 匯入樣式表
 
-從 4.1.41 之後的版本起，在 content script 之外，`?url` 匯入會給出編譯後樣式表的 URL：
+從 4.2.0 起，在 content script 之外，`?url` 匯入會給出編譯後樣式表的 URL：
 
 ```ts
 import href from "./panel.css?url";
@@ -255,20 +255,20 @@ import href from "./panel.css?url";
 
 | 情境           | 輸出行為                                                                           |
 | -------------- | ---------------------------------------------------------------------------------- |
-| HTML／頁面情境 | Extension.js 將 CSS 與頁面進入點打包在一起（`feature.css`）                        |
-| Content script | Extension.js 將 CSS 以 `content_scripts/[name].css` 形式輸出為資產，並同步改寫 manifest |
+| HTML／頁面情境 | Extension.js 將 CSS 與頁面進入點打包在一起（`<surface>/index.css`）                        |
+| Content script | Extension.js 將 CSS 以 `content_scripts/content-<index>.css` 形式輸出為資產，並同步改寫 manifest |
 
 Extension.js 會依照哪一個進入點 import 該 CSS 自動拆分情境。
 
-從 4.1.41 之後的版本起，content script 樣式表會連同它匯入的每個專案 `.css` 檔案的規則一起發布。匯入的 media、supports 或 layer 條件會被保留。content script 樣式表從 `data:` URL 載入，瀏覽器在那裡不會擷取任何相對匯入。套件與遠端的匯入保持原樣。專案之外的樣式表或私有檔案不會被帶進來，建置會點名該檔案發出警告。在所有工具執行完之後仍留在樣式表中的 `@import`，會警告它的規則不會載入。
+從 4.2.0 起，content script 樣式表會連同它匯入的每個專案 `.css` 檔案的規則一起發布。匯入的 media、supports 或 layer 條件會被保留。content script 樣式表從 `data:` URL 載入，瀏覽器在那裡不會擷取任何相對匯入。套件與遠端的匯入保持原樣。專案之外的樣式表或私有檔案不會被帶進來，建置會點名該檔案發出警告。在所有工具執行完之後仍留在樣式表中的 `@import`，會警告它的規則不會載入。
 
-從 4.1.41 之後的版本起，Extension.js 以自己的規則編譯每個樣式表，這些規則優先於你的設定。你的設定為 `.css`、`.scss`、`.sass` 或 `.less` 檔案設定的 `type` 不會套用。一則警告會說明這一點。請從該規則中移除 `type`。要取得檔案 URL，以 `?url` 匯入樣式表。要取得文字，以 `?raw` 匯入。
+從 4.2.0 起，Extension.js 以自己的規則編譯每個樣式表，這些規則優先於你的設定。你的設定為 `.css`、`.scss`、`.sass` 或 `.less` 檔案設定的 `type` 不會套用。一則警告會說明這一點。請從該規則中移除 `type`。要取得檔案 URL，以 `?url` 匯入樣式表。要取得文字，以 `?raw` 匯入。
 
-正式建置壓縮樣式表時，Extension.js 會把結果與壓縮前的樣式表比較。遺失了規則的樣式表會照原樣發布，並附上一則警告，指出被丟掉的內容。從 4.1.41 之後的版本起，只有建置進行壓縮時才執行這項檢查，因此 `dev` 會略過它。從 4.2.0 起，這則警告帶有代碼 `W_CSS_PARSE`。
+正式建置壓縮樣式表時，Extension.js 會把結果與壓縮前的樣式表比較。遺失了規則的樣式表會照原樣發布，並附上一則警告，指出被丟掉的內容。從 4.2.0 起，只有建置進行壓縮時才執行這項檢查，因此 `dev` 會略過它。從 4.2.0 起，這則警告帶有代碼 `W_CSS_PARSE`。
 
 `url()` 指向專案中任何地方都不存在的檔案時，會以 `W_CSS_DEAD_REF` 警告，樣式表的其餘部分照常發布。瀏覽器對那個位址回應 404。設定 `EXTENSION_STRICT_REFS=true` 可以讓建置以 `E_CSS_DEAD_REF` 失敗。
 
-從 4.2.0 之後的版本開始，打包器無法解析的 `url()`，比如沒有副檔名的裸名稱，或者未安裝的作用域套件路徑，也會回報同樣的 `W_CSS_DEAD_REF`，而且 `EXTENSION_STRICT_REFS=true` 會讓建置以 `E_CSS_DEAD_REF` 失敗。4.2.0 及之前的版本把它回報為 `W_ASSET_MISSING`，嚴格參照模式也不會因此失敗。
+從 4.3.0 開始，打包器無法解析的 `url()`，比如沒有副檔名的裸名稱，或者未安裝的作用域套件路徑，也會回報同樣的 `W_CSS_DEAD_REF`，而且 `EXTENSION_STRICT_REFS=true` 會讓建置以 `E_CSS_DEAD_REF` 失敗。4.2.0 及之前的版本把它回報為 `W_ASSET_MISSING`，嚴格參照模式也不會因此失敗。
 
 ## 開發行為
 
@@ -281,7 +281,7 @@ Extension.js 會依照哪一個進入點 import 該 CSS 自動拆分情境。
 
 - CSS Modules 在擴充功能頁面情境中運作得最好。
 - 當你安裝相關相依套件時，Extension.js 會啟用 Sass／Less 支援。
-- 如果專案引用了 `.scss`／`.less` 檔案但沒有安裝預處理器，`extension dev` 會發出警告並把原始檔原封不動地複製過去（不編譯）。瀏覽器會把這份未編譯的原始碼當成壞掉的 CSS，那些畫面就會完全沒有樣式。從 4.4.3 起，`extension build` 會失敗，回報「This Sass/SCSS file was not compiled.」並指出安裝預處理器的指令。
+- 如果專案引用了 `.scss`／`.less` 檔案但沒有安裝預處理器，`extension dev` 會發出警告並把原始檔原封不動地複製過去（不編譯）。瀏覽器會把這份未編譯的原始碼當成壞掉的 CSS，那些畫面就會完全沒有樣式。從 4.4.3 起，`extension build` 會失敗，回報「This Sass/SCSS file was not compiled.」或「This Less file was not compiled.」，並指出安裝預處理器的指令。
 - 當 Extension.js 偵測到專案中的 PostCSS 設定、或你明確設定時，會自動執行 PostCSS。
 
 ## 最佳實務

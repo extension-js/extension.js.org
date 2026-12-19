@@ -22,14 +22,14 @@ Manifest V3 的 service worker 经常冷启动：浏览器会在大约 30 秒没
 
 | 场景                                             | 运行时支持动态 `import()` |
 | ------------------------------------------------ | ------------------------- |
-| Service worker（background）                     | 运行时不能加载 chunk。从 4.1.41 之后的版本开始，构建会把代码打包进 worker 文件 |
+| Service worker（background）                     | 运行时不能加载 chunk。从 4.2.0 开始，构建会把代码打包进 worker 文件 |
 | 扩展页面（popup、options、新标签页、side panel） | 是                        |
 | Offscreen 文档                                   | 是                        |
-| Content scripts                                  | 是，但需要多一步处理      |
+| Content scripts                                  | 是                        |
 
 最让人意外的就是 service worker 的限制。平台不允许在 service worker 里使用 `import()` 或延后的 `importScripts`，而且 Chromium 只允许 service worker 在安装期间获取脚本。worker 顶部的静态 `import` 语句是没问题的，因为 Extension.js 会把它们打进 bundle。
 
-到 4.1.41 为止，Chromium service worker 里的懒加载 `import()` 会在运行时失败。从 4.1.41 之后的版本开始，构建会把这些代码打包进 worker 文件。这个模块仍然只在第一次被导入时才运行。扩展页面和 Firefox 的 background 页面仍然保留独立的懒加载 chunk。
+到 4.1.41 为止，Chromium service worker 里的懒加载 `import()` 会在运行时失败。从 4.2.0 开始，构建会把这些代码打包进 worker 文件。这个模块仍然只在第一次被导入时才运行。扩展页面和 Firefox 的 background 页面仍然保留独立的懒加载 chunk。
 
 ## 模式 1：按界面拆分，而不是按 chunk 拆分
 
@@ -68,19 +68,13 @@ button.addEventListener("click", async () => {
 
 ## 模式 3：在 content scripts 里按需 import
 
-Content scripts 是在页面里执行的，所以它们按需加载的 chunk 必须能被那个页面 fetch 到。两步走：
-
-1. 通过 `web_accessible_resources` 暴露这些 chunk 的路径。
-2. 用 `chrome.runtime.getURL` 来 import，让 URL 解析到你的扩展 origin：
+Content scripts 是在页面里执行的，所以它们按需加载的 chunk 必须能被那个页面 fetch 到。普通的 `import("./analyzer")` 就能处理：构建会输出这个 chunk，并替你把它列进 `web_accessible_resources`。
 
 ```ts content.ts
 async function loadAnalyzer() {
-  const src = chrome.runtime.getURL("content_scripts/analyzer.js");
-  return import(src);
+  return import("./analyzer");
 }
 ```
-
-对应的 manifest 块见 [web_accessible_resources](/zh-Hans/docs/implementation-guide/web-accessible-resources)。如果不配置它，import 会以网络错误失败，因为宿主页面无法 fetch 那些没有显式暴露的扩展文件。
 
 从 4.4.2 起，URL 只有在运行时才知道的 `import(url)` 会保持为原生的 `import()`。这适用于你的代码，也适用于 `@ffmpeg/ffmpeg` 这样的包。4.4.1 及之前的版本会把它编译成一个总是抛出 "Cannot find module" 的调用。
 

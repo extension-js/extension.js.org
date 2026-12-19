@@ -22,14 +22,14 @@ Manifest V3 的 service worker 經常會冷啟動：瀏覽器會在閒置約 30 
 
 | Context                                       | 執行階段的動態 `import()` |
 | --------------------------------------------- | ------------------------- |
-| Service worker（背景）                        | 執行階段不能載入 chunk。從 4.1.41 之後的版本開始，建置會把程式碼打包進 worker 檔案 |
+| Service worker（背景）                        | 執行階段不能載入 chunk。從 4.2.0 開始，建置會把程式碼打包進 worker 檔案 |
 | 擴充功能頁面（popup、選項、新分頁、側邊面板） | 是                        |
 | Offscreen documents                           | 是                        |
-| Content scripts                               | 是，但需要多一個步驟      |
+| Content scripts                               | 是                        |
 
 service worker 上的限制最常讓人意外。平台不允許在 service worker 裡使用 `import()` 或延後的 `importScripts`，而且 Chromium 只允許 service worker 在安裝期間擷取指令碼。在 worker 最上層使用靜態 `import` 語句沒問題，因為 Extension.js 會將它們打包。
 
-到 4.1.41 為止，Chromium service worker 裡的延遲載入 `import()` 會在執行階段失敗。從 4.1.41 之後的版本開始，建置會把這些程式碼打包進 worker 檔案。這個模組仍然只在第一次被匯入時才執行。擴充功能頁面與 Firefox 的 background 頁面仍然保留獨立的延遲載入 chunk。
+到 4.1.41 為止，Chromium service worker 裡的延遲載入 `import()` 會在執行階段失敗。從 4.2.0 開始，建置會把這些程式碼打包進 worker 檔案。這個模組仍然只在第一次被匯入時才執行。擴充功能頁面與 Firefox 的 background 頁面仍然保留獨立的延遲載入 chunk。
 
 ## 模式 1：依介面切分，而不是依 chunk 切分
 
@@ -68,19 +68,13 @@ button.addEventListener("click", async () => {
 
 ## 模式 3：在 content scripts 中延遲 import
 
-Content scripts 是在頁面的環境中執行，因此它們延遲載入的 chunk 必須能被那個頁面抓取。需要兩個步驟：
-
-1. 透過 `web_accessible_resources` 公開這些 chunk 的路徑。
-2. 透過 `chrome.runtime.getURL` 來 import，讓 URL 解析到你的擴充功能 origin：
+Content scripts 是在頁面的環境中執行，因此它們延遲載入的 chunk 必須能被那個頁面抓取。一般的 `import("./analyzer")` 就能處理：建置會輸出這個 chunk，並替你把它列進 `web_accessible_resources`。
 
 ```ts content.ts
 async function loadAnalyzer() {
-  const src = chrome.runtime.getURL("content_scripts/analyzer.js");
-  return import(src);
+  return import("./analyzer");
 }
 ```
-
-對應的 manifest 區塊請參見 [web_accessible_resources](/zh-Hant/docs/implementation-guide/web-accessible-resources)。如果沒設定，import 會因為網路錯誤而失敗，因為宿主頁面無法抓取那些沒有被明確公開的擴充功能檔案。
 
 從 4.4.2 起，URL 只有在執行階段才知道的 `import(url)` 會保持為原生的 `import()`。這適用於你的程式碼，也適用於 `@ffmpeg/ffmpeg` 這樣的套件。4.4.1 及之前的版本會把它編譯成一個總是拋出 "Cannot find module" 的呼叫。
 

@@ -25,7 +25,7 @@ tabs API 不需要打包工具做任何事。Extension.js 編譯 `chrome.tabs` �
 對於 manifest v3 專案，開發期會在 `permissions` 中加上：
 
 ```json
-["scripting", "tabs", "management", "storage"]
+["scripting", "tabs", "storage"]
 ```
 
 它也會把所有 content script 的 match 樣式合併進 `host_permissions`。
@@ -52,7 +52,7 @@ npx extension@latest dev
 
 ```json dist/chromium/manifest.json
 {
-  "permissions": ["scripting", "tabs", "management", "storage"]
+  "permissions": ["scripting", "tabs", "storage"]
 }
 ```
 
@@ -64,11 +64,11 @@ npx extension@latest dev
 
 ```plaintext
 manifest.json does not declare the "management" permission, but background.js uses
-chrome.management. It works in development only because the dev instrumentation
-injects "management": the production build will fail at runtime.
+chrome.management. Nothing grants it here, so in the packaged build that call fails.
+Add "management" to permissions in manifest.json.
 ```
 
-這個警告涵蓋 `storage`、`scripting` 與 `management`。**它不涵蓋 `tabs`。** 一個呼叫 `chrome.tabs` 卻沒宣告權限的專案，編譯乾淨、開發期執行乾淨，然後在打包後的擴充功能裡壞掉。
+這個警告涵蓋 `storage`、`scripting`、`management` 與 `tabs`。對 `tabs` 來說，只有當程式碼讀取 `url`、`pendingUrl`、`title` 或 `favIconUrl`，或依 `url` 或 `title` 篩選 `tabs.query` 時才會觸發。
 
 用了什麼就宣告什麼：
 
@@ -161,7 +161,7 @@ extension logs --tab 412
 
 ## 最佳實務
 
-- 要讀取分頁 URL 時就宣告 `tabs`。開發期不會提醒你。
+- 要讀取分頁 URL 時就宣告 `tabs`。沒宣告時建置會發出警告。
 - 當工作由使用者手勢啟動時，優先選用 `activeTab`。
 - 對著正式建置驗證權限，而不是開發建置。
 - 永遠不要假設分頁 id 能撐過瀏覽器重新啟動。請重新查詢一次。

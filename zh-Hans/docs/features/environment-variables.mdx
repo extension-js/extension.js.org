@@ -37,9 +37,9 @@ Extension.js 通过两种环境加载路径来处理这件事。一种用于**�
 
 ## 模板示例
 
-### `new-env`
+### `newtab-env`
 
-![new-env template screenshot](/images/examples/newtab-env/screenshot.png)
+![newtab-env template screenshot](/images/examples/newtab-env/screenshot.png)
 
 通过一个读取 `EXTENSION_PUBLIC_*` 值的新标签页扩展，看看环境变量是如何工作的。
 
@@ -105,12 +105,12 @@ deno run -A npm:extension@latest create my-extension --template=content-env
 
 ### 扩展产物(编译时)
 
-构建扩展时，编译器会读取扩展包目录中与浏览器和模式匹配的 env 文件。从 4.1.41 之后的版本起，它会读取每一个匹配的文件，较强的文件按键覆盖较弱的文件。更早的版本只读取最强的那一个匹配。从最强开始：
+构建扩展时，编译器会读取扩展包目录中与浏览器和模式匹配的 env 文件。从 4.2.0 起，它会读取每一个匹配的文件，较强的文件按键覆盖较弱的文件。更早的版本只读取最强的那一个匹配。从最强开始：
 
 1. `.env.[browser].[mode]`(例如 `.env.chrome.development`)
 2. `.env.[browser]`
 3. 上述两项的引擎家族变体(见下方说明)
-4. `.env.[mode].local`(从 4.1.41 之后的版本起)
+4. `.env.[mode].local`(从 4.2.0 起)
 5. `.env.[mode]`
 6. `.env.local`
 7. `.env`
@@ -126,7 +126,7 @@ deno run -A npm:extension@latest create my-extension --template=content-env
 从 4.2.0 起，env 文件是一个文件夹或无法读取时，构建会以 `E_ENV_FILE_UNREADABLE` 停止。消息会点名这个文件。
 如果项目旁存在 env 文件，但没有一个与当前浏览器和模式匹配，构建会打印警告，列出找到的文件与查找过的候选文件名。这样浏览器后缀的拼写错误会立刻暴露，而不是在没有值注入的情况下悄悄完成构建。以另一个模式或浏览器命名的文件，比如生产构建中的 `.env.development`，会被原样留下且不打印警告。只有当没有其他来源（比如 `extension.config.js`）定义这些值时，警告才会说它们是 undefined。
 
-从 4.2.0 之后的版本开始，文件名以构建会发布或编译的文件扩展名结尾的文件，比如 `.env.css` 或 `.env.side.html`，不算 env 文件，`.envrc` 也不算。这些扩展名不区分大小写，包括页面（`html`、`htm`）、样式表（`css`、`scss`、`sass`、`less`、`styl`）、脚本与组件（`js`、`mjs`、`cjs`、`jsx`、`ts`、`mts`、`cts`、`tsx`、`vue`、`svelte`）、数据与文本（`json`、`json5`、`jsonc`、`xml`、`yml`、`yaml`、`toml`、`md`、`txt`）、图片（`png`、`jpg`、`jpeg`、`gif`、`svg`、`webp`、`avif`、`ico`、`bmp`）、字体（`woff`、`woff2`、`ttf`、`otf`、`eot`）、音视频（`mp3`、`mp4`、`webm`、`ogg`、`wav`），以及 `map`、`wasm`、`pdf` 和 `zip`。这些文件是以 `.env` 开头的资源，所以警告不再点名它们，也不会只因为它们而打印。以浏览器或模式结尾的文件名，比如 `.env.chrome` 或 `.env.production`，始终算作 env 文件。
+从 4.3.0 开始，文件名以构建会发布或编译的文件扩展名结尾的文件，比如 `.env.css` 或 `.env.side.html`，不算 env 文件，`.envrc` 也不算。这些扩展名不区分大小写，包括页面（`html`、`htm`）、样式表（`css`、`scss`、`sass`、`less`、`styl`）、脚本与组件（`js`、`mjs`、`cjs`、`jsx`、`ts`、`mts`、`cts`、`tsx`、`vue`、`svelte`）、数据与文本（`json`、`json5`、`jsonc`、`xml`、`yml`、`yaml`、`toml`、`md`、`txt`）、图片（`png`、`jpg`、`jpeg`、`gif`、`svg`、`webp`、`avif`、`ico`、`bmp`）、字体（`woff`、`woff2`、`ttf`、`otf`、`eot`）、音视频（`mp3`、`mp4`、`webm`、`ogg`、`wav`），以及 `map`、`wasm`、`pdf` 和 `zip`。这些文件是以 `.env` 开头的资源，所以警告不再点名它们，也不会只因为它们而打印。以浏览器或模式结尾的文件名，比如 `.env.chrome` 或 `.env.production`，始终算作 env 文件。
 
 ### 密钥永远不要使用 `EXTENSION_PUBLIC_` 前缀
 
@@ -142,7 +142,7 @@ LLM 或其他任何付费服务的 API key 应当放在你的扩展所调用的�
 
 ### `extension.config.*`(Node 中，在你的配置运行之前)
 
-`extension.config.js` / `.mjs` / `.cjs` 在 Node 中运行。在 Extension.js 求值该文件之前，会预先把**一小组**文件加载进 `process.env`，以便配置可以读取它们。从 4.1.41 之后的版本起，最后一个文件跟随所运行的命令。`dev` 读取 development 文件。`build`、`start` 和 `preview` 读取 production 文件。
+`extension.config.js` / `.mjs` / `.cjs` 在 Node 中运行。在 Extension.js 求值该文件之前，会预先把**一小组**文件加载进 `process.env`，以便配置可以读取它们。从 4.2.0 起，最后一个文件跟随所运行的命令。`dev` 读取 development 文件。`build`、`start` 和 `preview` 读取 production 文件。
 
 | 顺序      | `dev`                    | `build`、`start`、`preview`          |
 | --------- | ------------------------ | ------------------------------------ |
@@ -151,21 +151,21 @@ LLM 或其他任何付费服务的 API key 应当放在你的扩展所调用的�
 | 3         | `.env.local`             | `.env.local`                         |
 | 4         | `.env.development`       | `.env.production`                    |
 | 5         | `.env.development.local` | `.env.production.local`              |
-| 6（最强） | 浏览器的文件，从 4.2.0 之后的版本起 | 浏览器的文件，顺序与产物读取时相同 |
+| 6（最强） | 浏览器的文件，从 4.3.0 起 | 浏览器的文件，顺序与产物读取时相同 |
 
 每个存在的文件都会加载，后面的文件会覆盖前面文件的值。shell 或 CI 导出的变量始终优先于所有文件。读取 `import.meta.env` 的 `.mjs` 配置看到的胜出值与 `process.env` 相同。`build --mode development` 读取 development 文件。
 
 构建不再读取 `.env.development`。只存在于该文件中的键，在 `build`、`start` 和 `preview` 的配置里是 `undefined`。4.1.41 及更早的版本会为每个命令预加载 `.env.development`，所以构建的配置读到的是开发环境的值。
 
-从 4.1.41 之后的版本起，`build`、`start` 和 `preview` 还会预加载浏览器的文件，比如 `.env.chrome` 与 `.env.chrome.production`。这样配置看到的值与产物相同。4.2.0 及更早的版本在知道浏览器之前就加载 `dev` 的配置，所以 `dev` 不读取任何浏览器文件。从 4.2.0 之后的版本起，`dev` 在第一次加载配置时就读取浏览器的文件，比如 `.env.chrome` 与 `.env.chrome.development`。
+从 4.2.0 起，`build`、`start` 和 `preview` 还会预加载浏览器的文件，比如 `.env.chrome` 与 `.env.chrome.production`。这样配置看到的值与产物相同。4.2.0 及更早的版本在知道浏览器之前就加载 `dev` 的配置，所以 `dev` 不读取任何浏览器文件。从 4.3.0 起，`dev` 在第一次加载配置时就读取浏览器的文件，比如 `.env.chrome` 与 `.env.chrome.development`。
 
-从 4.1.41 之后的版本起，`extension.config.js` 每个命令只运行一次。当配置自己指定浏览器时，它可能再运行一次。只有当浏览器的文件改变了它读取过的某个变量时才会这样。
+从 4.2.0 起，`extension.config.js` 每个命令只运行一次。当配置自己指定浏览器时，它可能再运行一次。只有当浏览器的文件改变了它读取过的某个变量时才会这样。
 
 你也可以依赖编译期的产物 env(上文已说明) 将 `EXTENSION_PUBLIC_*` 注入扩展代码。
 
 **Workspace 回退：** 如果扩展包目录中找不到上述任何文件，则会在最近的、包含 `pnpm-workspace.yaml` 的目录中执行同样的预加载(约束与上文一致)。
 
-从 4.1.41 之后的版本起，只有 `.env.defaults` 这一个 env 文件的包也会以同样方式回退。根目录的 `.env.defaults` 先加载，包自己的 `.env.defaults` 按键胜出。
+从 4.2.0 起，只有 `.env.defaults` 这一个 env 文件的包也会以同样方式回退。根目录的 `.env.defaults` 先加载，包自己的 `.env.defaults` 按键胜出。
 
 ## 内置环境变量
 
@@ -181,14 +181,14 @@ Extension.js 在编译时注入内置变量，因此你总能在扩展代码里�
 | `MODE`                     | 模式的短别名。                                               |
 | `NODE_ENV`                 | 与编译器模式对齐的 Node 环境(`development` / `production`)。 |
 
-上述所有内置变量同时可通过 `process.env.*` 与 `import.meta.env.*` 读取。
+上述所有内置变量同时可通过 `process.env.*` 与 `import.meta.env.*` 读取，只有 `NODE_ENV` 例外，它只能通过 `process.env.NODE_ENV` 读取。
 
 Extension.js 在编译时把这些名称替换为它们的值。替换覆盖你的文件以及 bundle 中的每个依赖。因此读取 `process.env.MODE` 或 `process.env.BROWSER` 的依赖会得到构建模式或浏览器目标。另外三个名称也会这样处理：
 
 - 代码没有声明的 `global` 会变成 `globalThis`。
 - `import.meta.dirname` 和 `import.meta.filename` 会变成 `undefined`。
 
-从 4.1.41 之后的版本起，如果某个 `.env` 文件把 `EXTENSION_PUBLIC_BROWSER`、`EXTENSION_BROWSER`、`EXTENSION_PUBLIC_MODE` 或 `EXTENSION_MODE` 设成了另一个值，构建会打印一条指出该文件的 `W_ENV_NAME_RESERVED` 警告。构建目标胜出，所以该文件中的值会被忽略。
+从 4.2.0 起，如果某个 `.env` 文件把 `EXTENSION_PUBLIC_BROWSER`、`EXTENSION_BROWSER`、`EXTENSION_PUBLIC_MODE` 或 `EXTENSION_MODE` 设成了另一个值，构建会打印一条指出该文件的 `W_ENV_NAME_RESERVED` 警告。构建目标胜出，所以该文件中的值会被忽略。
 
 ## 环境变量清单
 
@@ -229,7 +229,7 @@ Extension.js 在编译时把这些名称替换为它们的值。替换覆盖你�
 | `EXTENSION_OUTPUT`                | 强制机器输出（`json` 或 `ndjson`）；人类可读的 stdout 会静音，其他任何值都表示 pretty                 | 对被包装的调用而言，与 `--output` 效果相同                        |
 | `EXTENSION_CLI_NO_BROWSER`        | 在 CLI 中禁用浏览器启动(设为 `1`)                                                                     | 等价于 `--no-browser` 标志                                        |
 | `EXTENSION_NO_UPDATE_CHECK`       | 关闭 `dev`、`start`、`preview` 和 `build` 的更新检查（设为 `1`）。`NO_UPDATE_NOTIFIER=1` 效果相同。见 [更新检查](/zh-Hans/docs/features/telemetry-and-privacy#更新检查) | 在封闭网络中安静运行 |
-| `EXTENSION_INSTANCE_ID`           | 固定 dev 会话的 instance id，而不是每次生成一个。`EXTENSION_DEV_INSTANCE_ID` 和 `EXTJS_INSTANCE_ID` 是可接受的别名。从 4.2.0 之后的版本起，dev 服务器不再在自己的进程中设置这个变量、`EXTENSION_CONTROL_PORT` 或 `EXTENSION_DEV_SERVER_*` 变量 | 让接入某次运行的 harness 拥有稳定的会话标识 |
+| `EXTENSION_INSTANCE_ID`           | 固定 dev 会话的 instance id，而不是每次生成一个。`EXTENSION_DEV_INSTANCE_ID` 和 `EXTJS_INSTANCE_ID` 是可接受的别名。从 4.3.0 起，dev 服务器不再在自己的进程中设置这个变量、`EXTENSION_CONTROL_PORT` 或 `EXTENSION_DEV_SERVER_*` 变量 | 让接入某次运行的 harness 拥有稳定的会话标识 |
 | `EXTENSION_WATCH_POLL`            | 把文件监听切换为轮询（设为 `true`）                                                                   | 网络磁盘与容器中 inotify 事件送不到的场景                         |
 | `EXTENSION_WATCH_POLL_INTERVAL`   | 开启轮询时的轮询间隔（毫秒，默认 `1000`）                                                             | 在重建延迟与 CPU 开销之间做取舍                                   |
 | `EXTENSION_TMP_PROFILE_MAX_AGE_HOURS` | 启动时清扫临时托管 profile 的年龄阈值（小时，默认 `12`）                                          | 在 CI 中更快地保留或回收临时 profile                              |
@@ -242,9 +242,7 @@ Extension.js 在编译时把这些名称替换为它们的值。替换覆盖你�
 | `CHROME_FOR_TESTING_PATH`         | `--browser=chrome` 使用的 Chrome for Testing 二进制的绝对路径。最先读取                               | 自带 Chrome for Testing 的 CI 镜像                                |
 | `CHROMIUM_BINARY`                 | `--browser=chromium` 与 `--browser=chrome` 要启动的二进制的绝对路径                                   | 系统里的或自己构建的 Chromium                                     |
 | `FIREFOX_BINARY`                  | `--browser=firefox` 要启动的 Firefox 二进制的绝对路径                                                 | Firefox Developer Edition，或自带 Firefox 的 CI 镜像              |
-| `EXTENSION_DEV_NO_BROWSER`        | 在开发服务器中禁用浏览器启动                                                                          | Monorepo 中不启动浏览器只监听                                     |
 | `EXTENSION_NO_RELOAD`             | 跳过开发模式下的 content-script 重载运行时                                                            | 等价于 `extension dev --no-reload`                                |
-| `EXTENSION_DEV_DRY_RUN`           | 跳过开发服务器启动(提前返回)                                                                          | 烟雾测试 CLI 接线                                                 |
 | `EXTENSION_BROWSER_FLAGS`         | 追加到每个被启动浏览器的额外启动 flag（空白分隔；在配置的 `browserFlags` 之后应用，因此环境变量获胜） | CI / harness 传入如 `--headless=new` 而不改 `extension.config.js` |
 | `EXTENSION_ALLOW_INSTALL_SCRIPTS` | 依赖自动安装时运行生命周期脚本（设为 `true`）——自动安装默认带 `--ignore-scripts` 以保安全             | 依赖确实需要 postinstall 脚本的项目                               |
 | `EXTENSION_JS_PACKAGE_MANAGER`    | 指定自动安装依赖所用的包管理器：`npm`、`pnpm`、`yarn`、`bun` 或 `deno`。项目中的锁文件或 `packageManager` 字段优先于它（[顺序](/zh-Hans/docs/commands/dev#自动安装依赖)） | 不经由包管理器脚本运行 CLI 的机器 |
@@ -252,7 +250,7 @@ Extension.js 在编译时把这些名称替换为它们的值。替换覆盖你�
 | `EXT_BROWSERS_CACHE_DIR`          | 覆盖托管浏览器缓存目录                                                                                | 自定义 CI 缓存路径                                                |
 | `EXTENSION_INSTALL_TIMEOUT_MS`    | `extension install` 运行的浏览器安装器的时间上限，以整数毫秒计。从 4.2.0 起，默认 30 分钟 | 网络较慢的 CI |
 
-从 4.1.39 之后的版本起，每个浏览器都按同一个顺序解析二进制。先是二进制 flag，然后是变量、受管理的二进制，最后是系统安装。变量指向不存在或不可执行的路径时，启动会以 `E_BROWSER_BINARY_INVALID` 失败。见[二进制如何选定](/zh-Hans/docs/browsers/browsers-available#二进制如何选定)。
+从 4.1.40 起，每个浏览器都按同一个顺序解析二进制。先是二进制 flag，然后是变量、受管理的二进制，最后是系统安装。变量指向不存在或不可执行的路径时，启动会以 `E_BROWSER_BINARY_INVALID` 失败。见[二进制如何选定](/zh-Hans/docs/browsers/browsers-available#二进制如何选定)。
 
 ### 遥测控制变量
 
@@ -264,7 +262,7 @@ Extension.js 在编译时把这些名称替换为它们的值。替换覆盖你�
 | `EXTENSION_TELEMETRY_SAMPLE_RATE` | `command_executed` 的采样率(0.0–1.0) | `0.2`   |
 | `EXTENSION_TELEMETRY_MAX_EVENTS`  | 单个 CLI 进程发出的事件上限          | `3`     |
 | `EXTENSION_TELEMETRY_DEBOUNCE_MS` | 相同事件元组的去重窗口(毫秒)         | `60000` |
-| `EXTENSION_TELEMETRY_TIMEOUT_MS`  | 遥测请求的 HTTP 超时(毫秒)           | `300`   |
+| `EXTENSION_TELEMETRY_TIMEOUT_MS`  | 遥测请求的 HTTP 超时(毫秒)           | `2000`  |
 | `EXTENSION_TELEMETRY_DEBUG`       | 将遥测载荷打印到 stderr(设为 `1`)    | 未设置  |
 | `EXTENSION_TELEMETRY_AUDIT_MAX_BYTES` | 本地审计日志的轮转上限(字节)     | `1048576` |
 
@@ -280,10 +278,10 @@ Extension.js 在编译时把这些名称替换为它们的值。替换覆盖你�
 | `EXTENSION_SKIP_INTERNAL_INSTALL` | 跳过安装模板集成所需的构建包，例如 `sass-loader`（设为 `1` 或 `true`） | 未设置      |
 | `EXTENSION_CREATE_ENGINE_VERSION` | 固定写入脚手架项目的 `extension` 依赖版本                         | CLI 版本    |
 | `EXTENSION_CREATE_TIMEOUT_MS`     | 整个模板下载的时间上限，包括重试(毫秒)                            | `60000`     |
-| `EXTENSION_CREATE_INSTALL_TIMEOUT_MS` | `create --install` 运行的每次包安装的时间上限(毫秒)。从 4.1.41 之后的版本起 | `1800000`(30 分钟) |
-| `EXTENSION_CREATE_CACHE_DIR`      | 固定提交的模板目录压缩包的缓存文件夹。从 4.2.0 之后的版本起 | 每个用户的缓存 |
+| `EXTENSION_CREATE_INSTALL_TIMEOUT_MS` | `create --install` 运行的每次包安装的时间上限(毫秒)。从 4.2.0 起 | `1800000`(30 分钟) |
+| `EXTENSION_CREATE_CACHE_DIR`      | 固定提交的模板目录压缩包的缓存文件夹。从 4.3.0 起 | 每个用户的缓存 |
 
-从 4.1.41 之后的版本起，`EXTENSION_ALLOW_HTTP_TEMPLATE` 和 `EXTENSION_SKIP_INTERNAL_INSTALL` 接受任意大小写的 `1` 或 `true`，值两侧的空格会被忽略。更早的版本只接受 `true`。
+从 4.2.0 起，`EXTENSION_ALLOW_HTTP_TEMPLATE` 和 `EXTENSION_SKIP_INTERNAL_INSTALL` 接受任意大小写的 `1` 或 `true`，值两侧的空格会被忽略。更早的版本只接受 `true`。
 
 固定语料库的工作方式请参见[模板](/zh-Hans/docs/getting-started/templates)。
 
@@ -315,6 +313,7 @@ Extension.js 在编译时把这些名称替换为它们的值。替换覆盖你�
 - `.env.[browser].[mode]`
 - `.env.[browser]`
 - 引擎家族变体(例如任何 Chromium 家族目标都会匹配 `.env.chromium`)
+- `.env.[mode].local`
 - `.env.[mode]`
 - `.env.local`
 - `.env`
@@ -433,7 +432,7 @@ EXTENSION_PUBLIC_SITE=https://example.com
 
 Extension.js 在输出资产时，会把 `$EXTENSION_PUBLIC_SITE_URL` 这样的占位符替换为解析后的值。
 
-从 4.2.0 之后的版本开始，`_locales/<locale>/messages.json` 中紧跟着第二个 `$` 的记号，比如 `$EXTENSION_MODE$`，是浏览器自己的消息占位符，所以构建会保持原样。
+从 4.3.0 开始，`_locales/<locale>/messages.json` 中紧跟着第二个 `$` 的记号，比如 `$EXTENSION_MODE$`，是浏览器自己的消息占位符，所以构建会保持原样。
 
 ### 3. 在 HTML 文件中
 
@@ -456,11 +455,11 @@ Extension.js 在输出资产时，会把 `$EXTENSION_PUBLIC_SITE_URL` 这样的�
 
 编译时，Extension.js 会替换输出 HTML 中的 `$EXTENSION_PUBLIC_API_URL`。
 
-从 4.2.0 之后的版本开始，构建会在它从项目中原样复制的每个 `.json` 和 `.html` 文件中填入同样的占位符。这包括 `web_accessible_resources` 中列出的文件、后台通过 `chrome.runtime.getURL()` 打开的文件，以及通过根绝对链接（比如 `/options.html`）访问的页面。每个值的转义方式与编译后的页面相同。没有占位符的复制文件保留原样的字节。4.2.0 及之前的版本发布这些副本时，占位符保持原样。
+从 4.3.0 开始，构建会在它从项目中原样复制的每个 `.json` 和 `.html` 文件中填入同样的占位符。这包括 `web_accessible_resources` 中列出的文件、后台通过 `chrome.runtime.getURL()` 打开的文件，以及通过根绝对链接（比如 `/options.html`）访问的页面。每个值的转义方式与编译后的页面相同。没有占位符的复制文件保留原样的字节。4.2.0 及之前的版本发布这些副本时，占位符保持原样。
 
-从 4.2.0 之后的版本开始，没有占位符的输出 `.json` 或 `.html` 文件按原样的字节发布，不论其编码。含有占位符但不是 UTF-8 的文件也按原样发布，并带有 `W_ENV_ASSET_NOT_UTF8` 警告。
+从 4.3.0 开始，没有占位符的输出 `.json` 或 `.html` 文件按原样的字节发布，不论其编码。含有占位符但不是 UTF-8 的文件也按原样发布，并带有 `W_ENV_ASSET_NOT_UTF8` 警告。
 
-从 4.2.0 之后的版本起，内联 `<script>` 中没有放在引号里的占位符会按原样取值，所以这个值本身必须是 JavaScript。填入值之后脚本不再能解析时，构建会以 `E_INLINE_SCRIPT_SYNTAX` 失败，消息会给出文件和占位符。给占位符加上引号，比如 `"$EXTENSION_PUBLIC_API_URL"`，就能得到字符串。
+从 4.3.0 起，内联 `<script>` 中没有放在引号里的占位符会按原样取值，所以这个值本身必须是 JavaScript。填入值之后脚本不再能解析时，构建会以 `E_INLINE_SCRIPT_SYNTAX` 失败，消息会给出文件和占位符。给占位符加上引号，比如 `"$EXTENSION_PUBLIC_API_URL"`，就能得到字符串。
 
 ### 4. 在 JSX 组件中
 

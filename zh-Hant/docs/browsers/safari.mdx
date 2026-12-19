@@ -27,8 +27,8 @@ keywords:
 `extension dev --browser safari` 會打包你的程式碼、以 Apple 的 `safari-web-extension-converter` 轉換它，再用 `xcodebuild` 建置並簽章一個 app，然後開啟它。你只需要在 Safari 設定中啟用擴充功能一次。之後 `extension logs` 會串流 background 與 content 的記錄列，控制通道會接上，而且每次儲存都會在 Safari 中重新載入擴充功能。這個 dev 迴圈從 4.1.20 起提供。
 
 <Note>
-  本頁描述的行為量測自 macOS 26.5.2、Safari 26.5.2 與 Xcode 26.6。Safari 27
-  已經存在，但沒有重新量測。
+  本頁描述的大部分行為量測自 macOS 26.5.2、Safari 26.5.2 與 Xcode 26.6。提到 Safari 27
+  的章節是在 Safari 27 上量測的。
 </Note>
 
 ## 在 4.5.0 上測試過的內容
@@ -70,7 +70,7 @@ xcodebuild -runFirstLaunch
 `build --open`）下還會 **開啟 app → 引導啟用**。單純執行 `build`
 會在打包後停下，並改為印出 `open` 指令。
 
-從 4.2.0 之後的版本起，建置的 [`ready.json`](/zh-Hant/docs/contracts/ready-json) 只在 app 封裝完成後才變為 `ready`，封裝失敗會把它標記為 `error`，並帶上 `code: "build_failed"`。
+從 4.3.0 起，建置的 [`ready.json`](/zh-Hant/docs/contracts/ready-json) 只在 app 封裝完成後才變為 `ready`，封裝失敗會把它標記為 `error`，並帶上 `code: "build_failed"`。
 
 ```bash
 npx extension build --browser=safari
@@ -107,7 +107,7 @@ App 名稱與 bundle identifier 會根據你的 manifest `name` 推導而出（�
 
 不帶 `--build-number` 時，建置編號就是 manifest 的版本號。建置編號由一到三個以句點連接的整數組成，例如 `42` 或 `1.2.3`。app 類別是 Apple 的 `public.app-category.*` 類型之一。其他形式的值會讓指令在打包前以 `E_INVALID_OPTION` 停止。
 
-app 圖示路徑不存在時，指令會在打包前停止。從 4.1.41 之後的版本起，這項拒絕與不合法 bundle id 的拒絕都帶有代碼 `E_INVALID_OPTION`。
+app 圖示路徑不存在時，指令會在打包前停止。從 4.2.0 起，這項拒絕與不合法 bundle id 的拒絕都帶有代碼 `E_INVALID_OPTION`。
 
 同樣的選項也可以寫在 `extension.config.js` 中（CLI 旗標優先）：
 
@@ -182,11 +182,13 @@ ad-hoc 建置需要在 Safari 裡完成三個步驟：
 npx extension@latest dev --browser safari --enable-extension
 ```
 
+要為已經註冊的建置啟用擴充功能而不啟動 `dev`，請執行 `extension safari enable`。見 [`safari`](/zh-Hant/docs/commands/safari)。
+
 開始之前請先結束 Safari。這次執行會先向 `safaridriver` 要求它的 WebDriver 工作階段，然後在該工作階段開啟的 Safari 裡啟用擴充功能。只要另一個 Safari 開著，Safari 27 就不會回應工作階段要求。這種情況下，執行會在沒有工作階段的狀態下啟用擴充功能，並提示你結束 Safari。
 
 在工作階段開啟的那個 Safari 裡，執行透過 **在每個網站上一律允許…（Always Allow on Every Website…）** 授予存取權，因為 **編輯網站…（Edit Websites…）** 在那裡沒有作用。不要在自動化視窗裡點按，否則 Safari 會詢問是否停止工作階段。
 
-從 4.1.39 之後的版本起，記錄會用 `<App> is on in Safari, allowed on every website.` 這一行寫明這次授權。執行還會關閉它為了進入設定而在那個 Safari 裡開啟的視窗。
+從 4.1.40 起，記錄會用 `<App> is on in Safari, allowed on every website.` 這一行寫明這次授權。執行還會關閉它為了進入設定而在那個 Safari 裡開啟的視窗。
 
 ### 以 Apple Developer 團隊簽章的建置
 
@@ -204,7 +206,7 @@ npx extension@latest dev --browser safari --development-team A1B2C3D4E5
 
 沒有 `--development-team` 時，app 為 ad-hoc 簽章。只有在 Safari ▸ 設定 ▸ 開發者 ▸ **允許未簽章的擴充功能** **開啟** 時，Safari 才會列出並執行它。開啟這個設定時 Safari 會要求輸入密碼，而 Safari 結束時會再次把它關閉。
 
-重新啟動 Safari 之後，擴充功能會從 設定 ▸ 擴充功能 中消失，content script 也不會執行。再次開啟 app 並不能讓它回來。請再次執行 `dev`。從 4.1.39 之後的版本起，執行在開啟 app 時會重新註冊擴充功能。它每 5 秒重複一次，最長 10 分鐘，直到 Safari 列出擴充功能。請在這段時間內開啟 **允許未簽章的擴充功能**，或傳入 `--enable-extension`，由它替你開啟這個設定。擴充功能會以已啟用的狀態回來，並保留你授予過的網站存取權。這是在 Safari 27 上量測的。團隊簽章的建置不需要這個設定。
+重新啟動 Safari 之後，擴充功能會從 設定 ▸ 擴充功能 中消失，content script 也不會執行。再次開啟 app 並不能讓它回來。請再次執行 `dev`。從 4.1.40 起，執行在開啟 app 時會重新註冊擴充功能。它每 5 秒重複一次，最長 10 分鐘，直到 Safari 列出擴充功能。請在這段時間內開啟 **允許未簽章的擴充功能**，或傳入 `--enable-extension`，由它替你開啟這個設定。擴充功能會以已啟用的狀態回來，並保留你授予過的網站存取權。這是在 Safari 27 上量測的。團隊簽章的建置不需要這個設定。
 
 `dev --enable-extension` 會替你點按這個開關。對臨時簽章的列，Safari 27 會把指令碼點按視為干擾，並要求你用 Touch ID 或密碼確認。執行會印出 Safari 正在等待，並在 60 秒內反覆讀取開關。團隊簽章的列接受同樣的點按，不會出現提示。如果這段時間內沒有人回應，工作階段會停止，給出的原因會引用這個提示：
 
@@ -393,7 +395,7 @@ npx extension build --browser=webkit-based
 - **`preview` 與 `start` 沒有 Safari 路徑。** 量測到的結論請見上面的「指令支援」。
 - **啟用與授權需要你參與一次。** 啟用擴充功能與授予網站存取權都屬於 Safari 的安全控制。`dev --enable-extension` 會用指令碼完成這兩個步驟，但 Safari 仍可能要求 Touch ID 或密碼。兩者都會在重新啟動後保留，所以你只需付出一次。ad-hoc 建置還需要在每次啟動 Safari 後開啟 **允許未簽章的擴充功能**。
 - **簽章止於開發階段。** `--development-team` 會以你的開發憑證為本機 app 簽章。發行用簽章、公證與 App Store 上架是此工作流程之外的獨立步驟（見下文）。
-- **僅支援 macOS 目標。** 目前不會由此流程產生 iOS app。
+- **僅支援 macOS 目標。** `--macos-only false` 會產生通用的 Xcode 專案，但 Extension.js 只建置、簽章並開啟 macOS app。
 
 ## 常見問題
 
@@ -404,9 +406,7 @@ npx extension build --browser=webkit-based
 ## dev 之後：上架 App Store
 
 上述 Safari 工作流程最後產出的是一個本機簽章的 app，ad-hoc 或開發簽章皆然。要把它發行出去（上架 Mac App
-Store，或作為經過公證的直接下載）是另一條流程，Extension.js 計畫透過
-[extension.dev](https://extension.dev?utm_source=extension-js-org&utm_medium=sponsor&utm_campaign=docs-seam)
-平台提供。在那之前，請依循 Apple 自己的指南：
+Store，或作為經過公證的直接下載）是另一條流程。請依循 Apple 自己的指南：
 
 - [發行你的 Safari web extension](https://developer.apple.com/documentation/safariservices/safari_web_extensions/distributing_your_safari_web_extension)（Apple Developer Program、簽章、App Store Connect）。
 - 非 App Store 發行請參考 [公證 macOS 軟體](https://developer.apple.com/documentation/security/notarizing_macos_software_before_distribution)。

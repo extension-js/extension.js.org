@@ -311,9 +311,9 @@ chrome.runtime.onConnect.addListener(() => {});
 
 - Extension.js 用挂载/运行时辅助逻辑包装 content script 模块。
 - wrapper 在生产构建中同样生效，没有选项可以关闭它。
-- 从 4.1.41 之后的版本起，wrapper 在你自己的 loader 之后运行。见 [Loader 顺序](/zh-Hans/docs/features/extension-configuration#loader-顺序)。
+- 从 4.2.0 起，wrapper 在你自己的 loader 之后运行。见 [Loader 顺序](/zh-Hans/docs/features/extension-configuration#loader-顺序)。
 - 在开发模式下，Extension.js 会添加 HMR 的 accept/dispose 行为和重新挂载流程。
-- 在开发期，CSS 更新会触发重新挂载事件（`__EXTENSIONJS_CSS_UPDATE__`）。
+- 在开发期，CSS 更新会触发重新挂载。
 - Extension.js 会遵循 manifest 中的 `run_at` 时机。
 
 ## 多入口 content script
@@ -403,7 +403,7 @@ deno run -A npm:extension@latest create my-extension --template=content-multi-th
 
 - 当脚本入口文件挂载行为时，仍然应该默认导出一个函数。
 - 在监听模式下，Extension.js 会把 `scripts/` 下受支持文件的新增或删除视为结构性变更。
-- 当 manifest 的修改添加、移除或重命名了脚本入口时，正在运行的 `extension dev` 会话会自行重启编译器并重新加载扩展。你不需要重启命令。从 4.1.41 之后的版本开始，脚本移到另一个 manifest 键时会话也会重启，例如把同一个文件从 `background.scripts` 移到 `background.service_worker`。
+- 当 manifest 的修改添加、移除或重命名了脚本入口时，正在运行的 `extension dev` 会话会自行重启编译器并重新加载扩展。你不需要重启命令。从 4.2.0 开始，脚本移到另一个 manifest 键时会话也会重启，例如把同一个文件从 `background.scripts` 移到 `background.service_worker`。
 
 ## 输出路径
 
@@ -464,9 +464,9 @@ deno run -A npm:extension@latest create my-extension --template=content-main-wor
 
 MAIN world 脚本无法调用扩展 API，因此 Extension.js 会为每个 MAIN 组配一个可以调用的辅助脚本。请预期构建后的 manifest 在这里与你的源文件不同：
 
-- dist 中的 manifest 比源文件包含更多的 `content_scripts` 入口。Extension.js 会在每个 MAIN 组之前插入一条 isolated world 桥接入口。
+- 在 `extension dev` 下，dist 中的 manifest 比源文件包含更多的 `content_scripts` 入口，因为 Extension.js 会在每个 MAIN 组之前插入一条 isolated world 桥接入口。生产构建在 Chromium 目标上会去掉桥接，在其他目标上只为需要加载 chunk 或资产的 MAIN bundle 保留它。
 - 桥接入口的资源索引排在你自己的入口之后。你的 `content_scripts/content-N` 产物保留生成它们的源入口的索引。
-- 桥接通过 `runtime.getURL` 解析扩展 URL，并把 MAIN world 的脚本 chunk 注入页面。从 4.1.39 之后的版本起，它在 Firefox 上不再注入任何东西，MAIN world 脚本自己加载它的 chunk。
+- 桥接通过 `runtime.getURL` 解析扩展 URL，并把 MAIN world 的脚本 chunk 注入页面。从 4.1.40 起，它在 Firefox 上不再注入任何东西，MAIN world 脚本自己加载它的 chunk。
 - 桥接在处理消息前会校验 `event.source` 是否为同一个 window。
 - 它只会注入扩展协议的 URL（`chrome-extension://`、`moz-extension://`）或相对路径，绝不会注入任意的远程 URL。
 
@@ -474,7 +474,7 @@ MAIN world 脚本无法调用扩展 API，因此 Extension.js 会为每个 MAIN 
 
 在 Firefox 上，你的 `moz-extension://` 源带有一个每次安装都不同的 id。页面一旦拿到它，就能再次认出同一个浏览器。
 
-从 4.1.39 之后的版本起，构建把这个源交给 MAIN world 脚本时，不会把它写进页面的 DOM。页面无法从这次交接中读到这个源。
+从 4.1.40 起，构建把这个源交给 MAIN world 脚本时，不会把它写进页面的 DOM。页面无法从这次交接中读到这个源。
 
 这只覆盖构建自己的内部通道。你的脚本放进 DOM 的任何东西，页面都读得到：
 
@@ -563,7 +563,7 @@ chromium:js, chromium:world apply to another browser. Add firefox:js or a plain 
 
 - 编辑 content script 代码通常会通过 wrapper 驱动的 HMR/重新挂载流程更新。
 - 仅 CSS 的入口会获得开发辅助行为，让样式更新可以传播。
-- 当 manifest 的修改添加、移除或重命名了脚本入口时，正在运行的 `extension dev` 会话会自行重启编译器并重新加载扩展。你不需要重启命令。从 4.1.41 之后的版本开始，脚本移到另一个 manifest 键时会话也会重启，例如把同一个文件从 `background.scripts` 移到 `background.service_worker`。
+- 当 manifest 的修改添加、移除或重命名了脚本入口时，正在运行的 `extension dev` 会话会自行重启编译器并重新加载扩展。你不需要重启命令。从 4.2.0 开始，脚本移到另一个 manifest 键时会话也会重启，例如把同一个文件从 `background.scripts` 移到 `background.service_worker`。
 
 ## 最佳实践
 

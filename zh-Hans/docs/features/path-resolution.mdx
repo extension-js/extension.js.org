@@ -25,16 +25,16 @@ keywords:
 
 ## 工作原理
 
-路径解析在两处发生：
+路径解析对两个地方的处理不同：
 
 - **manifest 编译流水线**：把 manifest 中声明的路径解析到输出资产。
-- **JS/TS 的路径解析插件**：重写传给受支持的扩展 API 的静态路径字面量(例如 `runtime.getURL`、`tabs.update`、`scripting.*`、`action.*`、`sidePanel.*`)。
+- **你的 JS/TS 代码**：Extension.js 不会重写代码中的路径字符串。`chrome.runtime.getURL()` 的参数会原样发布，所以请写输出路径，例如 `/icons/icon.png`。
 
-两趟处理都锚定在项目根目录，也就是包含你的 `package.json` 的目录。这就是为什么 `pages/`、`scripts/` 与 `public/` 的输入只从那个目录解析，永远不从 `src/` 解析，即便扩展是由 `src/manifest.json` 定义的。见[特殊文件夹](/zh-Hans/docs/features/special-folders#特殊文件夹放在哪里)中的根目录规则。
+manifest 解析锚定在项目根目录，也就是包含你的 `package.json` 的目录。这就是为什么 `pages/`、`scripts/` 与 `public/` 的输入只从那个目录解析，永远不从 `src/` 解析，即便扩展是由 `src/manifest.json` 定义的。见[特殊文件夹](/zh-Hans/docs/features/special-folders#特殊文件夹放在哪里)中的根目录规则。
 
 ## 支持的输入风格
 
-Extension.js 对常见的路径输入做如下规范化：
+Extension.js 对 manifest 字段中常见的路径输入做如下规范化：
 
 | 输入风格                | 示例                                               | 规范化后的输出                                     |
 | ----------------------- | -------------------------------------------------- | -------------------------------------------------- |
@@ -89,7 +89,7 @@ Extension.js 把所有编译产物输出到 `dist/<browser>` 下。
 
 ## 你的代码按路径指明的页面
 
-从 4.1.41 之后的版本开始，如果扩展里的脚本把某个页面编写时的路径当作字符串保存，构建会让这个路径继续可用。只回应 `sender.url` 以 `/ui/popup/index.html` 结尾的后台，或者比较 `location.pathname` 的页面，在构建产物中的表现与在源目录中一致。
+从 4.2.0 开始，如果扩展里的脚本把某个页面编写时的路径当作字符串保存，构建会让这个路径继续可用。只回应 `sender.url` 以 `/ui/popup/index.html` 结尾的后台，或者比较 `location.pathname` 的页面，在构建产物中的表现与在源目录中一致。
 
 - 编译后的页面同时发布在 `action/index.html` 和 `ui/popup/index.html`。
 - 构建出的 manifest 在 `ui/popup/index.html` 打开它。
@@ -97,7 +97,7 @@ Extension.js 把所有编译产物输出到 `dist/<browser>` 下。
 
 没有任何脚本指明的页面，仍使用上表中的输出路径。`background.page` 始终发布为 `background/index.html`。
 
-从 4.1.41 之后的版本开始，如果脚本用 `getURL` 指明了 `pages/` 里的某个页面（例如 `pages/welcome/index.html`），编译后的页面也会在这个路径上提供。它的源文件不会被复制。
+从 4.2.0 开始，如果脚本用 `getURL` 指明了 `pages/` 里的某个页面（例如 `pages/welcome/index.html`），编译后的页面也会在这个路径上提供。它的源文件不会被复制。
 
 ## 被移动的页面里设置的相对路径
 
@@ -111,7 +111,7 @@ image.src = "images/logo.png"; // 请求 sidebar/images/logo.png，得到 404
 image.src = "/images/logo.png"; // 请求 images/logo.png
 ```
 
-让路径以 `/` 开头，它就会从扩展根目录解析。从 4.1.39 之后的版本起，如果文件只存在于原来的相对位置，构建会打印一条 `Runtime-risk` 警告。警告会写明页面、页面请求的路径、输出里实际的路径，以及应该写的路径。
+让路径以 `/` 开头，它就会从扩展根目录解析。从 4.1.40 起，如果文件只存在于原来的相对位置，构建会打印一条 `Runtime-risk` 警告。警告会写明页面、页面请求的路径、输出里实际的路径，以及应该写的路径。
 
 ## 引用产物文件
 
@@ -126,8 +126,7 @@ console.log(iconUrl);
 
 ## 诊断与安全检查
 
-当解析器无法把引用的路径解析到打包资产时(例如嵌套的 `src/pages/...`，或重写后缺失的 `public/` 文件)，它会给出警告。  
-Extension.js 会在每次文件转换过程中对警告去重，以减少噪音。
+当解析器无法把引用的路径解析到打包资产时(例如嵌套的 `src/pages/...`，或重写后缺失的 `public/` 文件)，它会给出警告。
 
 ## 重要的路径规则
 

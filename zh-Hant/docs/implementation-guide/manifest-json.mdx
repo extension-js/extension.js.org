@@ -34,9 +34,9 @@ Extension.js 會編譯你的 manifest，過濾帶有瀏覽器前綴的欄位。�
 
 Extension.js 不會使用 `public/manifest.json` 作為來源 manifest。
 
-放在 `public/` 之下的 `manifest.json` 會讓建置以 `manifest.json must not be placed under public/` 失敗。請把它移到 `src/manifest.json` 或專案根目錄，這樣被複製的靜態資產就永遠不會覆蓋 Extension.js 產生的 manifest。
+放在 `public/` 之下的 `manifest.json` 會讓建置失敗，並給出：`public/manifest.json is left out of the build: the manifest the build writes comes from the manifest.json the project names, and only one file can claim that output path.`。請把它移到 `src/manifest.json` 或專案根目錄，這樣被複製的靜態資產就永遠不會覆蓋 Extension.js 產生的 manifest。
 
-從 4.1.41 之後的版本開始，manifest 可以帶 `//` 註解，Chromium 和 Firefox 在載入未封裝的擴充功能時都接受這種寫法。`_locales/*/messages.json` 也一樣。建置出的檔案不帶註解，因為商店會拒絕帶註解的檔案。
+從 4.2.0 開始，manifest 可以帶 `//` 註解，Chromium 和 Firefox 在載入未封裝的擴充功能時都接受這種寫法。`_locales/*/messages.json` 也一樣。建置出的檔案不帶註解，因為商店會拒絕帶註解的檔案。
 
 - Chromium 還能讀取 `/* */` 區塊註解。Firefox 不能，所以 Firefox 建置會停下並指出所在的行。
 - 兩種瀏覽器都不接受結尾逗號，所以建置對所有目標都會拒絕它。
@@ -56,6 +56,7 @@ Extension.js 不會使用 `public/manifest.json` 作為來源 manifest。
 
 - `chromium:*` 套用到所有 Chromium 家族瀏覽器，`chrome:*` 與 `edge:*` 各自只套用到一個瀏覽器
 - `firefox:*`、`gecko:*`
+- `safari:*`、`webkit:*` 用於 Safari，沒有 Safari 鍵時它也會讀取 `chromium:*` 鍵
 
 這些前綴可套用在最上層的鍵與巢狀 manifest 欄位上。
 
@@ -90,7 +91,7 @@ Extension.js 不會使用 `public/manifest.json` 作為來源 manifest。
 | `side_panel.default_path`                | .html                      |
 | `sidebar_action.default_panel`           | .html                      |
 | `storage.managed_schema`                 | .json                      |
-| `theme_icons`                            | .png, .jpg 與其他影像格式  |
+| `browser_action.theme_icons`             | .png, .jpg 與其他影像格式  |
 | `user_scripts.api_script`                | .js, .jsx, .ts, .tsx, .mjs |
 | `web_accessible_resources`               | .png, .jpg, .css, .js      |
 
@@ -107,7 +108,7 @@ Manifest 也是你擴充功能宣告自身能力的地方。Extension.js 會編�
 
 ## 輸出行為
 
-Extension.js 在需要時會把 manifest 路徑改寫為可預期的輸出位置。兩個重要範例：
+Extension.js 在需要時會把 manifest 路徑改寫為可預期的輸出位置。幾個範例：
 
 - `background.service_worker` 變成 `background/service_worker.js`
 - `side_panel.default_path` 變成 `sidebar/index.html`
@@ -153,7 +154,7 @@ The build wrote the extension_pages policy as that string and dropped the sandbo
 ## 開發行為
 
 - 當 `manifest.json` 變更時，Extension.js 會重新編譯並觸發擴充功能 hard reload 流程。
-- 當 manifest 的修改新增、移除或重新命名了指令碼進入點時，正在執行的 `extension dev` 工作階段會自行重新啟動編譯器並重新載入擴充功能。你不需要重新啟動指令。從 4.1.41 之後的版本開始，指令碼移到另一個 manifest 鍵時工作階段也會重新啟動，例如把同一個檔案從 `background.scripts` 移到 `background.service_worker`。
+- 當 manifest 的修改新增、移除或重新命名了指令碼進入點時，正在執行的 `extension dev` 工作階段會自行重新啟動編譯器並重新載入擴充功能。你不需要重新啟動指令。從 4.2.0 開始，指令碼移到另一個 manifest 鍵時工作階段也會重新啟動，例如把同一個檔案從 `background.scripts` 移到 `background.service_worker`。
 - 被 manifest 欄位參考的檔案若缺失，編譯會以聚焦在 manifest 的錯誤訊息失敗。
 
 ### 變更結果對照表
@@ -171,7 +172,7 @@ The build wrote the extension_pages policy as that string and dropped the sandbo
 
 ### 舊版路徑警告
 
-當產出的 manifest 仍然包含下列已淘汰的生成路徑時，開發建置與正式建置都會發出警告：
+當你的原始 manifest 指向下列舊的骨架路徑之一時，建置會發出警告：
 
 - `devtools_page/devtools_page.html`
 - `options_ui/page.html`
@@ -181,7 +182,7 @@ The build wrote the extension_pages policy as that string and dropped the sandbo
 - `side_panel/default_path.html`
 - `sidebar_action/default_panel.html`
 
-每命中一項都會產生一個 `ManifestLegacyWarning`。Extension.js 會在下一個主要版本把這些路徑改寫到標準化的資料夾。
+每命中一項都會產生一個 `ManifestLegacyWarning`。Extension.js 已經把這些頁面輸出到標準資料夾，例如 `options/index.html`，所以請讓欄位指向那裡。
 
 ## 最佳實務
 

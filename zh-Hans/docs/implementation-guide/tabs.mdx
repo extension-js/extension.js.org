@@ -25,7 +25,7 @@ tabs API 不需要打包器做任何事。Extension.js 编译 `chrome.tabs` 调�
 对于 manifest v3 项目，开发期会往 `permissions` 里加上：
 
 ```json
-["scripting", "tabs", "management", "storage"]
+["scripting", "tabs", "storage"]
 ```
 
 它还会把所有 content script 的匹配模式合并进 `host_permissions`。
@@ -52,7 +52,7 @@ npx extension@latest dev
 
 ```json dist/chromium/manifest.json
 {
-  "permissions": ["scripting", "tabs", "management", "storage"]
+  "permissions": ["scripting", "tabs", "storage"]
 }
 ```
 
@@ -64,11 +64,11 @@ npx extension@latest dev
 
 ```plaintext
 manifest.json does not declare the "management" permission, but background.js uses
-chrome.management. It works in development only because the dev instrumentation
-injects "management": the production build will fail at runtime.
+chrome.management. Nothing grants it here, so in the packaged build that call fails.
+Add "management" to permissions in manifest.json.
 ```
 
-这个警告覆盖 `storage`、`scripting` 和 `management`。**它不覆盖 `tabs`。** 一个调用 `chrome.tabs` 却没有声明权限的项目，编译干净、开发期运行干净，然后在打包后的扩展里坏掉。
+这个警告覆盖 `storage`、`scripting`、`management` 和 `tabs`。对 `tabs` 来说，只有当代码读取 `url`、`pendingUrl`、`title` 或 `favIconUrl`，或按 `url` 或 `title` 过滤 `tabs.query` 时才会触发。
 
 用了什么就声明什么：
 
@@ -161,7 +161,7 @@ extension logs --tab 412
 
 ## 最佳实践
 
-- 要读取标签页 URL 时就声明 `tabs`。开发期不会提醒你。
+- 要读取标签页 URL 时就声明 `tabs`。没声明时构建会发出警告。
 - 当工作由用户手势发起时，优先选择 `activeTab`。
 - 对着生产构建校验权限，而不是开发构建。
 - 永远不要假设标签页 id 能挺过浏览器重启。请重新查询一次。

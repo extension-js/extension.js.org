@@ -22,17 +22,6 @@ keywords:
 - **分類重載**（full、service worker、content scripts，或僅通知的 page）：當執行階段資產有變更時
 - **編譯器自動重新啟動**：當 entry 結構有變更時
 
-## 重新載入前置條件（devtools 設定對話框）
-
-在評估重新載入行為之前，先確認 Extension.js devtools 的 **Confirm setup** 對話框所列的相同設定檢查：
-
-| 設定步驟                                | 為什麼對重新載入／HMR 重要                                               |
-| --------------------------------------- | ------------------------------------------------------------------------ |
-| 在 `chrome://extensions` 啟用開發者模式 | 確保開發期間擴充功能執行階段更新（包括 service worker 變更）能可靠套用。 |
-| 接受 content script 的本機網路存取提示  | 當瀏覽器要求網路權限時，content-script 重新載入流程需要這個權限。        |
-
-如果你跳過任一步驟，即使建置流水線健康，重新載入行為也可能看起來不一致。
-
 ## 重新載入層級
 
 ### 1) Hot module replacement（最快路徑）
@@ -46,7 +35,7 @@ keywords:
 - 透過 [`userScripts` API](https://developer.chrome.com/docs/extensions/reference/api/userScripts) 註冊的腳本
 - 在支援的 content-script／runtime 包裝中的 CSS 更新
 
-從 4.1.41 之後的版本起，頁面的熱更新程式碼只會放進頁面引用的指令碼。當 React、Vue 或 Svelte 負責重新整理時，不會加入這段程式碼。
+從 4.2.0 起，頁面的熱更新程式碼只會放進頁面引用的指令碼。當 React、Vue 或 Svelte 負責重新整理時，不會加入這段程式碼。
 
 ### 2) 分類重載
 
@@ -74,7 +63,7 @@ keywords:
 
 如果瀏覽器在重載後仍提供過期的快取 service worker，開發伺服器會偵測到版本不一致並自動重新同步擴充功能。你不需要手動移除再重新加入擴充功能才能恢復。
 
-`full` 或 `service-worker` 重載會重新啟動擴充功能。如果擴充功能確認了這次重載，卻沒有在 15 秒內重新連線，dev 工作階段會印出一則警告。這一行會說擴充功能 `has not come back since, so this edit may not be live`。請在瀏覽器裡重新載入擴充功能。需要 4.1.39 之後的版本。
+`full` 或 `service-worker` 重載會重新啟動擴充功能。如果擴充功能確認了這次重載，卻沒有在 15 秒內重新連線，dev 工作階段會印出一則警告。這一行會說擴充功能 `has not come back since, so this edit may not be live`。請在瀏覽器裡重新載入擴充功能。需要 4.1.40 或更新版本。
 
 重新啟動得慢不等於重新啟動失敗。如果擴充功能在這則警告之後重新連上，工作階段會再印出一行。`is back after 22s, so this edit is live. Nothing to reload.` 表示 worker 執行的是目前的建置。如果 worker 回來時執行的是更早的建置，這一行會說這次修改沒有生效，並請你在瀏覽器裡重新載入擴充功能。
 
@@ -93,9 +82,9 @@ keywords:
 - 在 `pages/` 或 `scripts/` 下新增了檔案
 - `.env` 檔案變更
 
-從 4.1.41 之後的版本開始，在 `pages/` 或 `scripts/` 下刪除或重新命名檔案時，以及指令碼移到另一個 manifest 鍵時，工作階段也會重新啟動。重新啟動會移除已不存在的進入點的輸出。
+從 4.2.0 開始，在 `pages/` 或 `scripts/` 下刪除或重新命名檔案時，以及指令碼移到另一個 manifest 鍵時，工作階段也會重新啟動。重新啟動會移除已不存在的進入點的輸出。
 
-從 4.1.41 之後的版本起，啟動時缺少的頁面指令碼或樣式表被建立後，工作階段也會重新啟動。執行中的工作階段會自行重新啟動。
+從 4.2.0 起，啟動時缺少的頁面指令碼或樣式表被建立後，工作階段也會重新啟動。執行中的工作階段會自行重新啟動。
 
 只有一種變更仍然需要你來重新啟動：編輯 `extension.config.*`。工作階段會繼續使用啟動時讀到的設定，並印出一則警告。請停止工作階段，重新執行 `extension dev`。
 
@@ -113,7 +102,7 @@ keywords:
 | HTML 腳本／樣式引用更新 | 工作階段自行重新啟動 |
 | manifest 進入點清單更新 | 工作階段自行重新啟動 |
 | 監看時於 `pages/` 或 `scripts/` 新增檔案 | 工作階段自行重新啟動 |
-| 監看時於 `pages/` 或 `scripts/` 刪除或重新命名檔案 | 工作階段自行重新啟動（從 4.1.41 之後的版本開始） |
+| 監看時於 `pages/` 或 `scripts/` 刪除或重新命名檔案 | 工作階段自行重新啟動（從 4.2.0 開始） |
 | 編輯 `extension.config.*` | 需要重啟 |
 
 ## Safari
@@ -164,7 +153,7 @@ scripts/
   直到你手動重新觸發。這是一項僅限開發階段 的便利設計。
 </Note>
 
-從 4.1.39 之後的版本起，重播在 Firefox 上也生效。修改一個用 `scripting.executeScript` 注入的檔案後，新的內容會在已開啟的分頁裡執行。這次修改沒有重新載入任何頁面時，終端機會說明：
+從 4.1.40 起，重播在 Firefox 上也生效。修改一個用 `scripting.executeScript` 注入的檔案後，新的內容會在已開啟的分頁裡執行。這次修改沒有重新載入任何頁面時，終端機會說明：
 
 ```text
 Ran scripts/highlight.js again in 2 open tabs, with no page reload.
@@ -172,7 +161,7 @@ Ran scripts/highlight.js again in 2 open tabs, with no page reload.
 
 ## 瀏覽器主控台裡的內容
 
-從 4.2.0 之後的版本起，dev 執行環境在瀏覽器主控台中為失敗或警告印出的行，會以 [錯誤碼表](/zh-Hant/docs/contracts/error-codes) 中的一個代碼開頭：
+從 4.3.0 起，dev 執行環境在瀏覽器主控台中為失敗或警告印出的行，會以 [錯誤碼表](/zh-Hant/docs/contracts/error-codes) 中的一個代碼開頭：
 
 ```text
 Extension.js W_RELOAD_NOT_APPLIED: the page could not accept hot updates, so an edit shows after the page is reloaded.
