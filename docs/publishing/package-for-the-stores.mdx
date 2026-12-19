@@ -27,7 +27,7 @@ keywords:
 Every store takes a zip of the built extension, with `manifest.json` at the root of the archive. Firefox Add-ons also asks for a zip of your source when the upload is minified or bundled, which a production build is. Safari is the exception: the extension ships inside a macOS or iOS app that Xcode builds. This page explains the three ways to produce the archive, names the exact files that `extension build --zip` writes, and lists what each store takes. It also quotes the console lines that the CLI prints while it packages.
 
 <Note>
-  [extension.dev](https://docs.extension.dev?utm_source=extension-js-org&utm_medium=sponsor&utm_campaign=docs-callout-package-for-the-stores),
+  [extension.dev](https://docs.extension.dev),
   the sponsor of Extension.js, handles publishing, store submission, and sharing
   from the same project. Its docs cover the steps after `extension build`.
 </Note>
@@ -77,13 +77,13 @@ With that file, `extension build --browser=chrome` writes `dist/store-chrome.zip
 
 ## What the build writes
 
-Each archive lands in `dist/`, beside the `dist/<browser>` folder. Without `--zip-filename`, the name is the manifest `name` lowercased with every character outside `a-z0-9`, spaces, hyphens, and underscores removed, then the manifest `version`, then the browser. From 4.4.3, a manifest named `zip-probe` at version `1.0.0` packages as `zip-probe-1.0.0-chrome.zip`. Releases up to 4.4.2 removed the hyphen and wrote `zipprobe-1.0.0-chrome.zip`, which is the name the runs below show. Read the path from the build output instead of composing it. From the release after 4.1.39, `--zip-dir <path>` writes the archives to another folder, see [`build`](/docs/commands/build#zip-behavior). These runs used Extension.js 4.1.31:
+Each archive lands in `dist/`, beside the `dist/<browser>` folder. Without `--zip-filename`, the name is the manifest `name` lowercased with every character outside `a-z0-9`, spaces, hyphens, and underscores removed, then the manifest `version`, then the browser. From 4.4.3, a manifest named `zip-probe` at version `1.0.0` packages as `zip-probe-1.0.0-chrome.zip`. Read the path from the build output instead of composing it. From 4.1.40, `--zip-dir <path>` writes the archives to another folder, see [`build`](/docs/commands/build#zip-behavior). These runs used Extension.js 4.5.0. Each run also writes the `extension-js/` folder of run metadata, which the table leaves out:
 
 | Command                                                            | Files in `dist/`                                                                 |
 | ------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| `extension build --zip`                                            | `chromium/`, `zipprobe-1.0.0-chromium.zip`                                       |
-| `extension build --zip --browser=edge`                             | `edge/`, `zipprobe-1.0.0-edge.zip`                                               |
-| `extension build --zip --zip-source --browser=chrome,firefox`      | `chrome/`, `firefox/`, `zipprobe-1.0.0-chrome.zip`, `zipprobe-1.0.0-firefox.zip`, `zipprobe-1.0.0-source.zip` |
+| `extension build --zip`                                            | `chromium/`, `zip-probe-1.0.0-chromium.zip`                                       |
+| `extension build --zip --browser=edge`                             | `edge/`, `zip-probe-1.0.0-edge.zip`                                               |
+| `extension build --zip --zip-source --browser=chrome,firefox`      | `chrome/`, `firefox/`, `zip-probe-1.0.0-chrome.zip`, `zip-probe-1.0.0-firefox.zip`, `zip-probe-1.0.0-source.zip` |
 | `extension build --zip --zip-filename=release --browser=chrome`    | `chrome/`, `release-chrome.zip`                                                  |
 | `extension build --zip --zip-filename=release --browser=firefox`   | `firefox/`, `release-firefox.zip`                                                |
 | `extension build --zip --zip-source --zip-filename=release --browser=chrome` | `chrome/`, `release-chrome.zip`, `release-source.zip`                  |
@@ -92,7 +92,7 @@ Two rules follow from the table. The default browser is `chromium`, so pass `--b
 
 The distribution archive holds the contents of `dist/<browser>` minus `.map` files, with `manifest.json` at the root. The source archive holds the project folder minus `node_modules`, `.git`, `dist`, the `extensions/` companion folder, every `.env*` file except `*.example`, and whatever your `.gitignore` excludes. Symbolic links are skipped with a warning, because an archive stores files.
 
-From the release after 4.2.0, the source archive reads the root `.gitignore` and every nested one the way git reads them. The deepest file with a rule for a path decides, so a `!file` rule in a nested `.gitignore` keeps that file in the archive. Nothing inside an ignored folder comes back.
+From 4.3.0, the source archive reads the root `.gitignore` and every nested one the way git reads them. The deepest file with a rule for a path decides, so a `!file` rule in a nested `.gitignore` keeps that file in the archive. Nothing inside an ignored folder comes back.
 
 From 4.4.4, the lockfile at the project root (`package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`, or `bun.lockb`) is always packed, even when `.gitignore` lists it, so a reviewer who runs `npm ci` installs the versions the build used. Agent and editor config stays out: `.mcp.json`, any `*.local.json`, and the `.claude`, `.cursor`, `.vscode`, and `.idea` folders, at any depth. From 4.4.5, the `.extension-js-docs/` folder that `extension docs` saves also stays out. `AGENTS.md` is still packed.
 
@@ -146,7 +146,7 @@ Opera's store rejects minified code, so `extension build --browser=opera` turns 
 
 ## Rebuilding the same bytes
 
-From the release after 4.1.41, a production build of the same source gives the same files and the same ZIP file wherever the project and the CLI are installed. The dependency versions, the Node.js version, and the Extension.js version must match. It does not matter whether npm or pnpm installed the dependencies.
+From 4.2.0, a production build of the same source gives the same files and the same ZIP file wherever the project and the CLI are installed. The dependency versions, the Node.js version, and the Extension.js version must match. It does not matter whether npm or pnpm installed the dependencies.
 
 - Lazy chunks are named by a counter: `0.js`, `1.js`.
 - Files in the ZIP file are dated 1980-01-01, so the archive does not record when it was built.
@@ -156,16 +156,16 @@ From the release after 4.1.41, a production build of the same source gives the s
 
 Copy the line that you see into search. Each one maps to one cause.
 
-`Packaged dist/zipprobe-1.0.0-chrome.zip (34.2 KB).`
+`Packaged dist/zip-probe-1.0.0-chrome.zip (539 B, 3 files).`
 The distribution archive was written. The path is the file to upload, and its name may not match your manifest `name` because of the sanitizing rule above.
 
-`Packaged dist/zipprobe-1.0.0-source.zip (37.2 KB).`
+`Packaged dist/zip-probe-1.0.0-source.zip (627 B, 4 files).`
 The source archive was written. It prints before the distribution archive on the same run. When you build several browsers it prints once per browser, because the source is the same for every browser.
 
 `Skipped the addons.mozilla.org lint: addons-linter is not installed. Install it with: npm install -D addons-linter, or turn the lint off with --no-addon-lint or commands.build.addonLint: false in extension.config.js.`
 A Firefox build finished without the AMO lint. The zip is complete. Install `addons-linter` to see what AMO would flag before you upload, or pass `--no-addon-lint` to stop the line.
 
-`Edge Add-ons refuses a package whose manifest carries key, so dist/zipprobe-1.0.0-edge.zip leaves it out.`
+`Edge Add-ons refuses a package whose manifest carries key, so /path/to/my-extension/dist/zip-probe-1.0.0-edge.zip leaves it out.`
 The store zip was written without the top-level `key` field, because Partner Center assigns the extension ID and refuses a package that carries one. `dist/edge` keeps the field, so an unpacked install of that folder keeps the ID the key pins and the OAuth redirect URL built from it stays valid. The line prints once per Edge `--zip` build. This behavior needs 4.1.39 or later. Earlier builds dropped the field from `dist/edge` as well.
 
 `manifest.json description runs 133 characters, and the Chrome Web Store refuses a chrome build whose description is over 132.`
@@ -193,7 +193,7 @@ Package from the command, not from a file manager:
 - Keep `dist/` out of git. The build cleans `dist/<browser>` on every run. The archives of earlier runs never enter the next source archive.
 - Author [STORE.md](/docs/workflows/store-metadata) before the first upload, so reviewer notes and the AMO build instructions travel with the code.
 
-The build is the packaging step. There is no separate `pack` command, and `extension publish` is a share link on extension.dev, not a store submission. See [Publish command](/docs/commands/publish).
+The build is the packaging step. There is no separate `pack` command, and `extension publish` is not a store submission. It uploads a build to the platform that `--api` or `EXTENSION_DEV_API_URL` names, and prints a share link. See [Publish command](/docs/commands/publish).
 
 ## See also
 
