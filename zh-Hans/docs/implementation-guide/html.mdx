@@ -20,9 +20,9 @@ Extension.js 会遍历每个入口的脚本、样式和关联资源。你编写�
 
 ## 模板示例
 
-### `new`
+### `newtab`
 
-![new template screenshot](/images/examples/newtab/screenshot.png)
+![newtab template screenshot](/images/examples/newtab/screenshot.png)
 
 带有 HTML 页面入口的最简 new-tab 扩展。
 
@@ -139,7 +139,7 @@ deno run -A npm:extension@latest create my-extension --template=sidebar
 4. 修补 HTML，注入对编译后产物的引用。
 5. 保留 public-root 引用（例如 `/icon.png`）作为 public 资源。
 
-从 HTML 引用的静态资源会按其相对源码的路径输出，因此运行时引用（例如你同时也会在 JavaScript 里读取的 `<img>` `src`）在构建后的扩展里，会和浏览器从源码提供它们时以同样的方式解析。
+从 HTML 引用的静态资源会带上内容哈希输出到 `assets/` 下，HTML 也会被改写为指向这个路径。
 
 另一个页面用 `<iframe>` 加载的页面会作为独立文件输出到 `assets/` 下。它的脚本、样式表和图片会以副本形式输出，它的引用会指向这些副本。`dev` 会监视它们，所以保存后框架内容会更新。构建不会打包这类页面的脚本，所以请用普通的浏览器 JavaScript 编写它们。只通过 `<a href>` 链接到达的页面不会被复制。请把这类页面放到 `pages/` 下。
 
@@ -153,7 +153,7 @@ deno run -A npm:extension@latest create my-extension --template=sidebar
 - 在受支持时，脚本变更会在注入的脚本流程中使用热模块替换（HMR）。
 - 如果 HTML 中脚本/样式的入口列表发生变化（新增/删除入口），正在运行的 `extension dev` 会话会自行重启编译器。你不需要重启命令。
 - manifest 的修改添加、移除或重命名 HTML 入口时，编译器会以同样的方式重启。
-- 从 4.1.41 之后的版本起，没有对应文件的页面脚本或样式表会发出警告。
+- 从 4.2.0 起，没有对应文件的页面脚本或样式表会发出警告。
 - 页面随后会在不含该文件的情况下输出。
 - 这个警告会在启动时、生产构建中以及你删除文件之后出现。
 - 设置 `EXTENSION_STRICT_REFS=true` 可以把缺失的页面文件变成错误。
@@ -229,7 +229,7 @@ body {
 
 使用 `"options_ui": {"page": "...", "open_in_tab": false}` 时，Chromium 浏览器会在其扩展页面上以对话框显示该页面，并根据页面的首次布局决定对话框尺寸。首次渲染为空的页面，例如在 `chrome.storage` 返回之前一直返回 `null` 的组件，会以零高度完成布局，让对话框一片空白。
 
-Extension.js 为 Chromium 目标防止了这种情况：它会在开发与生产构建中给该页面加上 `html{min-height:32px}`，这样对话框总能打开。从 4.1.41 之后的版本开始，这条规则以一个小样式表 `options/dialog-floor.css` 的形式发布，并作为页面 `<head>` 中的第一个链接。它是文件而不是内联样式，所以当你的 `content_security_policy` 设置了 `style-src 'self'` 时也能生效。但仍请立刻用默认值渲染页面，等存储的值到达后再填入。这样对话框一开始就是真实尺寸，而不是过一会儿才长大。
+Extension.js 为 Chromium 目标防止了这种情况：它会在开发与生产构建中给该页面加上 `html{min-height:32px}`，这样对话框总能打开。从 4.2.0 开始，这条规则以一个小样式表 `options/dialog-floor.css` 的形式发布，并作为页面 `<head>` 中的第一个链接。它是文件而不是内联样式，所以当你的 `content_security_policy` 设置了 `style-src 'self'` 时也能生效。但仍请立刻用默认值渲染页面，等存储的值到达后再填入。这样对话框一开始就是真实尺寸，而不是过一会儿才长大。
 
 ### Side panel
 
@@ -277,7 +277,7 @@ Side panel 的 HTML 仍然是扩展页面入口。区别在于表面语义，而
 - 让入口 HTML 保持最小化，并通过脚本引入应用代码。
 - 对项目资源使用相对路径，仅在确实意指 public 资源时才使用 `/` 路径。
 - 对于不是主要 manifest UI 入口的额外扩展页面，使用 `pages/`。
-- 把脚本/链接的新增/删除视为可能需要重启的结构性变更。
+- 新增或删除脚本/链接时，dev 会话的编译器会重启。
 - 先按用户交互模型选择表面，再用一个轻量的 HTML 页面入口去实现它。
 - 把表面特定的状态放在存储或 background 协调中，而不是假设 UI 页面始终挂载。
 

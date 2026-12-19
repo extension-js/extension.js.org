@@ -29,8 +29,8 @@ to maintain by hand.
 `extension dev --browser safari` bundles your code, converts it with Apple's `safari-web-extension-converter`, builds and signs an app with `xcodebuild`, and opens it. You enable the extension once in Safari Settings. After that, `extension logs` streams background and content rows, the control bridge attaches, and every save reloads the extension in Safari. That dev loop ships from 4.1.20.
 
 <Note>
-  The behavior on this page was measured on macOS 26.5.2, Safari 26.5.2, and
-  Xcode 26.6. Safari 27 exists and was not re-measured.
+  Most behavior on this page was measured on macOS 26.5.2, Safari 26.5.2, and
+  Xcode 26.6. Sections that name Safari 27 were measured there.
 </Note>
 
 ## Tested on 4.5.0
@@ -72,7 +72,7 @@ The pipeline runs end to end: **bundle → convert → `xcodebuild`**, plus **op
 the app → guided enable** in `dev` (or with `build --open`). A plain `build`
 stops after packaging and prints the `open` command instead.
 
-From the release after 4.2.0, the build's [`ready.json`](/docs/contracts/ready-json) turns `ready` only after the app is packaged, and a packaging failure marks it `error` with `code: "build_failed"`.
+From 4.3.0, the build's [`ready.json`](/docs/contracts/ready-json) turns `ready` only after the app is packaged, and a packaging failure marks it `error` with `code: "build_failed"`.
 
 ```bash
 npx extension build --browser=safari
@@ -111,7 +111,7 @@ Without `--app-icon`, the app icon comes from the manifest `icons`. A manifest w
 
 Without `--build-number`, the build number is the manifest version. A build number is one to three whole numbers joined by periods, such as `1.2.3` or `42`. An app category is one of Apple's `public.app-category.*` types. A value of another shape stops the command before packaging with `E_INVALID_OPTION`.
 
-An app icon path that does not exist stops the command before packaging. From the release after 4.1.41, that refusal and the invalid bundle id refusal both carry the code `E_INVALID_OPTION`.
+An app icon path that does not exist stops the command before packaging. From 4.2.0, that refusal and the invalid bundle id refusal both carry the code `E_INVALID_OPTION`.
 
 The same options can live in `extension.config.js` (CLI flags win):
 
@@ -195,6 +195,8 @@ extensions** and the extension switch. It also set **For other websites** to
 npx extension@latest dev --browser safari --enable-extension
 ```
 
+To turn it on for a build that is already registered, without starting `dev`, run `extension safari enable`. See [`safari`](/docs/commands/safari).
+
 Quit Safari before you start. The run asks `safaridriver` for its WebDriver
 session first, then turns the extension on in the Safari that the session
 opened. Safari 27 does not answer a session request while another Safari is
@@ -206,7 +208,7 @@ Allow on Every Website…**, because **Edit Websites…** does nothing there. Do
 click inside the automation window. Safari then asks whether to stop the
 session.
 
-From the release after 4.1.39, the log names that grant. The line reads
+From 4.1.40, the log names that grant. The line reads
 `<App> is on in Safari, allowed on every website.` The run also closes the
 windows that it opened in that Safari to reach Settings.
 
@@ -235,7 +237,7 @@ it off again when Safari quits.
 
 After a relaunch, the extension is missing from Settings ▸ Extensions and no
 content script runs. Opening the app again does not bring it back. Run `dev`
-again. From the release after 4.1.39, the run registers the extension again when
+again. From 4.1.40, the run registers the extension again when
 it opens the app. It repeats that every 5 seconds, for up to 10 minutes, until
 Safari lists the extension. Turn **Allow unsigned extensions** on in that time,
 or pass `--enable-extension`, which turns the setting on for you. The extension
@@ -504,7 +506,7 @@ npx extension build --browser=webkit-based
 - **`preview` and `start` have no Safari path.** See [Command support](#command-support) for what was measured.
 - **Enabling and granting access need you once.** They are Safari security controls. `dev --enable-extension` scripts both, and Safari can still ask for Touch ID or your password. Both survive restarts. An ad-hoc build also needs **Allow unsigned extensions** on after each Safari launch.
 - **Signing stops at development.** `--development-team` signs the local app with your development certificate. Distribution signing, notarization, and App Store submission are a separate step beyond this workflow (see below).
-- **macOS target only.** iOS app generation is not produced by this workflow today.
+- **macOS target only.** `--macos-only false` generates a universal Xcode project, but Extension.js builds, signs and opens only the macOS app.
 
 ## Common questions
 
@@ -516,9 +518,7 @@ npx extension build --browser=webkit-based
 
 The Safari workflow above ends with a locally signed app, ad-hoc or development. Distributing it
 (to the Mac App Store, or as a notarized direct download) is a separate
-pipeline that Extension.js plans to offer through the
-[extension.dev](https://extension.dev?utm_source=extension-js-org&utm_medium=sponsor&utm_campaign=docs-seam) platform. Until that lands, follow
-Apple's own guides:
+pipeline. Follow Apple's own guides:
 
 - [Distributing your Safari web extension](https://developer.apple.com/documentation/safariservices/safari_web_extensions/distributing_your_safari_web_extension) (Apple Developer Program, signing, App Store Connect).
 - [Notarizing macOS software](https://developer.apple.com/documentation/security/notarizing_macos_software_before_distribution) for non-App Store distribution.

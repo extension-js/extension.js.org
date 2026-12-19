@@ -25,16 +25,16 @@ Keep runtime paths working when you move files, rename entries, or change browse
 
 ## How it works
 
-Path resolution runs in two places:
+Path resolution treats two places differently:
 
 - **Manifest compilation pipeline**: resolves manifest-declared paths to emitted assets.
-- **Path-resolve plugin for JS/TS**: rewrites static path literals passed to supported extension APIs (for example, `runtime.getURL`, `tabs.update`, `scripting.*`, `action.*`, `sidePanel.*`).
+- **Your JS/TS code**: Extension.js does not rewrite path strings in code. A `chrome.runtime.getURL()` argument ships as written, so write the output path, such as `/icons/icon.png`.
 
-Both passes anchor on the project root, the directory that contains your `package.json`. That is why `pages/`, `scripts/`, and `public/` inputs resolve only from that directory, never from `src/`, even when `src/manifest.json` defines the extension. See the root rule in [Special folders](/docs/features/special-folders#where-special-folders-live).
+Manifest resolution anchors on the project root, the directory that contains your `package.json`. That is why `pages/`, `scripts/`, and `public/` inputs resolve only from that directory, never from `src/`, even when `src/manifest.json` defines the extension. See the root rule in [Special folders](/docs/features/special-folders#where-special-folders-live).
 
 ## Supported input styles
 
-Extension.js normalizes common path inputs as follows:
+Extension.js normalizes common path inputs in manifest fields as follows:
 
 | Input style                      | Example                                            | Normalized output                                                    |
 | -------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- |
@@ -89,7 +89,7 @@ Extension.js emits all compiled outputs under `dist/<browser>`.
 
 ## A page your code names by its path
 
-From the release after 4.1.41, when a script in your extension holds the path a page was written at as a string, the build keeps that path alive. A background that only answers a `sender.url` ending in `/ui/popup/index.html`, or a page that compares `location.pathname`, works from the built folder as it does from the source folder.
+From 4.2.0, when a script in your extension holds the path a page was written at as a string, the build keeps that path alive. A background that only answers a `sender.url` ending in `/ui/popup/index.html`, or a page that compares `location.pathname`, works from the built folder as it does from the source folder.
 
 - The compiled page ships at both `action/index.html` and `ui/popup/index.html`.
 - The built manifest opens it at `ui/popup/index.html`.
@@ -97,7 +97,7 @@ From the release after 4.1.41, when a script in your extension holds the path a 
 
 A page no script names keeps the output path in the table above. `background.page` always ships as `background/index.html`.
 
-From the release after 4.1.41, a page in `pages/` that a script names with `getURL`, such as `pages/welcome/index.html`, is served compiled at that path too. Its source files are not copied.
+From 4.2.0, a page in `pages/` that a script names with `getURL`, such as `pages/welcome/index.html`, is served compiled at that path too. Its source files are not copied.
 
 ## Relative paths set from a moved page
 
@@ -111,7 +111,7 @@ image.src = "images/logo.png"; // requests sidebar/images/logo.png, a 404
 image.src = "/images/logo.png"; // requests images/logo.png
 ```
 
-Start the path with `/` so that it resolves from the extension root. From the release after 4.1.39, the build prints a `Runtime-risk` warning when the file exists at the old relative location only. The warning names the page, the path that the page requests, the path that the output holds, and the path to write.
+Start the path with `/` so that it resolves from the extension root. From 4.1.40, the build prints a `Runtime-risk` warning when the file exists at the old relative location only. The warning names the page, the path that the page requests, the path that the output holds, and the path to write.
 
 ## Referencing output files
 
@@ -126,8 +126,7 @@ Output: `chrome-extension://<extension-id>/icons/icon.png`
 
 ## Diagnostics and safety checks
 
-The resolver warns you when it cannot resolve a referenced path to a packaged asset (for example, nested `src/pages/...` or missing `public/` files after rewrite).  
-Extension.js de-duplicates warnings per file transform pass to reduce noise.
+The resolver warns you when it cannot resolve a referenced path to a packaged asset (for example, nested `src/pages/...` or missing `public/` files after rewrite).
 
 ## Important path rules
 

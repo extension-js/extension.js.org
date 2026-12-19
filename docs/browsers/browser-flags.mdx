@@ -96,9 +96,9 @@ export default {
 
 ## Template examples
 
-### `new-browser-flags`
+### `newtab-browser-flags`
 
-![new-browser-flags template screenshot](/images/examples/newtab-browser-flags/screenshot.png)
+![newtab-browser-flags template screenshot](/images/examples/newtab-browser-flags/screenshot.png)
 
 See browser flags in action with a new-tab extension that configures launch behavior.
 
@@ -156,7 +156,7 @@ export default {
   browser: {
     chrome: {
       browserFlags: ["--disable-web-security", "--auto-open-devtools-for-tabs"],
-      excludeBrowserFlags: ["--mute-audio"],
+      excludeBrowserFlags: ["--hide-scrollbars"],
     },
     firefox: {
       browserFlags: ["--devtools", "--new-instance"],
@@ -193,7 +193,6 @@ Extension.js applies these flags automatically when launching Chromium-family br
 | `--disable-features=InterestFeedContentSuggestions`        | Disable Discover feed on new tab page (NTP)                             |
 | `--disable-features=Translate`                             | Disable Chrome translation                                              |
 | `--hide-scrollbars`                                        | Hide scrollbars from screenshots                                        |
-| `--mute-audio`                                             | Mute any audio                                                          |
 | `--no-default-browser-check`                               | Disable default browser check prompt                                    |
 | `--ash-no-nudges`                                          | Avoid user education nudges                                             |
 | `--disable-search-engine-choice-screen`                    | Disable search engine choice screen                                     |
@@ -207,12 +206,15 @@ Extension.js applies these flags automatically when launching Chromium-family br
 | `--enable-features=SidePanelUpdates`                       | Ensure side panel is visible                                            |
 | `--disable-features=DisableLoadExtensionCommandLineSwitch` | Allow `--load-extension` at the command line                            |
 | `--disable-features=ExtensionDisableUnsupportedDeveloper`  | Keep unpacked extensions alive across `runtime.reload()` (Chromium 152+) |
+| `--disable-features=SafetyHubExtensionsOffStoreTrigger` | Stop Chromium 126+ from listing a reloaded unpacked extension as unsafe |
 | `--enable-unsafe-extension-debugging`                      | Allow Chrome DevTools Protocol (CDP) extension management (Chrome 126+) |
 | `--silent-debugger-extension-api`                          | Suppress the "X is debugging this browser" infobar                      |
 
+The launch mode adds one more flag. A headless launch gets `--mute-audio`. A headed window plays sound and gets `--disable-blink-features=AutomationControlled`, so sites do not read `navigator.webdriver` as true. A headed launch that passes `--enable-automation` skips it. `excludeBrowserFlags` removes either flag.
+
 ### The `debugger` permission changes two flags
 
-An extension that attaches `chrome.debugger` must handle the Cancel button on Chrome's debugging bar. From the release after 4.1.39, a session shows that bar when your manifest lists `debugger` under `permissions` or `optional_permissions`:
+An extension that attaches `chrome.debugger` must handle the Cancel button on Chrome's debugging bar. From 4.1.40, a session shows that bar when your manifest lists `debugger` under `permissions` or `optional_permissions`:
 
 - `--silent-debugger-extension-api` is left out, because that flag hides the bar.
 - `--disable-infobars` is passed, because it clears the notice that holds the bar back.
@@ -230,7 +232,7 @@ To hide the bar again, list `--silent-debugger-extension-api` under `browserFlag
 
 ### Always-on session flags
 
-Beyond the default table, every Chromium launch gets a fixed block of session-stability flags. They keep background timers, occluded windows, and renderer throttling from distorting automated and AI-driven sessions. `excludeBrowserFlags` cannot remove them:
+Beyond the default table, every Chromium launch gets a fixed block of session-stability flags. They keep background timers, occluded windows, and renderer throttling from distorting automated and AI-driven sessions. `excludeBrowserFlags` removes them with the same matching rule as the defaults, for example to drop `--disable-dev-shm-usage`:
 
 ```text
 --disable-background-timer-throttling
@@ -244,7 +246,7 @@ Beyond the default table, every Chromium launch gets a fixed block of session-st
 --disable-dev-shm-usage
 ```
 
-In `dev` mode only, Extension.js also wires the debugging channel with three flags: `--remote-debugging-port=<derived port>`, `--remote-debugging-address=127.0.0.1`, and `--remote-debugging-pipe`. Production-mode launches (`start`, `preview`) skip this trio.
+Every Chromium launch (`dev`, `start` and `preview`) also wires the debugging channel with three flags: `--remote-debugging-port=<derived port>`, `--remote-debugging-address=127.0.0.1` and `--remote-debugging-pipe`.
 
 ### Feature-switch merging
 
@@ -268,7 +270,7 @@ Chromium honors only the last occurrence of a repeated switch. Extension.js ther
 | Browser        | Usage                                    | More information                                                                       |
 | -------------- | ---------------------------------------- | -------------------------------------------------------------------------------------- |
 | Chrome         | `extension dev --browser=chrome`         | [Chrome Flags](https://peter.sh/experiments/chromium-command-line-switches/)           |
-| Edge           | `extension dev --browser=edge`           | [Edge Flags](https://docs.microsoft.com/en-us/deployedge/microsoft-edge-policies)      |
+| Edge           | `extension dev --browser=edge`           | [Edge policies](https://docs.microsoft.com/en-us/deployedge/microsoft-edge-policies)      |
 | Firefox        | `extension dev --browser=firefox`        | [Firefox Flags](https://developer.mozilla.org/en-US/docs/Mozilla/Command_Line_Options) |
 | Chromium-based | `extension dev --browser=chromium-based` | [Chromium Flags](https://peter.sh/experiments/chromium-command-line-switches/)         |
 | Gecko-based    | `extension dev --browser=gecko-based`    | Firefox-based browsers share the same flags as Firefox.                                |

@@ -22,17 +22,6 @@ keywords:
 - **分类重载**(full、service worker、content scripts，或仅通知的 page)：当运行时资产发生变化时使用
 - **编译器自动重启**：当入口结构发生变化时
 
-## 重载前置条件(devtools 设置对话框)
-
-在评估重载行为之前，请按照 Extension.js devtools **Confirm setup** 对话框中相同的检查项进行确认：
-
-| 设置步骤                                  | 为什么它对重载/HMR 很重要                                          |
-| ----------------------------------------- | ------------------------------------------------------------------ |
-| 在 `chrome://extensions` 中启用开发者模式 | 确保开发期间扩展运行时更新(包括 service worker 变更)能可靠地生效。 |
-| 接受 content scripts 的本地网络访问提示   | 当浏览器请求网络权限时，content-script 重载流程依赖此设置。        |
-
-如果跳过其中任一步，即使构建流水线正常，重载行为也可能表现不一致。
-
 ## 重载层级
 
 ### 1) 热模块替换(最快路径)
@@ -46,7 +35,7 @@ keywords:
 - 通过 [`userScripts` API](https://developer.chrome.com/docs/extensions/reference/api/userScripts) 注册的脚本
 - 在受支持的 content-script/运行时包装器中的 CSS 更新
 
-从 4.1.41 之后的版本起，页面的热更新代码只会进入页面引用的脚本。当 React、Vue 或 Svelte 负责刷新时，不会加入这段代码。
+从 4.2.0 起，页面的热更新代码只会进入页面引用的脚本。当 React、Vue 或 Svelte 负责刷新时，不会加入这段代码。
 
 ### 2) 分类重载
 
@@ -74,7 +63,7 @@ keywords:
 
 如果重载后浏览器仍然提供缓存的过期 service worker，dev 服务器会检测到版本不一致并自动重新同步扩展。你不需要手动移除再重新添加扩展来恢复。
 
-`full` 或 `service-worker` 重载会重启扩展。如果扩展确认了这次重载，却没有在 15 秒内重新连接，dev 会话会打印一条警告。这一行会说扩展 `has not come back since, so this edit may not be live`。请在浏览器里重新加载扩展。需要 4.1.39 之后的版本。
+`full` 或 `service-worker` 重载会重启扩展。如果扩展确认了这次重载，却没有在 15 秒内重新连接，dev 会话会打印一条警告。这一行会说扩展 `has not come back since, so this edit may not be live`。请在浏览器里重新加载扩展。需要 4.1.40 或更新版本。
 
 重启得慢不等于重启丢了。如果扩展在这条警告之后重新连上，会话会再打印一行。`is back after 22s, so this edit is live. Nothing to reload.` 表示 worker 运行的是当前构建。如果 worker 回来时运行的是更早的构建，这一行会说这次修改没有生效，并请你在浏览器里重新加载扩展。
 
@@ -93,9 +82,9 @@ keywords:
 - 在 `pages/` 或 `scripts/` 下添加了文件
 - `.env` 文件发生变化
 
-从 4.1.41 之后的版本开始，在 `pages/` 或 `scripts/` 下删除或重命名文件时，以及脚本移到另一个 manifest 键时，会话也会重启。重启会移除已不存在的入口的输出。
+从 4.2.0 开始，在 `pages/` 或 `scripts/` 下删除或重命名文件时，以及脚本移到另一个 manifest 键时，会话也会重启。重启会移除已不存在的入口的输出。
 
-从 4.1.41 之后的版本起，启动时缺失的页面脚本或样式表被创建后，会话也会重启。运行中的会话会自行重启。
+从 4.2.0 起，启动时缺失的页面脚本或样式表被创建后，会话也会重启。运行中的会话会自行重启。
 
 只有一种变更仍然需要你来重启：编辑 `extension.config.*`。会话会继续使用启动时读到的配置，并打印一条警告。请停止会话，重新运行 `extension dev`。
 
@@ -113,7 +102,7 @@ keywords:
 | HTML 脚本/样式引用更新 | 会话自行重启 |
 | manifest 入口列表更新 | 会话自行重启 |
 | watch 期间在 `pages/` 或 `scripts/` 添加文件 | 会话自行重启 |
-| watch 期间在 `pages/` 或 `scripts/` 删除或重命名文件 | 会话自行重启（从 4.1.41 之后的版本开始） |
+| watch 期间在 `pages/` 或 `scripts/` 删除或重命名文件 | 会话自行重启（从 4.2.0 开始） |
 | 编辑 `extension.config.*` | 需要重启 |
 
 ## Safari
@@ -164,7 +153,7 @@ scripts/
   DOM。这是开发期的便利功能。
 </Note>
 
-从 4.1.39 之后的版本起，重放在 Firefox 上也生效。修改一个用 `scripting.executeScript` 注入的文件后，新的内容会在已打开的标签页里运行。这次修改没有重新加载任何页面时，终端会说明：
+从 4.1.40 起，重放在 Firefox 上也生效。修改一个用 `scripting.executeScript` 注入的文件后，新的内容会在已打开的标签页里运行。这次修改没有重新加载任何页面时，终端会说明：
 
 ```text
 Ran scripts/highlight.js again in 2 open tabs, with no page reload.
@@ -172,7 +161,7 @@ Ran scripts/highlight.js again in 2 open tabs, with no page reload.
 
 ## 浏览器控制台里的内容
 
-从 4.2.0 之后的版本起，dev 运行时在浏览器控制台中为失败或警告打印的行，会以 [错误码表](/zh-Hans/docs/contracts/error-codes) 中的一个代码开头：
+从 4.3.0 起，dev 运行时在浏览器控制台中为失败或警告打印的行，会以 [错误码表](/zh-Hans/docs/contracts/error-codes) 中的一个代码开头：
 
 ```text
 Extension.js W_RELOAD_NOT_APPLIED: the page could not accept hot updates, so an edit shows after the page is reloaded.

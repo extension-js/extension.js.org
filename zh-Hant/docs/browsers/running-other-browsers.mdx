@@ -23,7 +23,7 @@ keywords:
 執行熱門的 Chromium 與 Gecko 分支,可以用名稱(Extension.js
 會為你定位已安裝的執行檔)或提供明確的執行檔路徑。
 
-從同一份 Extension.js 工作流程測試 Brave、Opera、Vivaldi、Yandex、Waterfox 與 LibreWolf。直接指定分支名稱,或在 `dev`、`start` 與 `preview` 中透過執行檔旗標與 `extension.config.*` 指向任何自訂執行檔。
+從同一份 Extension.js 工作流程測試 Brave、Opera、Vivaldi、Yandex、Waterfox、LibreWolf、Zen 與 Floorp。直接指定分支名稱,或在 `dev`、`start` 與 `preview` 中透過執行檔旗標與 `extension.config.*` 指向任何自訂執行檔。
 
 ## 依名稱執行分支
 
@@ -37,6 +37,8 @@ keywords:
 | `yandex`    | Chromium | 是       |
 | `waterfox`  | Gecko    | 是       |
 | `librewolf` | Gecko    | 是       |
+| `zen`       | Gecko    | 是       |
+| `floorp`    | Gecko    | 是       |
 
 ```bash
 npx extension@latest dev --browser=brave
@@ -50,7 +52,7 @@ npx extension@latest dev --browser=waterfox
 
 <Note>
   `dev`、`build`、`start` 與 `preview` 的說明輸出都會列出所有分支名稱。`start`
-  與 `preview` 的清單沒有 `safari` 與 `webkit-based`,因為這兩個指令按設計就拒絕
+  與 `preview` 的清單沒有 `safari`、`webkit-based` 與 `chromium-emulator`。這兩個指令按設計就拒絕
   Safari 目標。
 </Note>
 
@@ -61,9 +63,9 @@ npx extension@latest dev --browser=waterfox
 - `--chromium-binary <path>`
 - `--gecko-binary <path>`(別名:`--firefox-binary <path>`)
 
-執行檔旗標會取代 Extension.js 為同一引擎的瀏覽器所啟動的執行檔。在 4.3.0 中,另一種引擎的執行檔旗標會被忽略,執行的是你指定的瀏覽器。
+執行檔旗標會取代 Extension.js 為同一引擎的瀏覽器所啟動的執行檔。
 
-從 4.3.0 之後的版本起,執行檔旗標不會再被忽略:
+從 4.4.0 起,執行檔旗標不會再被忽略:
 
 - 沒有 `--browser` 時,只傳 `--gecko-binary` 會執行 `gecko-based`。只傳 `--chromium-binary` 時,瀏覽器名稱維持為 `chromium`。
 - 與另一種引擎的 `--browser` 一起傳入時,例如 `--browser firefox --chromium-binary <path>`,命令會在開始任何工作之前失敗,並以 `E_INVALID_OPTION` 和狀態 `usage` 回應。
@@ -86,7 +88,7 @@ npx extension@latest dev --browser=waterfox
 | `commands.<name>.chromiumBinary`  | 設定特定指令使用的自訂 Chromium 執行檔。 |
 | `commands.<name>.geckoBinary`     | 設定特定指令使用的自訂 Gecko 執行檔。    |
 
-從 4.3.0 之後的版本開始，在設定檔中設定的執行檔遵循以下規則：
+從 4.4.0 開始，在設定檔中設定的執行檔遵循以下規則：
 
 - 它在旗標之後、執行檔變數之前讀取。
 - 當該路徑不存在或無法執行時，錯誤會列出設定鍵和檔案，例如 `browser.chrome.chromiumBinary in extension.config.js`。
@@ -175,12 +177,7 @@ export default {
 
 ## 目標對應行為
 
-執行檔提示會對應到引擎目標:
-
-- `chromiumBinary` → `chromium-based`
-- `geckoBinary` / `firefoxBinary` → `gecko-based`
-
-如果兩者都提供,Extension.js 會優先解析 Chromium 執行檔。
+沒有 `--browser` 時,`--gecko-binary` 會執行 `gecko-based`,`--chromium-binary` 則保留 `chromium`。同時傳入兩個旗標需要加上 `--browser chromium-based,gecko-based`。設定鍵從不決定要執行哪個瀏覽器。
 
 ## 可用的瀏覽器
 
@@ -230,7 +227,7 @@ FIREFOX_BINARY="/path/to/firefox" npx extension@latest dev --browser=firefox
 | `edge`     | `EDGE_BINARY`                                                 |
 | `firefox`  | `FIREFOX_BINARY`                                              |
 
-從 4.1.39 之後的版本起,每個瀏覽器都依同一個順序解析執行檔。先是旗標,接著是變數、受管理的執行檔,最後是系統安裝。
+從 4.1.40 起,每個瀏覽器都依同一個順序解析執行檔。先是旗標,接著是設定鍵、變數、受管理的執行檔,最後是系統安裝。
 
 若該路徑不存在或無法執行,啟動會以 `E_BROWSER_BINARY_INVALID` 失敗,而不會靜默回退。身分卡片會寫明選定執行檔的那個變數,例如 `(pinned with EDGE_BINARY)`。見[執行檔如何選定](/zh-Hant/docs/browsers/browsers-available#執行檔如何選定)。
 

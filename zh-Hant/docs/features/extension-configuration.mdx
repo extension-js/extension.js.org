@@ -41,8 +41,9 @@ keywords:
 | `folders`           | 特殊資料夾所在的位置，或用 `false` 關掉其中一個，可依瀏覽器與依指令覆寫。 |
 | `config`            | 用來擴充／覆寫產生出的 Rspack 設定的 hook。會收到目標瀏覽器、模式與命令。 |
 | `configResolved`    | 在 Rspack 設定最終確定、所有 loader 規則都已掛上之後執行的 hook。 |
+| `registerCssPropertiesOnPage` | 把 content script 的 `@property` 註冊寫入頁面文件，因為 shadow root 不會註冊它們。設為 `false` 可讓它們不進入頁面。 |
 
-沒有任何地方讀取的鍵會印出一則警告。從 4.2.0 之後的版本起，同樣的檢查會向下深入一層，作用於每個 `commands.<cmd>` 與 `browser.<vendor>` 區塊。像 `commands.dev.browserFlag` 這樣的拼寫錯誤會印出一則帶完整路徑的警告，有相近的鍵時還會給出它很可能想寫的那個鍵。
+沒有任何地方讀取的鍵會印出一則警告。從 4.3.0 起，同樣的檢查會向下深入一層，作用於每個 `commands.<cmd>` 與 `browser.<vendor>` 區塊。像 `commands.dev.browserFlag` 這樣的拼寫錯誤會印出一則帶完整路徑的警告，有相近的鍵時還會給出它很可能想寫的那個鍵。
 ### 型別安全的設定
 
 Extension.js 從 `extension` 套件匯出 `FileConfig` 型別，讓編輯器能對你的設定自動完成與型別檢查。用 JSDoc `@type` 標籤標註匯出——它可在 `extension.config.js`、`.mjs` 與 `.cjs` 中運作,且不需要建置步驟：
@@ -61,9 +62,9 @@ export default {
 `extension.config.*` 在 Node 中執行，應該從 `process.env.*` 讀取值。
 
 - Extension.js 在評估 `extension.config.*` 之前，會依由弱到強的順序預先載入 env 檔：`.env.defaults`、`.env`、`.env.local`，以及目前執行模式的檔案。每個存在的檔案都會載入，而 shell 匯出的變數永遠優先。
-- 從 4.1.41 之後的版本起，模式檔案對 `dev` 是 `.env.development`，對 `build`、`start` 與 `preview` 是 `.env.production`。更早的版本對每個指令都讀取 `.env.development`。見[環境變數](/zh-Hant/docs/features/environment-variables)。
-- 從 4.1.41 之後的版本起，`.env.<mode>.local` 在模式檔案之後載入。
-- `build`、`start` 與 `preview` 也會載入瀏覽器的檔案，例如 `.env.chrome`。從 4.2.0 之後的版本起，`dev` 也會載入它們。
+- 從 4.2.0 起，模式檔案對 `dev` 是 `.env.development`，對 `build`、`start` 與 `preview` 是 `.env.production`。更早的版本對每個指令都讀取 `.env.development`。見[環境變數](/zh-Hant/docs/features/environment-variables)。
+- 從 4.2.0 起，`.env.<mode>.local` 在模式檔案之後載入。
+- `build`、`start` 與 `preview` 也會載入瀏覽器的檔案，例如 `.env.chrome`。從 4.3.0 起，`dev` 也會載入它們。
 - 設定因此看到 bundle 取得的值。它每個指令只執行一次。
 - 它會先檢查專案資料夾。
 - 在 monorepo 中，若 Extension.js 找不到專案本地的 `.env*`，會 fallback 到最近的 workspace 根目錄，也就是包含 `pnpm-workspace.yaml` 的資料夾。
@@ -160,7 +161,7 @@ export default {
 - `extensions`、`transpilePackages` 與 `perfBudgets` 在每個指令上都依由弱到強分層：頂層，接著是 `browser.<vendor>`，接著是 `commands.<cmd>`，最後是 CLI 旗標。
 - `define` 在同樣的層上逐鍵合併：頂層，接著是 `browser.<vendor>`，接著是 `dev`、`start` 與 `build` 上的 `commands.<cmd>`。
 - `folders` 從不逐鍵合併。`browser.<vendor>.folders` 取代頂層物件，`dev`、`start` 與 `build` 上的 `commands.<cmd>.folders` 則同時取代這兩者。
-- `commands.build.browser`、`commands.start.browser` 與 `commands.preview.browser` 決定這些指令的目標瀏覽器。`--browser` 旗標仍然優先。不是受支援瀏覽器的名稱會讓指令停止。從 4.1.41 之後的版本起，這項拒絕帶有代碼 `E_UNSUPPORTED_BROWSER`。
+- `commands.build.browser`、`commands.start.browser` 與 `commands.preview.browser` 決定這些指令的目標瀏覽器。`--browser` 旗標仍然優先。不是受支援瀏覽器的名稱會讓指令停止。從 4.2.0 起，這項拒絕帶有代碼 `E_UNSUPPORTED_BROWSER`。
 - `start` 指令會在內部依序執行 `build` 與 `preview`。Extension.js 會套用 `commands.start` 中的設定，包括 `profile`、`browserFlags` 與 `startingUrl` 等瀏覽器啟動選項。你也可以把建置專屬的設定放在 `commands.build`。
 
 #### 指令共用能力
@@ -196,11 +197,14 @@ export default {
 | `zipSourceInclude` | 從 4.4.3 起。從專案資料夾讀取的 glob，指定即使被 `.gitignore` 忽略也要放進原始碼壓縮檔的檔案，與 `--zip-source-include` 相同。從 4.4.4 起，它也能帶回預設不打包的代理與編輯器設定。模式可以用 `../` 走出專案。env 檔案、金鑰、`node_modules` 和建置輸出仍然不會進入。 |
 | `zipSourceExclude` | 從 4.4.3 起。從專案資料夾讀取的 glob，指定原始碼壓縮檔不帶的檔案，與 `--zip-source-exclude` 相同。exclude 優先於 include。 |
 | `zipFilename` | 同時命名兩個壓縮檔，與 `--zip-filename` 相同。發佈壓縮檔一定會附加瀏覽器名稱，原始碼壓縮檔則是不帶瀏覽器的 `<name>-source.zip`。從 4.4.3 起，它接受 `{name}`、`{version}`、`{versionName}` 和 `{browser}` 這幾個 token。見 [Zip 行為](/zh-Hant/docs/commands/build#zip-行為)。 |
-| `zipDir`      | 從 4.1.39 之後的版本起。設定兩個壓縮檔所在的資料夾，與 `--zip-dir` 相同。路徑相對於專案根目錄，也可以是絕對路徑。 |
-| `sourceMaps`  | 從 4.1.39 之後的版本起。在正式建置的每個腳本與樣式表旁邊寫出一個 `.map` 檔，與 `--source-maps` 相同。這些 map 不會進入 ZIP 檔。預設值是 `false`。 |
-| `silent`      | 減少建置記錄輸出，與 `--silent` 相同。從 4.1.41 之後的版本開始，建置成功時什麼都不印出。警告保留在 `build-summary.json` 裡，錯誤仍然會印出。                              |
+| `zipDir`      | 從 4.1.40 起。設定兩個壓縮檔所在的資料夾，與 `--zip-dir` 相同。路徑相對於專案根目錄，也可以是絕對路徑。 |
+| `sourceMaps`  | 從 4.1.40 起。在正式建置的每個腳本與樣式表旁邊寫出一個 `.map` 檔，與 `--source-maps` 相同。這些 map 不會進入 ZIP 檔。預設值是 `false`。 |
+| `silent`      | 減少建置記錄輸出，與 `--silent` 相同。從 4.2.0 開始，建置成功時什麼都不印出。警告保留在 `build-summary.json` 裡，錯誤仍然會印出。                              |
 | `verbosity`   | 從 4.4.3 起。指令印出多少內容：`silent`、`error`、`warn`、`info` 或 `debug`，與 `--verbosity` 相同。這個鍵只在 `commands.build`、`commands.dev`、`commands.start` 與 `commands.preview` 下讀取，頂層不讀取。旗標與 `EXTENSION_VERBOSITY` 優先於它。 |
 | `perfBudgets` | 為建置覆寫頂層依類別設定的資源預算。            |
+| `outDir`      | 把建置寫到 `<outDir>/<browser>` 而不是 `dist/<browser>`，與 `--out-dir` 相同。相對於專案根目錄。 |
+| `addonLint`   | 對 Firefox 正式建置執行 addons-linter，並把結果以警告印出。需要安裝 `addons-linter`。預設 `true`。 |
+| `minify`      | 在正式建置中壓縮第一方程式碼。除了 `opera` 以外，所有目標預設 `true`。 |
 
 #### `dev` 指令能力
 
@@ -283,9 +287,9 @@ export default {
 ```
 
 - 檔案落到輸出路徑時不加雜湊。不是腳本的檔案會原樣產出，就像 `public/` 裡的檔案一樣。
-- 從 4.1.39 之後的版本起，正式建置會壓縮 `include` 複製的 `.js`、`.mjs` 或 `.cjs` 檔案。它縮短名稱並去掉註解，不改寫任何陳述式。`chrome.scripting.executeScript` 從這個檔案讀到的值不變，`/*!` 標頭註解也會保留。`.min.js` 檔案保持原樣。
+- 從 4.1.40 起，正式建置會壓縮 `include` 複製的 `.js`、`.mjs` 或 `.cjs` 檔案。它縮短名稱並去掉註解，不改寫任何陳述式。`chrome.scripting.executeScript` 從這個檔案讀到的值不變，`/*!` 標頭註解也會保留。`.min.js` 檔案保持原樣。
 - 在 `dev` 中，對來源檔的修改會在下一次編譯時落地。
-- 從 4.2.0 之後的版本起，`dev` 會監看啟動時還不存在的來源檔。
+- 從 4.3.0 起，`dev` 會監看啟動時還不存在的來源檔。
 - 該來源檔出現之後，會在下一次編譯時發布。
 - 來源檔不存在會讓建置失敗。
 - 輸出路徑是絕對路徑、逃出擴充功能根目錄，或者是 `manifest.json`，同樣會讓建置失敗。
@@ -339,7 +343,7 @@ export default {
 
 ### Rspack 設定
 
-需要進階的 bundler 客製化？使用 `config` 來修補產生出的 Rspack 設定。`config` 執行時，`config.module.rules` 已經填好：
+需要進階的 bundler 客製化？使用 `config` 來修補產生出的 Rspack 設定。`config` 在 Extension.js 掛上它的 loader 規則之前執行，所以 `config.module.rules` 裡只有你新增的規則：
 
 ```js
 export default {
@@ -353,7 +357,7 @@ export default {
 };
 ```
 
-從 4.1.41 之後的版本起，`config` 函式若回傳設定以外的任何東西，例如 `undefined` 或 promise，執行會以 `E_CONFIG_LOAD` 停止。請以 `return config` 結束函式。
+從 4.2.0 起，`config` 函式若回傳設定以外的任何東西，例如 `undefined` 或 promise，執行會以 `E_CONFIG_LOAD` 停止。請以 `return config` 結束函式。
 
 `config` 也可以是物件，Extension.js 會把它合併到產生出的設定之上。
 
@@ -388,7 +392,7 @@ Rspack 依照從最後一條規則到第一條規則的順序執行相符規則�
 
 `config` 中的規則只能新增 loader，不能移除 loader。SWC 仍會在你的 loader 之後編譯你的腳本。要修改 Extension.js 掛上的規則，請在 `configResolved` 中編輯 `config.module.rules`。
 
-從 4.1.41 之後的版本起，content script wrapper 最後執行。更早的版本在你的 loader 之前執行它，所以 loader 讀到的是包裹後的文字，除非它設定了 `enforce: "pre"`。
+從 4.2.0 起，content script wrapper 最後執行。更早的版本在你的 loader 之前執行它，所以 loader 讀到的是包裹後的文字，除非它設定了 `enforce: "pre"`。
 
 #### hook 上下文
 
@@ -407,7 +411,7 @@ export default {
 
 `extension` 套件為這個引數匯出了 `ConfigHookContext` 型別。只接收一個引數的 hook 仍然可以正常運作。
 
-從 4.1.39 之後的版本起，上下文還帶有 `rspack`，也就是本次執行用來編譯的 bundler。它和 `@rspack/core` 以 `rspack` 匯出的是同一個物件。請從它上面取 plugin 類別，不要在設定檔裡匯入 `@rspack/core`。你的專案可能沒有這個套件，也可能裝的是另一個版本：
+從 4.1.40 起，上下文還帶有 `rspack`，也就是本次執行用來編譯的 bundler。它和 `@rspack/core` 以 `rspack` 匯出的是同一個物件。請從它上面取 plugin 類別，不要在設定檔裡匯入 `@rspack/core`。你的專案可能沒有這個套件，也可能裝的是另一個版本：
 
 ```js
 export default {

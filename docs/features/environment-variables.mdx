@@ -37,9 +37,9 @@ Both paths matter depending on where you read your variables.
 
 ## Template examples
 
-### `new-env`
+### `newtab-env`
 
-![new-env template screenshot](/images/examples/newtab-env/screenshot.png)
+![newtab-env template screenshot](/images/examples/newtab-env/screenshot.png)
 
 See environment variables in action with a new-tab extension that reads `EXTENSION_PUBLIC_*` values.
 
@@ -105,12 +105,12 @@ Repository: [extension-js/templates/content-env](https://github.com/extension-js
 
 ### Extension bundles (compile time)
 
-When building your extension, the compiler reads the env files in your extension package folder that match the browser and mode. From the release after 4.1.41, it reads every matching file, and a stronger file overrides a weaker one key by key. Earlier releases read only the strongest match. Strongest first:
+When building your extension, the compiler reads the env files in your extension package folder that match the browser and mode. From 4.2.0, it reads every matching file, and a stronger file overrides a weaker one key by key. Earlier releases read only the strongest match. Strongest first:
 
 1. `.env.[browser].[mode]` (for example, `.env.chrome.development`)
 2. `.env.[browser]`
 3. Engine-family variants of the two above (see the note below)
-4. `.env.[mode].local` (from the release after 4.1.41)
+4. `.env.[mode].local` (from 4.2.0)
 5. `.env.[mode]`
 6. `.env.local`
 7. `.env`
@@ -127,7 +127,7 @@ From 4.2.0, an env file that is a folder or cannot be read stops the build with 
 
 If env files exist next to your project but none match the current browser and mode, the build prints a warning naming the files it found and the candidates it looked for, so a misspelled browser suffix fails loudly instead of silently shipping without values. A file named for another mode or browser, such as `.env.development` in a production build, is left alone without a warning, and the warning calls the values undefined only when nothing else, such as `extension.config.js`, defined them.
 
-From the release after 4.2.0, a file whose name ends in the extension of a file the build ships or compiles, such as `.env.css` or `.env.side.html`, is not an env file, and neither is `.envrc`. The endings, matched in any letter case, are pages (`html`, `htm`), stylesheets (`css`, `scss`, `sass`, `less`, `styl`), scripts and components (`js`, `mjs`, `cjs`, `jsx`, `ts`, `mts`, `cts`, `tsx`, `vue`, `svelte`), data and text (`json`, `json5`, `jsonc`, `xml`, `yml`, `yaml`, `toml`, `md`, `txt`), images (`png`, `jpg`, `jpeg`, `gif`, `svg`, `webp`, `avif`, `ico`, `bmp`), fonts (`woff`, `woff2`, `ttf`, `otf`, `eot`), media (`mp3`, `mp4`, `webm`, `ogg`, `wav`), plus `map`, `wasm`, `pdf`, and `zip`. Those files are assets that start with `.env`, so the warning no longer names them or fires for them alone. A name that ends in a browser or a mode, such as `.env.chrome` or `.env.production`, always counts as an env file.
+From 4.3.0, a file whose name ends in the extension of a file the build ships or compiles, such as `.env.css` or `.env.side.html`, is not an env file, and neither is `.envrc`. The endings, matched in any letter case, are pages (`html`, `htm`), stylesheets (`css`, `scss`, `sass`, `less`, `styl`), scripts and components (`js`, `mjs`, `cjs`, `jsx`, `ts`, `mts`, `cts`, `tsx`, `vue`, `svelte`), data and text (`json`, `json5`, `jsonc`, `xml`, `yml`, `yaml`, `toml`, `md`, `txt`), images (`png`, `jpg`, `jpeg`, `gif`, `svg`, `webp`, `avif`, `ico`, `bmp`), fonts (`woff`, `woff2`, `ttf`, `otf`, `eot`), media (`mp3`, `mp4`, `webm`, `ogg`, `wav`), plus `map`, `wasm`, `pdf`, and `zip`. Those files are assets that start with `.env`, so the warning no longer names them or fires for them alone. A name that ends in a browser or a mode, such as `.env.chrome` or `.env.production`, always counts as an env file.
 
 ### Secrets never take the `EXTENSION_PUBLIC_` prefix
 
@@ -143,7 +143,7 @@ If no matching file exists next to the project, Extension.js repeats the same se
 
 ### `extension.config.*` (Node, before your configuration runs)
 
-`extension.config.js` / `.mjs` / `.cjs` runs in Node. Before Extension.js evaluates the file, it preloads a **small** set of files into `process.env` so the configuration can read them. From the release after 4.1.41, the last file follows the command that runs. `dev` reads the development file. `build`, `start`, and `preview` read the production file.
+`extension.config.js` / `.mjs` / `.cjs` runs in Node. Before Extension.js evaluates the file, it preloads a **small** set of files into `process.env` so the configuration can read them. From 4.2.0, the last file follows the command that runs. `dev` reads the development file. `build`, `start`, and `preview` read the production file.
 
 | Order         | `dev`                    | `build`, `start`, `preview`                   |
 | ------------- | ------------------------ | --------------------------------------------- |
@@ -152,21 +152,21 @@ If no matching file exists next to the project, Extension.js repeats the same se
 | 3             | `.env.local`             | `.env.local`                                  |
 | 4             | `.env.development`       | `.env.production`                             |
 | 5             | `.env.development.local` | `.env.production.local`                       |
-| 6 (strongest) | The browser's files, from the release after 4.2.0 | The browser's files, as the bundle reads them |
+| 6 (strongest) | The browser's files, from 4.3.0 | The browser's files, as the bundle reads them |
 
 Every file that exists loads, and a later file overrides the values of an earlier one. A variable your shell or CI exported always wins over every file. An `.mjs` config that reads `import.meta.env` sees the same winners as `process.env`. `build --mode development` reads the development files.
 
 A build no longer reads `.env.development`. A key that exists only in that file is `undefined` in the configuration of `build`, `start`, and `preview`. Releases up to 4.1.41 preloaded `.env.development` for every command, so a build configuration read development values.
 
-From the release after 4.1.41, `build`, `start`, and `preview` also preload the browser's files, such as `.env.chrome` and `.env.chrome.production`. The configuration then sees the same values as the bundle. Releases up to 4.2.0 loaded the `dev` configuration before they knew the browser, so `dev` read no browser file. From the release after 4.2.0, `dev` reads the browser's files on its first load of the configuration, such as `.env.chrome` and `.env.chrome.development`.
+From 4.2.0, `build`, `start`, and `preview` also preload the browser's files, such as `.env.chrome` and `.env.chrome.production`. The configuration then sees the same values as the bundle. Releases up to 4.2.0 loaded the `dev` configuration before they knew the browser, so `dev` read no browser file. From 4.3.0, `dev` reads the browser's files on its first load of the configuration, such as `.env.chrome` and `.env.chrome.development`.
 
-From the release after 4.1.41, `extension.config.js` runs once per command. When the configuration names the browser itself, it can run a second time. That happens only if the browser's files change a variable it read.
+From 4.2.0, `extension.config.js` runs once per command. When the configuration names the browser itself, it can run a second time. That happens only if the browser's files change a variable it read.
 
 You can also rely on bundle-time env (described above) to inject `EXTENSION_PUBLIC_*` values into extension code.
 
 **Workspace fallback:** If none of those files exist in the extension package folder, the same preload runs from the nearest folder containing `pnpm-workspace.yaml` (same constraint as above).
 
-From the release after 4.1.41, a package whose only env file is `.env.defaults` falls back the same way. The root `.env.defaults` loads first, and the package's own `.env.defaults` wins key by key.
+From 4.2.0, a package whose only env file is `.env.defaults` falls back the same way. The root `.env.defaults` loads first, and the package's own `.env.defaults` wins key by key.
 
 ## Built-in environment variables
 
@@ -182,14 +182,14 @@ Extension.js injects built-in variables at compile time, so browser and mode are
 | `MODE`                     | Short mode alias.                                                                         |
 | `NODE_ENV`                 | Node environment aligned to compiler mode (`development` / `production`).                 |
 
-All built-ins above are available through both `process.env.*` and `import.meta.env.*`.
+All built-ins above are available through both `process.env.*` and `import.meta.env.*`, except `NODE_ENV`, which only `process.env.NODE_ENV` provides.
 
 Extension.js replaces these names with their values at compile time. The replacement covers your files and every dependency in the bundle. A dependency that reads `process.env.MODE` or `process.env.BROWSER` therefore gets the build mode or the browser target. Three more names get the same treatment:
 
 - A `global` that the code does not declare becomes `globalThis`.
 - `import.meta.dirname` and `import.meta.filename` become `undefined`.
 
-From the release after 4.1.41, a `.env` file that sets `EXTENSION_PUBLIC_BROWSER`, `EXTENSION_BROWSER`, `EXTENSION_PUBLIC_MODE`, or `EXTENSION_MODE` to another value prints a `W_ENV_NAME_RESERVED` warning that names the file. The build target wins, so the file value is ignored.
+From 4.2.0, a `.env` file that sets `EXTENSION_PUBLIC_BROWSER`, `EXTENSION_BROWSER`, `EXTENSION_PUBLIC_MODE`, or `EXTENSION_MODE` to another value prints a `W_ENV_NAME_RESERVED` warning that names the file. The build target wins, so the file value is ignored.
 
 ## Environment variable inventory
 
@@ -230,7 +230,7 @@ From the release after 4.1.41, a `.env` file that sets `EXTENSION_PUBLIC_BROWSER
 | `EXTENSION_OUTPUT`                | Force machine output (`json` or `ndjson`); human stdout goes quiet, any other value means pretty                                             | Same effect as `--output` for wrapped invocations                             |
 | `EXTENSION_CLI_NO_BROWSER`        | Disable browser launch from CLI (`1` to set)                                                                                                 | Equivalent to `--no-browser` flag                                             |
 | `EXTENSION_NO_UPDATE_CHECK`       | Turn off the update check of `dev`, `start`, `preview`, and `build` (`1` to set). `NO_UPDATE_NOTIFIER=1` does the same. See [Update check](/docs/features/telemetry-and-privacy#update-check) | Quiet runs on a closed network |
-| `EXTENSION_INSTANCE_ID`           | Pin the dev-session instance id instead of generating one. `EXTENSION_DEV_INSTANCE_ID` and `EXTJS_INSTANCE_ID` are accepted aliases. From the release after 4.2.0, the dev server no longer sets this variable, `EXTENSION_CONTROL_PORT`, or the `EXTENSION_DEV_SERVER_*` variables in its own process | Stable session identity for harnesses that attach to a run |
+| `EXTENSION_INSTANCE_ID`           | Pin the dev-session instance id instead of generating one. `EXTENSION_DEV_INSTANCE_ID` and `EXTJS_INSTANCE_ID` are accepted aliases. From 4.3.0, the dev server no longer sets this variable, `EXTENSION_CONTROL_PORT`, or the `EXTENSION_DEV_SERVER_*` variables in its own process | Stable session identity for harnesses that attach to a run |
 | `EXTENSION_WATCH_POLL`            | Switch file watching to polling (`true` to set)                                                                                              | Network drives and containers where inotify events do not arrive              |
 | `EXTENSION_WATCH_POLL_INTERVAL`   | Polling interval in ms when polling is on (default `1000`)                                                                                   | Tune rebuild latency against CPU cost                                         |
 | `EXTENSION_TMP_PROFILE_MAX_AGE_HOURS` | Age in hours before ephemeral managed profiles are swept on launch (default `12`)                                                        | Keep or reclaim temp profiles faster in CI                                    |
@@ -243,9 +243,7 @@ From the release after 4.1.41, a `.env` file that sets `EXTENSION_PUBLIC_BROWSER
 | `CHROME_FOR_TESTING_PATH`         | Absolute path to a Chrome for Testing binary for `--browser=chrome`. Read first                                                             | A CI image that ships Chrome for Testing                                      |
 | `CHROMIUM_BINARY`                 | Absolute path to the binary to launch for `--browser=chromium` and `--browser=chrome`                                                        | A system or self-built Chromium                                               |
 | `FIREFOX_BINARY`                  | Absolute path to the Firefox binary to launch for `--browser=firefox`                                                                        | Firefox Developer Edition, or a CI image that ships Firefox                   |
-| `EXTENSION_DEV_NO_BROWSER`        | Disable browser launch in dev server                                                                                                         | Monorepo watch without browser spawns                                         |
 | `EXTENSION_NO_RELOAD`             | Skip content-script reload runtime in dev                                                                                                    | Equivalent to `extension dev --no-reload`                                     |
-| `EXTENSION_DEV_DRY_RUN`           | Skip dev server startup (return early)                                                                                                       | Smoke-testing CLI wiring                                                      |
 | `EXTENSION_BROWSER_FLAGS`         | Extra launch flags appended to every launched browser (whitespace-separated; applied after config `browserFlags`, so the environment wins)   | CI/harness flags like `--headless=new` without touching `extension.config.js` |
 | `EXTENSION_ALLOW_INSTALL_SCRIPTS` | Run lifecycle scripts during dependency auto-install (`true` to set); auto-install passes `--ignore-scripts` by default for safety           | Projects whose dependencies genuinely need postinstall scripts                |
 | `EXTENSION_JS_PACKAGE_MANAGER`    | Name the manager for the automatic dependency install: `npm`, `pnpm`, `yarn`, `bun`, or `deno`. A lockfile or a `packageManager` field in the project wins over it ([order](/docs/commands/dev#automatic-dependency-install)) | Machines that run the CLI outside a package manager script |
@@ -253,7 +251,7 @@ From the release after 4.1.41, a `.env` file that sets `EXTENSION_PUBLIC_BROWSER
 | `EXT_BROWSERS_CACHE_DIR`          | Override managed browser cache folder                                                                                                        | Custom CI cache paths                                                         |
 | `EXTENSION_INSTALL_TIMEOUT_MS`    | Time limit for the browser installer that `extension install` runs, in whole milliseconds. From 4.2.0, 30 minutes by default                | A slow CI network                                                             |
 
-From the release after 4.1.39, every browser resolves its binary in one order. The binary flag comes first, then the variable, the managed binary, and the system install. A variable that names a missing or non-executable path fails the launch with `E_BROWSER_BINARY_INVALID`. See [How the binary is chosen](/docs/browsers/browsers-available#how-the-binary-is-chosen).
+From 4.1.40, every browser resolves its binary in one order. The binary flag comes first, then the variable, the managed binary, and the system install. A variable that names a missing or non-executable path fails the launch with `E_BROWSER_BINARY_INVALID`. See [How the binary is chosen](/docs/browsers/browsers-available#how-the-binary-is-chosen).
 
 ### Telemetry control variables
 
@@ -265,7 +263,7 @@ From the release after 4.1.39, every browser resolves its binary in one order. T
 | `EXTENSION_TELEMETRY_SAMPLE_RATE` | Sampling rate for `command_executed` (0.0–1.0)  | `0.2`   |
 | `EXTENSION_TELEMETRY_MAX_EVENTS`  | Maximum events emitted per CLI process          | `3`     |
 | `EXTENSION_TELEMETRY_DEBOUNCE_MS` | Deduplication window for identical event tuples (ms)    | `60000` |
-| `EXTENSION_TELEMETRY_TIMEOUT_MS`  | HTTP timeout for telemetry requests (ms)        | `300`   |
+| `EXTENSION_TELEMETRY_TIMEOUT_MS`  | HTTP timeout for telemetry requests (ms)        | `2000`  |
 | `EXTENSION_TELEMETRY_DEBUG`       | Print telemetry payloads to stderr (`1` to set) | unset   |
 | `EXTENSION_TELEMETRY_AUDIT_MAX_BYTES` | Local audit log rotation cap in bytes       | `1048576` |
 
@@ -281,10 +279,10 @@ From the release after 4.1.39, every browser resolves its binary in one order. T
 | `EXTENSION_SKIP_INTERNAL_INSTALL` | Skip the install of the build packages that the template integrations need, such as `sass-loader` (`1` or `true` to set) | unset          |
 | `EXTENSION_CREATE_ENGINE_VERSION` | Pin the `extension` dependency version written into scaffolded projects                     | CLI version    |
 | `EXTENSION_CREATE_TIMEOUT_MS`     | Time limit for the whole template download, retry included (ms)                             | `60000`        |
-| `EXTENSION_CREATE_INSTALL_TIMEOUT_MS` | Time limit for each package install that `create --install` runs (ms). From the release after 4.1.41 | `1800000` (30 minutes) |
-| `EXTENSION_CREATE_CACHE_DIR`      | Folder for the cached catalog archive of a pinned commit. From the release after 4.2.0 | the per-user cache |
+| `EXTENSION_CREATE_INSTALL_TIMEOUT_MS` | Time limit for each package install that `create --install` runs (ms). From 4.2.0 | `1800000` (30 minutes) |
+| `EXTENSION_CREATE_CACHE_DIR`      | Folder for the cached catalog archive of a pinned commit. From 4.3.0 | the per-user cache |
 
-From the release after 4.1.41, `EXTENSION_ALLOW_HTTP_TEMPLATE` and `EXTENSION_SKIP_INTERNAL_INSTALL` accept `1` or `true` in any letter case, and spaces around the value are ignored. Earlier releases accept only `true`.
+From 4.2.0, `EXTENSION_ALLOW_HTTP_TEMPLATE` and `EXTENSION_SKIP_INTERNAL_INSTALL` accept `1` or `true` in any letter case, and spaces around the value are ignored. Earlier releases accept only `true`.
 
 See [Templates](/docs/getting-started/templates) for how the pinned corpus works.
 
@@ -316,6 +314,7 @@ Priority order is:
 - `.env.[browser].[mode]`
 - `.env.[browser]`
 - Engine-family variants (for example, `.env.chromium` for any Chromium-family target)
+- `.env.[mode].local`
 - `.env.[mode]`
 - `.env.local`
 - `.env`
@@ -434,7 +433,7 @@ You can also use placeholders in locale files when values should change by envir
 
 When Extension.js emits assets, it replaces placeholders such as `$EXTENSION_PUBLIC_SITE_URL` with resolved values.
 
-From the release after 4.2.0, a token in `_locales/<locale>/messages.json` that is followed at once by a second `$`, such as `$EXTENSION_MODE$`, is the browser's own message placeholder, so the build leaves it as written.
+From 4.3.0, a token in `_locales/<locale>/messages.json` that is followed at once by a second `$`, such as `$EXTENSION_MODE$`, is the browser's own message placeholder, so the build leaves it as written.
 
 ### 3. In HTML files
 
@@ -457,11 +456,11 @@ You can also use placeholders in static HTML files (for example, under `pages/`)
 
 During compilation, Extension.js replaces `$EXTENSION_PUBLIC_API_URL` in the output HTML.
 
-From the release after 4.2.0, the build fills the same placeholders in every `.json` and `.html` file it copies from your project as written. That covers a file listed in `web_accessible_resources`, a file your background opens with `chrome.runtime.getURL()`, and a page reached by a root-absolute link such as `/options.html`. Each value is escaped the way it is in a compiled page. A copied file without a placeholder keeps its exact bytes. Releases up to 4.2.0 shipped those copies with the placeholders left as written.
+From 4.3.0, the build fills the same placeholders in every `.json` and `.html` file it copies from your project as written. That covers a file listed in `web_accessible_resources`, a file your background opens with `chrome.runtime.getURL()`, and a page reached by a root-absolute link such as `/options.html`. Each value is escaped the way it is in a compiled page. A copied file without a placeholder keeps its exact bytes. Releases up to 4.2.0 shipped those copies with the placeholders left as written.
 
-From the release after 4.2.0, an emitted `.json` or `.html` file with no placeholder ships byte for byte, whatever its encoding. A file that holds a placeholder but is not UTF-8 also ships as written, with a `W_ENV_ASSET_NOT_UTF8` warning.
+From 4.3.0, an emitted `.json` or `.html` file with no placeholder ships byte for byte, whatever its encoding. A file that holds a placeholder but is not UTF-8 also ships as written, with a `W_ENV_ASSET_NOT_UTF8` warning.
 
-From the release after 4.2.0, a placeholder in an inline `<script>` that is not inside quotes takes the value as written, so the value must be JavaScript itself. When the script no longer parses after the value is filled in, the build fails with `E_INLINE_SCRIPT_SYNTAX`, and the message names the file and the placeholder. Quote the placeholder, as in `"$EXTENSION_PUBLIC_API_URL"`, to get a string.
+From 4.3.0, a placeholder in an inline `<script>` that is not inside quotes takes the value as written, so the value must be JavaScript itself. When the script no longer parses after the value is filled in, the build fails with `E_INLINE_SCRIPT_SYNTAX`, and the message names the file and the placeholder. Quote the placeholder, as in `"$EXTENSION_PUBLIC_API_URL"`, to get a string.
 
 ### 4. In JSX components
 

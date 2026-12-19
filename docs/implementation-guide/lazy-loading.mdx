@@ -22,14 +22,14 @@ The platform rules, before any bundler enters the picture:
 
 | Context                                               | Dynamic `import()` at runtime |
 | ----------------------------------------------------- | ----------------------------- |
-| Service worker (background)                           | No chunk load at runtime. From the release after 4.1.41, the build bundles the code into the worker file |
+| Service worker (background)                           | No chunk load at runtime. From 4.2.0, the build bundles the code into the worker file |
 | Extension pages (popup, options, new tab, side panel) | Yes                           |
 | Offscreen documents                                   | Yes                           |
-| Content scripts                                       | Yes, with one extra step      |
+| Content scripts                                       | Yes                           |
 
 The service worker restriction is the one that surprises people. The platform does not allow `import()` or a late `importScripts` in a service worker, and Chromium only lets a service worker fetch scripts while it installs. Static `import` statements at the top of the worker are fine, because Extension.js bundles them.
 
-Up to 4.1.41, a lazy `import()` in a Chromium service worker failed at runtime. From the release after 4.1.41, the build bundles that code into the worker file. The module still runs only when first imported. Extension pages and Firefox background pages keep separate lazy chunks.
+Up to 4.1.41, a lazy `import()` in a Chromium service worker failed at runtime. From 4.2.0, the build bundles that code into the worker file. The module still runs only when first imported. Extension pages and Firefox background pages keep separate lazy chunks.
 
 ## Pattern 1: split by surface, not by chunk
 
@@ -68,19 +68,13 @@ Nothing extension-specific here: the chunk is emitted into your build output and
 
 ## Pattern 3: lazy import in content scripts
 
-Content scripts execute in the page, so their lazily loaded chunks must be fetchable by that page. Two steps:
-
-1. Expose the chunk paths via `web_accessible_resources`.
-2. Import through `chrome.runtime.getURL` so the URL resolves to your extension origin:
+Content scripts execute in the page, so their lazily loaded chunks must be fetchable by that page. A plain `import("./analyzer")` handles this: the build emits the chunk and lists it under `web_accessible_resources` for you.
 
 ```ts content.ts
 async function loadAnalyzer() {
-  const src = chrome.runtime.getURL("content_scripts/analyzer.js");
-  return import(src);
+  return import("./analyzer");
 }
 ```
-
-See [web_accessible_resources](/docs/implementation-guide/web-accessible-resources) for the matching manifest block. Without it, the import fails with a network error because the host page cannot fetch extension files that are not explicitly exposed.
 
 From 4.4.2, an `import(url)` whose URL is known only at run time stays a native `import()`. This applies to your code and to packages such as `@ffmpeg/ffmpeg`. Releases up to 4.4.1 compiled it into a call that always threw "Cannot find module".
 

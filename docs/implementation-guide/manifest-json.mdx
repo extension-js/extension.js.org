@@ -34,9 +34,9 @@ Extension.js compiles your manifest and filters browser-prefixed fields. It rewr
 
 Extension.js does not use `public/manifest.json` as the source manifest.
 
-A `manifest.json` under `public/` fails the build with `manifest.json must not be placed under public/`. Move it to `src/manifest.json` or the project root, so a copied static asset never overwrites the manifest that Extension.js generates.
+A `manifest.json` under `public/` fails the build with `public/manifest.json is left out of the build: the manifest the build writes comes from the manifest.json the project names, and only one file can claim that output path.`. Move it to `src/manifest.json` or the project root, so a copied static asset never overwrites the manifest that Extension.js generates.
 
-From the release after 4.1.41, the manifest can carry `//` comments, as Chromium and Firefox allow for an unpacked extension. The same holds for `_locales/*/messages.json`. The built files carry no comments, because the stores refuse them.
+From 4.2.0, the manifest can carry `//` comments, as Chromium and Firefox allow for an unpacked extension. The same holds for `_locales/*/messages.json`. The built files carry no comments, because the stores refuse them.
 
 - Chromium also reads `/* */` block comments. Firefox does not, so a Firefox build stops and names the line.
 - Neither browser reads a trailing comma, so the build refuses one for every target.
@@ -56,6 +56,7 @@ Browser-prefixed keys let you keep one manifest file while still targeting brows
 
 - `chromium:*` for every Chromium-family browser, `chrome:*` and `edge:*` for one browser each
 - `firefox:*`, `gecko:*`
+- `safari:*`, `webkit:*` for Safari, which also reads `chromium:*` keys when no Safari key is set
 
 These prefixes can apply to top-level keys and nested manifest fields.
 
@@ -90,7 +91,7 @@ Common entrypoint-related fields include:
 | `side_panel.default_path`                | .html                              |
 | `sidebar_action.default_panel`           | .html                              |
 | `storage.managed_schema`                 | .json                              |
-| `theme_icons`                            | .png, .jpg, ...Other image formats |
+| `browser_action.theme_icons`             | .png, .jpg, ...Other image formats |
 | `user_scripts.api_script`                | .js, .jsx, .ts, .tsx, .mjs         |
 | `web_accessible_resources`               | .png, .jpg, .css, .js              |
 
@@ -107,7 +108,7 @@ For permission strategy, see [Permissions and host permissions](/docs/implementa
 
 ## Output behavior
 
-Extension.js rewrites manifest paths to predictable output locations when needed. Two important examples:
+Extension.js rewrites manifest paths to predictable output locations when needed. Some examples:
 
 - `background.service_worker` becomes `background/service_worker.js`
 - `side_panel.default_path` becomes `sidebar/index.html`
@@ -153,7 +154,7 @@ emits `"permissions": ["storage", "https://example.com/*"]` and `"content_securi
 ## Development behavior
 
 - When `manifest.json` changes, Extension.js recompiles and triggers extension hard reload flow.
-- When a manifest edit adds, removes, or renames a script entry, a running `extension dev` session restarts its compiler and reloads the extension. You do not restart the command. From the release after 4.1.41, the session also restarts when a script moves to another manifest key, such as the same file moved from `background.scripts` to `background.service_worker`.
+- When a manifest edit adds, removes, or renames a script entry, a running `extension dev` session restarts its compiler and reloads the extension. You do not restart the command. From 4.2.0, the session also restarts when a script moves to another manifest key, such as the same file moved from `background.scripts` to `background.service_worker`.
 - Missing files referenced by manifest fields fail compilation with manifest-focused errors.
 
 ### Change outcome matrix
@@ -167,11 +168,11 @@ emits `"permissions": ["storage", "https://example.com/*"]` and `"content_securi
 
 ## What Extension.js repairs for you
 
-Some manifest shapes make Chromium refuse to load the extension outright, with little explanation. Extension.js diagnoses these before the browser launches and auto-repairs the fatal ones. Each repair prints a warning that names the field and the reason. See [Manifest refusals](/docs/debugging/manifest-refusals) for the catalogue of refusal causes and repairs.
+Some manifest shapes make Chromium refuse to load the extension outright, with little explanation. Extension.js diagnoses these before the browser launches and auto-repairs the fatal ones. Each repair prints a warning that names the field and the reason. See [Manifest refusals](/docs/debugging/manifest-refusals) for the catalog of refusal causes and repairs.
 
 ### Legacy path warnings
 
-Development and production builds both warn when the emitted manifest still contains one of these deprecated generated paths:
+Builds warn when your source manifest points at one of these old scaffold paths:
 
 - `devtools_page/devtools_page.html`
 - `options_ui/page.html`
@@ -181,7 +182,7 @@ Development and production builds both warn when the emitted manifest still cont
 - `side_panel/default_path.html`
 - `sidebar_action/default_panel.html`
 
-Each match produces a `ManifestLegacyWarning`. Extension.js rewrites these paths to the standardized folders in the next major version.
+Each match produces a `ManifestLegacyWarning`. Extension.js already emits those pages at the standard folders, such as `options/index.html`, so point the field there.
 
 ## Best practices
 

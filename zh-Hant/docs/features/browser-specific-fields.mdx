@@ -30,7 +30,7 @@ Extension.js 會掃描 manifest 鍵值，並針對所選的瀏覽器解析帶前
 
 - `chromium:` 套用到每一個 Chromium 家族目標（`chromium`、`chrome`、`edge`、`chromium-based`，分支 `brave`、`opera`、`vivaldi`、`yandex`，以及 Safari 輸出）
 - `chrome:` 只套用到 `chrome`，`edge:` 只套用到 `edge`
-- `firefox:` 與 `gecko:` 套用到每一個 Gecko 家族目標（`firefox`、`gecko-based`，以及分支 `waterfox`、`librewolf`）
+- `firefox:` 與 `gecko:` 套用到每一個 Gecko 家族目標（`firefox`、`gecko-based`，以及分支 `waterfox`、`librewolf`、`zen`、`floorp`）
 - `safari:` 與 `webkit:` 只套用到 `safari` 與 `webkit-based`，並在這些目標上優先於 `chromium:` 鍵
 
 當帶前綴的鍵符合當前目標時，Extension.js 會在輸出的 manifest 中將其改寫為不帶前綴的鍵。分支目標會繼承其引擎家族的前綴，因此當你以 `brave` 或 `waterfox` 這類分支為目標時，只帶有 `chromium:`/`firefox:` 鍵的 manifest 仍能正確解析。精確的瀏覽器名稱前綴也會符合它自己的目標（例如當你執行 `--browser=brave` 時的 `brave:`）。
@@ -64,8 +64,8 @@ Extension.js 會掃描 manifest 鍵值，並針對所選的瀏覽器解析帶前
 | `chromium:` | 每一個 Chromium 家族目標：`chromium`、`chrome`、`edge`、`chromium-based`、分支、Safari 輸出 |
 | `chrome:`   | 僅 `chrome`                                                                                 |
 | `edge:`     | 僅 `edge`                                                                                   |
-| `firefox:`  | `firefox`、`gecko-based`、`firefox-based`、`waterfox`、`librewolf`                          |
-| `gecko:`    | `firefox`、`gecko-based`、`firefox-based`、`waterfox`、`librewolf`                          |
+| `firefox:`  | `firefox`、`gecko-based`、`firefox-based`、`waterfox`、`librewolf`、`zen`、`floorp`                          |
+| `gecko:`    | `firefox`、`gecko-based`、`firefox-based`、`waterfox`、`librewolf`、`zen`、`floorp`                          |
 | `safari:`   | `safari` 與 `webkit-based`，在這些目標上優先於 `chromium:` 鍵                               |
 | `webkit:`   | `safari` 與 `webkit-based`（行為與 `safari:` 相同）                                         |
 
@@ -135,11 +135,11 @@ Edge 前綴還能修正會被 Edge 裁切的設定頁。Edge 把內嵌的選項�
 
 只要帶前綴的鍵有比對到，它一定會覆寫同名的一般鍵，無論兩者在檔案中的先後位置。
 
-帶前綴的值會取代一般值，不會與它合併。不含 `tabs` 的 `firefox:permissions` 清單會讓 Firefox 建置中沒有 `tabs`。從 4.1.41 之後的版本起，當這樣丟掉了程式碼使用的權限時，建置警告會同時列出這兩個鍵。
+帶前綴的值會取代一般值，不會與它合併。不含 `tabs` 的 `firefox:permissions` 清單會讓 Firefox 建置中沒有 `tabs`。從 4.2.0 起，當這樣丟掉了程式碼使用的權限時，建置警告會同時列出這兩個鍵。
 
 ### 權限項目上的前綴
 
-瀏覽器前綴屬於 manifest 的鍵，而不是清單中的項目。從 4.2.0 之後的版本起，如果你寫 `"permissions": ["storage", "chromium:sidePanel"]`，建置會為每個帶前綴的項目所指的瀏覽器解析它。它為該瀏覽器保留這個項目並去掉前綴，為其他瀏覽器省略它，並印出一則 `W_MANIFEST_COMPAT` 警告。這適用於 `permissions`、`optional_permissions`、`host_permissions` 與 `optional_host_permissions`。像 `chrome://favicon/` 這樣的 URL scheme 是主機，不是前綴。
+瀏覽器前綴屬於 manifest 的鍵，而不是清單中的項目。從 4.3.0 起，如果你寫 `"permissions": ["storage", "chromium:sidePanel"]`，建置會為每個帶前綴的項目所指的瀏覽器解析它。它為該瀏覽器保留這個項目並去掉前綴，為其他瀏覽器省略它，並印出一則 `W_MANIFEST_COMPAT` 警告。這適用於 `permissions`、`optional_permissions`、`host_permissions` 與 `optional_host_permissions`。像 `chrome://favicon/` 這樣的 URL scheme 是主機，不是前綴。
 
 文件建議的寫法是帶前綴的鍵，例如 `"chromium:permissions": ["storage", "sidePanel"]`。帶前綴的鍵會取代該瀏覽器的一般清單，所以要重複寫出每個瀏覽器都需要的項目。
 
@@ -153,7 +153,7 @@ Edge 前綴還能修正會被 Edge 裁切的設定頁。Edge 把內嵌的選項�
 
 ### 分支與 `*-based` 別名
 
-家族分類會先比對一份已知分支清單，再退回到子字串檢查。`chrome`、`edge`、`brave`、`opera`、`vivaldi` 與 `yandex` 依名稱歸類為 Chromium 家族，其他任何包含 `chromium` 的名稱也一樣。`firefox`、`waterfox` 與 `librewolf` 依名稱歸類為 Gecko 家族，其他任何包含 `gecko` 或 `firefox` 的名稱也一樣。這就是 `chromium-based` 與 `gecko-based` 別名，以及以它們為基礎的任意 `*-based` 名稱，都能繼承所屬家族帶前綴鍵的原因。
+家族分類會先比對一份已知分支清單，再退回到子字串檢查。`chrome`、`edge`、`brave`、`opera`、`vivaldi` 與 `yandex` 依名稱歸類為 Chromium 家族，其他任何包含 `chromium` 的名稱也一樣。`firefox`、`waterfox`、`librewolf`、`zen` 與 `floorp` 依名稱歸類為 Gecko 家族，其他任何包含 `gecko` 或 `firefox` 的名稱也一樣。這就是 `chromium-based` 與 `gecko-based` 別名，以及以它們為基礎的任意 `*-based` 名稱，都能繼承所屬家族帶前綴鍵的原因。
 
 ### 帶前綴的 `manifest_version` 需要一個不帶前綴的備援值
 

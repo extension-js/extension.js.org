@@ -311,9 +311,9 @@ chrome.runtime.onConnect.addListener(() => {});
 
 - Extension.js 用掛載／runtime 輔助器包裹 content script 模組。
 - wrapper 在正式建置中同樣生效，沒有選項可以關閉它。
-- 從 4.1.41 之後的版本起，wrapper 在你自己的 loader 之後執行。見 [Loader 順序](/zh-Hant/docs/features/extension-configuration#loader-順序)。
+- 從 4.2.0 起，wrapper 在你自己的 loader 之後執行。見 [Loader 順序](/zh-Hant/docs/features/extension-configuration#loader-順序)。
 - 在開發模式中，Extension.js 會加上 HMR accept／dispose 行為與重新掛載流程。
-- CSS 更新會在開發期觸發重新掛載事件（`__EXTENSIONJS_CSS_UPDATE__`）。
+- CSS 更新會在開發期觸發重新掛載。
 - Extension.js 會尊重 manifest 中的 `run_at` 時機設定。
 
 ## 多進入點 content script
@@ -403,7 +403,7 @@ deno run -A npm:extension@latest create my-extension --template=content-multi-th
 
 - Script 進入檔案如果需要掛載行為，仍應 export 一個 default function。
 - 在 watch mode 中，Extension.js 把在 `scripts/` 底下新增或刪除受支援檔案視為結構性變更。
-- 當 manifest 的修改新增、移除或重新命名了指令碼進入點時，正在執行的 `extension dev` 工作階段會自行重新啟動編譯器並重新載入擴充功能。你不需要重新啟動指令。從 4.1.41 之後的版本開始，指令碼移到另一個 manifest 鍵時工作階段也會重新啟動，例如把同一個檔案從 `background.scripts` 移到 `background.service_worker`。
+- 當 manifest 的修改新增、移除或重新命名了指令碼進入點時，正在執行的 `extension dev` 工作階段會自行重新啟動編譯器並重新載入擴充功能。你不需要重新啟動指令。從 4.2.0 開始，指令碼移到另一個 manifest 鍵時工作階段也會重新啟動，例如把同一個檔案從 `background.scripts` 移到 `background.service_worker`。
 
 ## 輸出路徑
 
@@ -464,9 +464,9 @@ deno run -A npm:extension@latest create my-extension --template=content-main-wor
 
 MAIN world 腳本無法呼叫擴充功能 API，因此 Extension.js 會為每個 MAIN 群組搭配一個可以呼叫的輔助腳本。請預期建置後的 manifest 在這裡會和你的原始碼不同：
 
-- dist 中的 manifest 會比原始碼包含更多 `content_scripts` 進入點。Extension.js 會在每個 MAIN 群組之前插入一個 isolated world 橋接進入點。
+- 在 `extension dev` 下，dist 中的 manifest 會比原始碼包含更多 `content_scripts` 進入點，因為 Extension.js 會在每個 MAIN 群組之前插入一個 isolated world 橋接進入點。正式建置在 Chromium 目標上會去掉橋接，在其他目標上只為需要載入 chunk 或資產的 MAIN bundle 保留它。
 - 橋接進入點的資產索引排在你的進入點之後。你的 `content_scripts/content-N` 輸出仍保留產生它們的來源進入點索引。
-- 橋接透過 `runtime.getURL` 解析擴充功能 URL，並把 MAIN world 的程式碼 chunk 注入頁面。從 4.1.39 之後的版本起，它在 Firefox 上不再注入任何東西，MAIN world 腳本會自己載入它的 chunk。
+- 橋接透過 `runtime.getURL` 解析擴充功能 URL，並把 MAIN world 的程式碼 chunk 注入頁面。從 4.1.40 起，它在 Firefox 上不再注入任何東西，MAIN world 腳本會自己載入它的 chunk。
 - 橋接在處理訊息之前會驗證 `event.source` 是否為同一個 window。
 - 它只會注入擴充功能協定的 URL（`chrome-extension://`、`moz-extension://`）或相對路徑，絕不會注入任意遠端 URL。
 
@@ -474,7 +474,7 @@ MAIN world 腳本無法呼叫擴充功能 API，因此 Extension.js 會為每個
 
 在 Firefox 上，你的 `moz-extension://` 來源帶有一個每次安裝都不同的 id。頁面一旦取得它，就能再次認出同一個瀏覽器。
 
-從 4.1.39 之後的版本起，建置把這個來源交給 MAIN world 腳本時，不會把它寫進頁面的 DOM。頁面無法從這次交接中讀到這個來源。
+從 4.1.40 起，建置把這個來源交給 MAIN world 腳本時，不會把它寫進頁面的 DOM。頁面無法從這次交接中讀到這個來源。
 
 這只涵蓋建置自己的內部通道。你的腳本放進 DOM 的任何東西，頁面都讀得到：
 
@@ -563,7 +563,7 @@ chromium:js, chromium:world apply to another browser. Add firefox:js or a plain 
 
 - 編輯 content script 程式碼通常會走包裹器驅動的 HMR／重新掛載流程。
 - 純 CSS 進入點會獲得開發輔助行為，讓樣式更新得以傳播。
-- 當 manifest 的修改新增、移除或重新命名了指令碼進入點時，正在執行的 `extension dev` 工作階段會自行重新啟動編譯器並重新載入擴充功能。你不需要重新啟動指令。從 4.1.41 之後的版本開始，指令碼移到另一個 manifest 鍵時工作階段也會重新啟動，例如把同一個檔案從 `background.scripts` 移到 `background.service_worker`。
+- 當 manifest 的修改新增、移除或重新命名了指令碼進入點時，正在執行的 `extension dev` 工作階段會自行重新啟動編譯器並重新載入擴充功能。你不需要重新啟動指令。從 4.2.0 開始，指令碼移到另一個 manifest 鍵時工作階段也會重新啟動，例如把同一個檔案從 `background.scripts` 移到 `background.service_worker`。
 
 ## 最佳實務
 

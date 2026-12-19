@@ -25,7 +25,7 @@ The dev loop reloads content scripts by injecting them into tabs that are alread
 For a manifest v3 project, development adds these to `permissions`:
 
 ```json
-["scripting", "tabs", "management", "storage"]
+["scripting", "tabs", "storage"]
 ```
 
 It also unions every content script match pattern into `host_permissions`.
@@ -52,7 +52,7 @@ npx extension@latest dev
 
 ```json dist/chromium/manifest.json
 {
-  "permissions": ["scripting", "tabs", "management", "storage"]
+  "permissions": ["scripting", "tabs", "storage"]
 }
 ```
 
@@ -64,11 +64,11 @@ Extension.js warns about this for some APIs. Use `chrome.management` without dec
 
 ```plaintext
 manifest.json does not declare the "management" permission, but background.js uses
-chrome.management. It works in development only because the dev instrumentation
-injects "management": the production build will fail at runtime.
+chrome.management. Nothing grants it here, so in the packaged build that call fails.
+Add "management" to permissions in manifest.json.
 ```
 
-The warning covers `storage`, `scripting`, and `management`. **It does not cover `tabs`.** A project that calls `chrome.tabs` without declaring the permission compiles clean, runs clean in development, and breaks in the packaged extension.
+The warning covers `storage`, `scripting`, `management`, and `tabs`. For `tabs` it fires only when code reads `url`, `pendingUrl`, `title` or `favIconUrl`, or filters `tabs.query` by `url` or `title`.
 
 Declare what you use:
 
@@ -161,7 +161,7 @@ The last one is common on `chrome://` pages and on the Web Store, which no exten
 
 ## Best practices
 
-- Declare `tabs` when you read tab URLs. Development will not remind you.
+- Declare `tabs` when you read tab URLs. The build warns when you do not.
 - Prefer `activeTab` when a user gesture starts the work.
 - Verify permissions against a production build, not against the dev build.
 - Never assume a tab id survives a browser restart. Query for it again.

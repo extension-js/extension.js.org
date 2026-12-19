@@ -23,7 +23,7 @@ keywords:
 Run popular Chromium and Gecko forks either by name (Extension.js locates the
 installed binary for you) or by providing an explicit binary path.
 
-Test Brave, Opera, Vivaldi, Yandex, Waterfox, and LibreWolf from the same Extension.js workflow. Name the fork directly, or point at any custom binary with binary flags and `extension.config.*` in `dev`, `start`, and `preview`.
+Test Brave, Opera, Vivaldi, Yandex, Waterfox, LibreWolf, Zen, and Floorp from the same Extension.js workflow. Name the fork directly, or point at any custom binary with binary flags and `extension.config.*` in `dev`, `start`, and `preview`.
 
 ## Run a fork by name
 
@@ -37,6 +37,8 @@ These forks are first-class browser targets. Pass the name to `--browser` and Ex
 | `yandex`       | Chromium      | yes          |
 | `waterfox`     | Gecko         | yes          |
 | `librewolf`    | Gecko         | yes          |
+| `zen`          | Gecko         | yes          |
+| `floorp`       | Gecko         | yes          |
 
 ```bash
 npx extension@latest dev --browser=brave
@@ -50,8 +52,8 @@ If the browser is not installed, Extension.js exits with install guidance. A nam
 
 <Note>
   The `dev`, `build`, `start`, and `preview` help output all list every fork
-  name. The `start` and `preview` lists leave out `safari` and `webkit-based`
-  because those two commands refuse Safari targets by design.
+  name. The `start` and `preview` lists leave out `safari`, `webkit-based`,
+  and `chromium-emulator`. Those two commands refuse Safari targets by design.
 </Note>
 
 ## Run a custom binary
@@ -61,9 +63,9 @@ To run a browser without a built-in locator, or to override the located binary, 
 - `--chromium-binary <path>`
 - `--gecko-binary <path>` (alias: `--firefox-binary <path>`)
 
-A binary flag replaces the binary that Extension.js launches for a browser of the same engine. In 4.3.0, a binary flag for the other engine is ignored, and the browser that you named runs.
+A binary flag replaces the binary that Extension.js launches for a browser of the same engine.
 
-From the release after 4.3.0, a binary flag is never ignored:
+From 4.4.0, a binary flag is never ignored:
 
 - With no `--browser`, `--gecko-binary` alone runs `gecko-based`. `--chromium-binary` alone keeps the browser name `chromium`.
 - Beside a `--browser` of the other engine, such as `--browser firefox --chromium-binary <path>`, the command fails before any work. It answers `E_INVALID_OPTION` with status `usage`.
@@ -86,7 +88,7 @@ From the release after 4.3.0, a binary flag is never ignored:
 | `commands.<name>.chromiumBinary`  | Sets command-specific custom Chromium binary.     |
 | `commands.<name>.geckoBinary`     | Sets command-specific custom Gecko binary.        |
 
-From the release after 4.3.0, a binary set in the config file follows these rules:
+From 4.4.0, a binary set in the config file follows these rules:
 
 - It is read after the flag and before the binary variables.
 - When that path is missing or cannot run, the error names the config key and file, for example `browser.chrome.chromiumBinary in extension.config.js`.
@@ -175,12 +177,7 @@ export default {
 
 ## Target mapping behavior
 
-Binary hints map to engine targets:
-
-- `chromiumBinary` → `chromium-based`
-- `geckoBinary` / `firefoxBinary` → `gecko-based`
-
-If you provide both, Extension.js applies Chromium binary resolution first.
+With no `--browser`, `--gecko-binary` runs `gecko-based` and `--chromium-binary` keeps `chromium`. Both flags together need `--browser chromium-based,gecko-based`. A config key never chooses the browser.
 
 ## Available browsers
 
@@ -230,7 +227,7 @@ FIREFOX_BINARY="/path/to/firefox" npx extension@latest dev --browser=firefox
 | `edge`     | `EDGE_BINARY`                                                 |
 | `firefox`  | `FIREFOX_BINARY`                                              |
 
-From the release after 4.1.39, every browser resolves its binary in one order. The flag comes first, then the variable, the managed binary, and the system install.
+From 4.1.40, every browser resolves its binary in one order. The flag comes first, then the config key, the variable, the managed binary, and the system install.
 
 If the path does not exist or cannot run, the launch fails with `E_BROWSER_BINARY_INVALID` instead of silently falling back. The identity card names the variable that chose the binary, as in `(pinned with EDGE_BINARY)`. See [How the binary is chosen](/docs/browsers/browsers-available#how-the-binary-is-chosen).
 

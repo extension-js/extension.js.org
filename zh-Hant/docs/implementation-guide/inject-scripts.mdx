@@ -99,7 +99,7 @@ await chrome.scripting.updateContentScripts([
 ]);
 ```
 
-更新時請再次傳入 `persistAcrossSessions: true`。在 Chrome 155 裡，省略它的更新會把這個值從 `true` 重設為 `false`。Firefox 158 會維持為 `true`。以上在 Extension.js 4.1.33 上量測。
+更新時請再次傳入 `persistAcrossSessions: true`。在 Chrome 155 裡，省略它的更新會把這個值從 `true` 重設為 `false`。Firefox 158 會維持為 `true`。
 
 ## 各瀏覽器差異
 
@@ -112,7 +112,7 @@ await chrome.scripting.updateContentScripts([
 
 在 Safari 上，只啟用擴充功能並不夠。在你授予網站存取權之前，沒有任何 content script 會執行，執行階段注入的腳本也一樣。啟用與授權步驟請見 [Safari](/zh-Hant/docs/browsers/safari)。
 
-從 4.1.39 之後的版本起，`chrome.scripting` 與 `browser.scripting` 在 Firefox Manifest V2 的 background 頁面上都能運作，`dev` 與正式建置都一樣。兩者各自保持自己的呼叫方式：`chrome.scripting` 透過回呼回應，`browser.scripting` 回傳 promise。
+從 4.1.40 起，`chrome.scripting` 與 `browser.scripting` 在 Firefox Manifest V2 的 background 頁面上都能運作，`dev` 與正式建置都一樣。兩者各自保持自己的呼叫方式：`chrome.scripting` 透過回呼回應，`browser.scripting` 回傳 promise。
 
 ## 你會看到的主控台輸出
 
@@ -153,13 +153,13 @@ Chrome Web Store 對所有擴充功能都禁止腳本化。換一個頁面測試
 
 在 `extension dev` 期間，你用 `executeScript` 從 `scripts/` 注入的腳本會在編輯時被重播，因此注入的程式碼會像宣告式 `content_scripts` 一樣即時更新。請見[重新載入與 HMR](/zh-Hant/docs/features/reload-and-hmr)。
 
-從 4.1.39 之後的版本起，用 `executeScript` 注入 `scripts/` 檔案時，呼叫會以該檔案最後一個運算式的值完成，和原生檔案一樣。Chrome 與 Firefox 上都是如此。瀏覽器無法複製的值（例如 DOM 節點或函式）不會帶回任何值。
+從 4.1.40 起，用 `executeScript` 注入 `scripts/` 檔案時，呼叫會以該檔案最後一個運算式的值完成，和原生檔案一樣。Chrome 與 Firefox 上都是如此。瀏覽器無法複製的值（例如 DOM 節點或函式）不會帶回任何值。
 
-background 腳本可以在啟動時呼叫 `registerContentScripts`。從 4.1.39 之後的版本起，`extension dev` 會在有限的時間內按住第一個頁面，直到這些註冊有了回應。見 [`dev`](/zh-Hant/docs/commands/dev#第一個頁面會等待啟動時的註冊)。
+background 腳本可以在啟動時呼叫 `registerContentScripts`。從 4.1.40 起，`extension dev` 會在有限的時間內按住第一個頁面，直到這些註冊有了回應。見 [`dev`](/zh-Hant/docs/commands/dev#第一個頁面會等待啟動時的註冊)。
 
 ### 在 MAIN world 中執行 `scripts/` 檔案
 
-在呼叫裡寫上 `world: "MAIN"`，建置就會依頁面自己的 world 來編譯這個 `scripts/` 檔案。需要 4.1.39 之後的版本。
+在呼叫裡寫上 `world: "MAIN"`，建置就會依頁面自己的 world 來編譯這個 `scripts/` 檔案。需要 4.1.40 或更新版本。
 
 ```ts
 await chrome.scripting.registerContentScripts([
@@ -190,7 +190,7 @@ await chrome.scripting.registerContentScripts([
 
 Chromium 在每個 frame 裡只把同一個檔案路徑注入一次。用同一個路徑註冊到兩個 world 的檔案，只會在 isolated world 裡執行。兩個 world 需要的建置也不一樣。
 
-從 4.1.39 之後的版本起，建置會處理這種情況。當你的原始碼把一個 `scripts/` 檔案同時註冊到 MAIN world 與 isolated world 時，建置會產出兩個檔案：
+從 4.1.40 起，建置會處理這種情況。當你的原始碼把一個 `scripts/` 檔案同時註冊到 MAIN world 與 isolated world 時，建置會產出兩個檔案：
 
 - `scripts/<name>.js` 是 isolated world 的建置。
 - `scripts/<name>.extjs-main-world.js` 是 MAIN world 的建置。
@@ -213,7 +213,7 @@ Write the world as 'MAIN' or 'ISOLATED' in the call, or as a choice between the 
 
 ### 擴充功能頁面裡的路徑
 
-在擴充功能頁面裡，路徑要從根目錄開始寫，例如 `/scripts/hook.js`。Firefox 會相對於頁面解析 `scripts/hook.js`，所以腳本不會執行，也不會拋出錯誤。面向 Firefox 的建置會印出一則警告，指出應該寫的路徑。從 4.1.39 之後的版本起，這則警告也涵蓋由 `include` 或 `public/` 複製到輸出裡的檔案。
+在擴充功能頁面裡，路徑要從根目錄開始寫，例如 `/scripts/hook.js`。Firefox 會相對於頁面解析 `scripts/hook.js`，所以腳本不會執行，也不會拋出錯誤。面向 Firefox 的建置會印出一則警告，指出應該寫的路徑。從 4.1.40 起，這則警告也涵蓋由 `include` 或 `public/` 複製到輸出裡的檔案。
 
 建立一個在執行階段注入 `scripts/` 項目的專案：
 

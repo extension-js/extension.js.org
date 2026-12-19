@@ -20,9 +20,9 @@ Extension.js walks each entry for scripts, styles, and linked assets. You author
 
 ## Template examples
 
-### `new`
+### `newtab`
 
-![new template screenshot](/images/examples/newtab/screenshot.png)
+![newtab template screenshot](/images/examples/newtab/screenshot.png)
 
 Minimal new-tab extension with an HTML page entrypoint.
 
@@ -139,7 +139,7 @@ For each HTML entrypoint, Extension.js:
 4. Patches HTML to inject compiled bundle references.
 5. Keeps public-root references (like `/icon.png`) as public assets.
 
-Static assets referenced from HTML are emitted at their source-relative paths, so runtime references (such as an `<img>` `src` you also read from JavaScript) resolve in the built extension the same way the browser serves them from source.
+Static assets referenced from HTML are emitted under `assets/` with a content hash, and the HTML is rewritten to that path.
 
 A page that another page loads in an `<iframe>` ships as its own file under `assets/`. Its scripts, stylesheets, and images ship as copies, and its references point at those copies. `dev` watches them, so a save updates the frame. The build does not bundle the scripts of such a page, so write them as plain browser JavaScript. A page that only an `<a href>` link reaches is not copied. Put that page under `pages/` instead.
 
@@ -153,7 +153,7 @@ When a page lists several `<script>` tags and none of them use `type="module"`, 
 - Script changes use hot module replacement (HMR) where supported in the injected script flow.
 - If the HTML script/style entry list changes (add/remove entries), a running `extension dev` session restarts its compiler by itself. You do not restart the command.
 - A manifest edit that adds, removes, or renames an HTML entrypoint restarts the compiler the same way.
-- From the release after 4.1.41, a page script or stylesheet with no file warns.
+- From 4.2.0, a page script or stylesheet with no file warns.
 - The page then ships without that file.
 - That warning shows at startup, in a production build, and after you delete the file.
 - Set `EXTENSION_STRICT_REFS=true` to make a missing page file an error.
@@ -229,7 +229,7 @@ Pair options pages with browser storage so settings survive restarts and backgro
 
 With `"options_ui": {"page": "...", "open_in_tab": false}`, a Chromium browser shows the page in a dialog on its extensions page and sizes the dialog from the page's first layout. A page whose first render is empty, such as a component that returns `null` until `chrome.storage` answers, would lay out at zero height and leave the dialog empty.
 
-Extension.js prevents that for Chromium targets: it adds `html{min-height:32px}` to that page in development and production builds, so the dialog always opens. From the release after 4.1.41, the rule ships as a small style sheet, `options/dialog-floor.css`, linked first in the page's `<head>`. It is a file and not an inline style, so it also works when your `content_security_policy` sets `style-src 'self'`. Still render the page at once with default values and fill in the stored values when they arrive. The dialog then opens at its real size instead of growing a moment later.
+Extension.js prevents that for Chromium targets: it adds `html{min-height:32px}` to that page in development and production builds, so the dialog always opens. From 4.2.0, the rule ships as a small style sheet, `options/dialog-floor.css`, linked first in the page's `<head>`. It is a file and not an inline style, so it also works when your `content_security_policy` sets `style-src 'self'`. Still render the page at once with default values and fill in the stored values when they arrive. The dialog then opens at its real size instead of growing a moment later.
 
 ### Side panel
 
@@ -277,7 +277,7 @@ That pattern works well for popup, options, side panel, DevTools, and new-tab su
 - Keep entry HTML minimal and import app code through scripts.
 - Use relative paths for project assets and `/` paths only for intentional public assets.
 - Use `pages/` for additional extension pages that are not primary manifest UI entrypoints.
-- Treat script/link add/remove changes as structural changes that may require restart.
+- Expect script and link add/remove changes to restart the dev session's compiler.
 - Choose the surface by user interaction model first, then implement it as a thin HTML page entrypoint.
 - Keep surface-specific state in storage or background coordination instead of assuming the UI page always stays mounted.
 
