@@ -84,10 +84,10 @@ keywords:
 ⏵⏵⏵ Extension built for production in dist/chromium (171.6 KB).
 ```
 
-带上 `--zip` 时，第二行会给出压缩包的名字和压缩后的大小。压缩包只包含 `dist/<browser>` 的内容，别无其他，位于 `dist/<name>-<version>-<browser>.zip`，其中 name 是 manifest 的 `name` 转为小写并去掉标点：
+带上 `--zip` 时，一行 `Packaged` 会给出压缩包的名字、压缩后的大小和文件数。压缩包只包含 `dist/<browser>` 的内容，别无其他，位于 `dist/<name>-<version>-<browser>.zip`。其中 name 是 manifest 的 `name` 转为小写，并去掉 `a-z0-9`、空格、连字符和下划线之外的所有字符。以名为 `zip-probe` 的 manifest 为例：
 
 ```plaintext
-⏵⏵⏵ Packaged dist/trimdemo-1.0.0-chromium.zip (142.9 KB).
+⏵⏵⏵ Packaged dist/zip-probe-1.0.0-chromium.zip (539 B, 3 files).
 ```
 
 在脚本里，`extension build --output json` 会返回 `total_bytes`、`largest_asset_bytes` 以及 `zip_artifacts` 中每一项的大小，同样的摘要还会写到 `dist/extension-js/<browser>/build-summary.json`。在 CI 里跨提交比较 `total_bytes`，就能在商店审核发现之前抓住体积回归。参见 [`build`](/zh-Hans/docs/commands/build)。
@@ -123,11 +123,11 @@ export default {
 };
 ```
 
-要在超出预算时让构建失败，请在 `perfBudgets` 中设置 `onExceed: 'error'`。需要 4.1.41 之后的版本。此时超出预算是错误码为 `E_PERF_BUDGET` 的错误，构建以 `1` 退出。没有该设置，或设置 `onExceed: 'warn'` 时，超出预算会以 `W_PERF_BUDGET` 警告。`onExceed` 的其他任何值都会以 `E_CONFIG_LOAD` 停止构建。
+要在超出预算时让构建失败，请在 `perfBudgets` 中设置 `onExceed: 'error'`。需要 4.2.0 或更高版本。此时超出预算是错误码为 `E_PERF_BUDGET` 的错误，构建以 `1` 退出。没有该设置，或设置 `onExceed: 'warn'` 时，超出预算会以 `W_PERF_BUDGET` 警告。`onExceed` 的其他任何值都会以 `E_CONFIG_LOAD` 停止构建。
 
 `ignore` 让单个资源不受任何预算约束。按警告打印的方式列出输出路径，即相对于构建目录的路径。在模式中，`*` 匹配单个目录内的内容，`**` 可以跨目录。
 
-预算按从弱到强的顺序分层：顶层，然后是 `browser.<vendor>`，然后是 `commands.build`。从 4.1.41 之后的版本起，只设置一个分类的层会保留其他层设置的分类。较强层中的 `ignore` 列表会替换较弱层的列表。
+预算按从弱到强的顺序分层：顶层，然后是 `browser.<vendor>`，然后是 `commands.build`。从 4.2.0 起，只设置一个分类的层会保留其他层设置的分类。较强层中的 `ignore` 列表会替换较弱层的列表。
 
 ### 警告列出的内容
 
@@ -140,13 +140,13 @@ export default {
     role:   UI page, opened on demand
 ```
 
-从 4.1.41 之后的版本起，列表最多列出 20 个文件。最后一行给出其余文件的数量，例如 `and 5 more`。
+从 4.2.0 起，列表最多列出 20 个文件。最后一行给出其余文件的数量，例如 `and 5 more`。
 
 一个 `.wasm` 文件可能落入三种预算，所以建议会指出实际适用的那一个：`perfBudgets.runtime`、`perfBudgets.wasm` 或 `perfBudgets.public`。如果这个体积是有意为之，请调高该键，或把文件列入 `ignore`。
 
 ### 不合法的预算值
 
-从 4.1.41 之后的版本起，生产构建会以代码 `E_CONFIG_LOAD` 拒绝不合法的 `perfBudgets` 值。更早的版本会丢弃或误读这样的值，且不给任何提示。
+从 4.2.0 起，生产构建会以代码 `E_CONFIG_LOAD` 拒绝不合法的 `perfBudgets` 值。更早的版本会丢弃或误读这样的值，且不给任何提示。
 
 从 4.2.0 起，`dev` 会在启动服务器之前以 `E_CONFIG_LOAD` 拒绝同样的值。被拒绝的 `build` 还会把之前的 `ready.json` 标记为失败。见 [ready.json 错误状态](/zh-Hans/docs/contracts/ready-json)。
 

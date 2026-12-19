@@ -21,7 +21,7 @@ keywords:
 
 浏览器扩展之所以难调试，是因为关键状态藏在你不易触及的地方：会进入空闲的 MV3 service worker、与页面隔离的 content script 世界、一失去焦点就关闭的 popup。Extension.js 在你的开发会话中开了一个小小的**本地控制通道**，让你（或者一个 AI agent，或者一个 CI 任务）能够直接访问这些上下文——读取它们打印的日志、检查它们渲染的内容、调用它们，并触发用户会触发的事件。
 
-它运行在本地，不需要账号，观察始终是免费的。任何会**改变**状态的操作都需要按会话显式开启。
+它运行在本地，不需要账号，读取日志始终是免费的。任何会**改变**状态的操作都需要按会话显式开启。
 
 ## 启用
 
@@ -117,7 +117,7 @@ pnpm extension eval "globalThis.__lastSyncAt" --context background --browser fir
 
 ## 会话已经结束时
 
-从 4.1.39 之后的版本起，act 命令或 `logs --follow` 在连接之前，会先确认所选浏览器的会话仍在运行。会话结束后，`ready.json` 文件仍然留在磁盘上，所以单凭这个文件并不能证明有会话在运行。你用 `Ctrl+C` 停止了会话（文件里会留下 `status: "stopped"`），或者它的进程已经不在、控制端口也无人应答，都算会话已经结束。
+从 4.1.40 起，act 命令或 `logs --follow` 在连接之前，会先确认所选浏览器的会话仍在运行。会话结束后，`ready.json` 文件仍然留在磁盘上，所以单凭这个文件并不能证明有会话在运行。你用 `Ctrl+C` 停止了会话（文件里会留下 `status: "stopped"`），或者它的进程已经不在、控制端口也无人应答，都算会话已经结束。
 
 这时命令会以退出码 `1` 和 `E_SESSION_NOT_FOUND` 退出。消息会说明会话已经结束，给出原因，并打印重新启动它的命令。这条命令是 `extension dev`、`extension start` 或 `extension preview`，取决于当初是哪一个启动了会话：
 
@@ -137,7 +137,7 @@ A session is running for firefox: pass --browser firefox to use it.
 
 ## start 或 preview 会话上的拒绝
 
-从 4.1.39 之后的版本起，由 `extension start` 或 `extension preview` 带 `--allow-control` 或 `--allow-eval` 打开的会话，会在每一条拒绝信息里写出它自己的命令。dev 会话说 `restart the dev session` 的地方，这类会话说的是 `restart the extension start session` 或 `restart the extension preview session`。例如，在没有 `--allow-eval` 的 `preview` 会话上运行 `eval`，得到的回答是：
+从 4.1.40 起，由 `extension start` 或 `extension preview` 带 `--allow-control` 或 `--allow-eval` 打开的会话，会在每一条拒绝信息里写出它自己的命令。dev 会话说 `restart the dev session` 的地方，这类会话说的是 `restart the extension start session` 或 `restart the extension preview session`。例如，在没有 `--allow-eval` 的 `preview` 会话上运行 `eval`，得到的回答是：
 
 ```plaintext
 eval is disabled for this session: restart the extension preview session with --allow-eval
@@ -190,11 +190,11 @@ Extension.js 通过**浏览器内伴侣进程**进行调试，而不是 Chrome D
 
 这些门控是有意为之，而不是官僚式的限制：
 
-- **在你自己的机器上，观察无需任何开关。** 读取日志和 DOM 始终可用。从另一台机器连接的客户端必须出示会话令牌。
+- **在你自己的机器上，读取日志无需任何开关。** 用 `inspect` 读取 DOM 需要 `--allow-control`。从另一台机器连接的客户端必须出示会话令牌。
 - **有边界的操作需要 `--allow-control`。** `storage`、`reload` 与 `open` 会改变状态，因此你需要按会话主动开启。
 - **`eval` 需要 `--allow-eval` 以及一个按会话生成的 token。** 该 token 写入 `dist/` 之外的一个 `0600` 文件中，因此绝不会随构建产物发出——本地随机进程无法悄悄驱动你的 service worker。
 - **网页无法连接。** 控制 socket 会拒绝带有网页来源（`http://`、`https://` 或 `null`）的握手，因此浏览器中打开的网站无法访问它。
-- **任何东西都不会进入生产环境。** 控制通道只在 `dev` / `preview` 期间存在；它依赖一个不会出现在打包产物中的端口。
+- **任何东西都不会进入生产环境。** 控制通道只在 `dev`、`start` 或 `preview` 期间存在。它依赖一个不会出现在打包产物中的端口。
 
 ### 会话在浏览器里触及什么
 

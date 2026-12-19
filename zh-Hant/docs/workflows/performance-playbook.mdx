@@ -84,10 +84,10 @@ keywords:
 ⏵⏵⏵ Extension built for production in dist/chromium (171.6 KB).
 ```
 
-帶上 `--zip` 時，第二行會給出壓縮檔的名字和壓縮後的大小。壓縮檔只包含 `dist/<browser>` 的內容，別無其他，位於 `dist/<name>-<version>-<browser>.zip`，其中 name 是 manifest 的 `name` 轉為小寫並去掉標點：
+帶上 `--zip` 時，一行 `Packaged` 會給出壓縮檔的名字、壓縮後的大小和檔案數。壓縮檔只包含 `dist/<browser>` 的內容，別無其他，位於 `dist/<name>-<version>-<browser>.zip`。其中 name 是 manifest 的 `name` 轉為小寫，並去掉 `a-z0-9`、空格、連字號與底線之外的所有字元。以名為 `zip-probe` 的 manifest 為例：
 
 ```plaintext
-⏵⏵⏵ Packaged dist/trimdemo-1.0.0-chromium.zip (142.9 KB).
+⏵⏵⏵ Packaged dist/zip-probe-1.0.0-chromium.zip (539 B, 3 files).
 ```
 
 在指令碼裡，`extension build --output json` 會回傳 `total_bytes`、`largest_asset_bytes` 以及 `zip_artifacts` 中每一項的大小，同樣的摘要還會寫到 `dist/extension-js/<browser>/build-summary.json`。在 CI 裡跨提交比較 `total_bytes`，就能在商店審核發現之前抓住大小回歸。請見 [`build`](/zh-Hant/docs/commands/build)。
@@ -123,11 +123,11 @@ export default {
 };
 ```
 
-要在超出預算時讓建置失敗，請在 `perfBudgets` 中設定 `onExceed: 'error'`。這需要 4.1.41 之後的版本。超出預算這時會成為代碼為 `E_PERF_BUDGET` 的錯誤，建置以 `1` 結束。沒有這個設定，或設為 `onExceed: 'warn'` 時，超出預算會以 `W_PERF_BUDGET` 警告。其他任何 `onExceed` 值都會讓建置以 `E_CONFIG_LOAD` 停止。
+要在超出預算時讓建置失敗，請在 `perfBudgets` 中設定 `onExceed: 'error'`。這需要 4.2.0 或更新的版本。超出預算這時會成為代碼為 `E_PERF_BUDGET` 的錯誤，建置以 `1` 結束。沒有這個設定，或設為 `onExceed: 'warn'` 時，超出預算會以 `W_PERF_BUDGET` 警告。其他任何 `onExceed` 值都會讓建置以 `E_CONFIG_LOAD` 停止。
 
 `ignore` 讓單一資源不受任何預算約束。依警告印出的方式列出輸出路徑，也就是相對於建置資料夾的路徑。在樣式中，`*` 匹配單一資料夾內的內容，`**` 可以跨資料夾。
 
-預算依由弱到強的順序分層：頂層，然後是 `browser.<vendor>`，然後是 `commands.build`。從 4.1.41 之後的版本起，只設定一個類別的層會保留其他層設定的類別。較強層中的 `ignore` 清單會取代較弱層的清單。
+預算依由弱到強的順序分層：頂層，然後是 `browser.<vendor>`，然後是 `commands.build`。從 4.2.0 起，只設定一個類別的層會保留其他層設定的類別。較強層中的 `ignore` 清單會取代較弱層的清單。
 
 ### 警告列出的內容
 
@@ -140,13 +140,13 @@ export default {
     role:   UI page, opened on demand
 ```
 
-從 4.1.41 之後的版本起，清單最多列出 20 個檔案。最後一行給出其餘檔案的數量，例如 `and 5 more`。
+從 4.2.0 起，清單最多列出 20 個檔案。最後一行給出其餘檔案的數量，例如 `and 5 more`。
 
 一個 `.wasm` 檔案可能落入三種預算，所以建議會指出實際適用的那一個：`perfBudgets.runtime`、`perfBudgets.wasm` 或 `perfBudgets.public`。如果這個大小是刻意的，請調高該鍵，或把檔案列入 `ignore`。
 
 ### 不合法的預算值
 
-從 4.1.41 之後的版本起，正式建置會以代碼 `E_CONFIG_LOAD` 拒絕不合法的 `perfBudgets` 值。更早的版本會丟棄或誤讀這樣的值，且不給任何訊息。
+從 4.2.0 起，正式建置會以代碼 `E_CONFIG_LOAD` 拒絕不合法的 `perfBudgets` 值。更早的版本會丟棄或誤讀這樣的值，且不給任何訊息。
 
 從 4.2.0 起，`dev` 會在啟動伺服器之前以 `E_CONFIG_LOAD` 拒絕同樣的值。被拒絕的 `build` 還會把之前的 `ready.json` 標記為失敗。見 [ready.json 錯誤狀態](/zh-Hant/docs/contracts/ready-json)。
 

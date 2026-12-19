@@ -30,7 +30,6 @@ Extension.js 在 Rspack pipeline 中內建 WebAssembly（Wasm）的預設配置�
 | --------------------------- | ---------------------------------------------- |
 | 內建的 Wasm pipeline 預設值 | 不必手動串接 bundler，即可執行常見的 Wasm 流程 |
 | 非同步 Wasm 支援            | 在擴充功能情境下載入 `.wasm` 模組              |
-| 執行期相容性輔助            | 處理常見 Wasm 生態的資源模式                   |
 | 一般指令工作流程            | 以一般的 `dev` 與 `build` 指令使用 Wasm        |
 
 ## 範本範例
@@ -69,13 +68,9 @@ Repository: [extension-js/templates/transformers-js](https://github.com/extensio
 
 ## Extension.js 啟用了什麼
 
-Wasm plugin 會設定：
+Rspack 預設會把 `.wasm` 匯入編譯為非同步 WebAssembly 模組。當你的設定列出了 `resolve.extensions` 時，Extension.js 會在其中附加 `.wasm`。
 
-- `experiments.asyncWebAssembly = true`
-- 模組解析中加入 `.wasm` 副檔名
-- 為常見 Wasm 函式庫設定路徑別名（例如處理媒體的 ffmpeg、影像處理的 imagemagick，以及做 OCR 的 tesseract），讓執行期能正確解析 import。
-
-這能減少從擴充功能 script/頁面匯入 Wasm 模組時的樣板程式碼。
+Extension.js 不提供任何套件別名。如果某個套件用 `exports` 隱藏了 Wasm 執行期檔案，你需要在 `config` hook 裡為它加上別名。
 
 ## 將 `.wasm` 檔案當作資源打包
 
@@ -90,7 +85,7 @@ const bytes = await response.arrayBuffer()
 
 這個 URL 在擴充功能的每個 context 中都能解析，包括頁面與 service worker。它與建置為圖片、字型和樣式表提供的 `?url` 約定完全一致。
 
-從 4.1.41 之後的版本起，當建置輸出的 `.wasm` 檔案不被 manifest 政策允許在瀏覽器中執行時，建置會發出警告。警告會列出檔案、政策欄位與一個可用的值。當你的程式碼從其他來源取得 `.wasm` 檔案時（例如傳給 `locateFile` 的 CDN 位址），建置也會警告。商店會把這種二進位檔視為遠端程式碼，而且它在離線時會失敗。這兩個警告都不會讓建置失敗。在 `dev` 中，每個警告每個工作階段只印出一次。
+從 4.2.0 起，當建置輸出的 `.wasm` 檔案不被 manifest 政策允許在瀏覽器中執行時，建置會發出警告。警告會列出檔案、政策欄位與一個可用的值。當你的程式碼從其他來源取得 `.wasm` 檔案時（例如傳給 `locateFile` 的 CDN 位址），建置也會警告。商店會把這種二進位檔視為遠端程式碼，而且它在離線時會失敗。這兩個警告都不會讓建置失敗。在 `dev` 中，每個警告每個工作階段只印出一次。
 
 只有在載入器接受任意協定時才把 URL 直接交給它。有些執行環境只接受 `http:` 與 `https:`，遇到 `chrome-extension:` URL 就會拋出錯誤，`@imagemagick/magick-wasm` 就是其中之一：它的 `initializeImageMagick` 會以 "Only http/https protocol is supported" 失敗。對於這類函式庫，依照上面的方式自行 fetch 建置產物並把位元組交給它：`initializeImageMagick(new Uint8Array(bytes))`。
 

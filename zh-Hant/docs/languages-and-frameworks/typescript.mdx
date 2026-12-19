@@ -26,9 +26,9 @@ Extension.js 從一個 `manifest.json` 出發，為 Chrome、Edge、Firefox 與 
 
 ## 範本範例
 
-### `new-typescript`
+### `newtab-typescript`
 
-![new-typescript template screenshot](/images/examples/newtab-typescript/screenshot.png)
+![newtab-typescript template screenshot](/images/examples/newtab-typescript/screenshot.png)
 
 最適合用來打造以 TypeScript 為預設的 new-tab 擴充功能。
 
@@ -94,7 +94,7 @@ Repository: [extension-js/templates/content-typescript](https://github.com/exten
 
 對於 TypeScript 專案，Extension.js 會在你的專案根目錄產生 `extension-env.d.ts` 檔，包含 ambient 宣告（browser/runtime 全域、`EXTENSION_PUBLIC_*` 環境變數，以及打包工具型別）。[`dev`](/zh-Hant/docs/commands/dev)、[`build`](/zh-Hant/docs/commands/build) 與 [`start`](/zh-Hant/docs/commands/start) 都會重新產生它，因此編輯器型別與 CI 上的 `tsc --noEmit` 會保持同步。可以把它納入版本控管或加入 git ignore，兩種方式都可以，下一次執行時會重新建立。
 
-從 4.1.39 之後的版本起，這個檔案不存在時，只有在你的 `tsconfig.json` 會讀到它的情況下才會被建立。見[讓 extension-env.d.ts 留在 include 清單裡](/zh-Hant/docs/languages-and-frameworks/extension-api-types)。
+從 4.1.40 起，這個檔案不存在時，只有在你的 `tsconfig.json` 會讀到它的情況下才會被建立。見[讓 extension-env.d.ts 留在 include 清單裡](/zh-Hant/docs/languages-and-frameworks/extension-api-types)。
 
 ## 在既有擴充功能中使用
 
@@ -161,7 +161,7 @@ deno run -A npm:typescript/tsc --init
 Extension.js 會在 `package.json` 旁邊尋找 `tsconfig.json`。
 
 - 沒有 `tsconfig.json` 的專案，只要建置會編譯到 TypeScript，就會得到一份基準設定：manifest 指明的指令碼、頁面載入的指令碼，或是它們透過相對路徑匯入的檔案。建置會顯示 `Creating a default tsconfig.json` 並繼續進行。
-- 沒有任何地方載入的 `.ts` 檔案不算，單獨宣告 `typescript` 相依套件也不算。從 4.1.41 之後的版本開始，建置不會在這樣的專案中寫入任何檔案。
+- 沒有任何地方載入的 `.ts` 檔案不算，單獨宣告 `typescript` 相依套件也不算。從 4.2.0 開始，建置不會在這樣的專案中寫入任何檔案。
 
 範例基準設定：
 
@@ -188,10 +188,10 @@ Extension.js 會在 `package.json` 旁邊尋找 `tsconfig.json`。
 }
 ```
 
-有兩個預設值值得知道：
+有三個預設值值得知道：
 
 - `moduleResolution` 是 `bundler`，對應 Rspack + SWC pipeline。已被移除的 `node`（node10）模式會讓 TypeScript 7 上的 `tsc --noEmit` 失敗。
-- 從 4.1.41 之後的版本起，`moduleDetection` 是 `force`，範本也設定了它。bundler 把每個檔案都當成模組，所以 `tsc` 也一樣。少了它，沒有 `import` 的指令稿會是全域指令稿，頂層的 `const status` 會因為 DOM 型別中已經有 `status` 而以 TS2451 失敗。請把這一行加到較舊的 `tsconfig.json`。
+- 從 4.2.0 起，`moduleDetection` 是 `force`，範本也設定了它。bundler 把每個檔案都當成模組，所以 `tsc` 也一樣。少了它，沒有 `import` 的指令稿會是全域指令稿，頂層的 `const status` 會因為 DOM 型別中已經有 `status` 而以 TS2451 失敗。請把這一行加到較舊的 `tsconfig.json`。
 - 只有當 Extension.js 在專案中偵測到 JSX 框架時，`jsx` 才會是 `react-jsx`。沒有偵測到時，它會維持 `preserve`，也不會寫入 `jsxImportSource`。從 4.1.20 起，框架專案還會得到 `jsxImportSource`，依偵測到的框架設為 `react`、`preact`、`vue` 或 `solid-js`，這樣 `tsc --noEmit` 解析的 JSX 執行階段與建置一致。
 
 #### 自動型別
@@ -220,7 +220,7 @@ const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
 
 `chrome-types` 沒有宣告只有 Firefox 才有的 API。Firefox 的 `browser.sidebarAction` 與 `browser.browserAction` 由 Extension.js 自己提供型別。
 
-從 4.1.40 之後的版本起，Extension.js 還在 `chrome-types` 之上補充了三項內容，讓瀏覽器接受的程式碼能夠通過型別檢查：
+從 4.1.41 起，Extension.js 還在 `chrome-types` 之上補充了三項內容，讓瀏覽器接受的程式碼能夠通過型別檢查：
 
 - 緊接在你傳入的引數之後的回呼，例如 `chrome.tabs.sendMessage(tabId, message, callback)`。單獨使用 `chrome-types` 時，回呼只有放在所有選用引數之後才有型別。
 - Chrome 在執行階段提供的列舉物件，例如 `chrome.runtime.OnInstalledReason.INSTALL`。這些是 Chrome 的物件。Firefox 提供的較少，部分鍵名也不同，所以同時支援兩個瀏覽器的程式碼應該直接比較字串，例如 `reason === 'install'`。
@@ -228,52 +228,7 @@ const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
 
 還有一個呼叫會回報 Chrome 並不會回報的錯誤：`new chrome.declarativeContent.ShowAction()` 會提示缺少引數。請寫成 `new chrome.declarativeContent.ShowAction({})`，Chrome 對兩者的處理相同。
 
-#### 安裝了 @types/chrome 的專案
-
-安裝了 `@types/chrome` 的專案會繼續使用它。`chrome` 的型別來自這個套件。這個套件的版本低於 0.3 時，`browser` 的型別和以前一樣來自 `webextension-polyfill`。
-
-`@types/chrome` 與 `chrome-types` 都宣告了 `chrome` 全域變數，所以這兩個套件不能同時載入。產生的 `extension-env.d.ts` 只引用其中一個。當你的 `package.json` 列出了 `@types/chrome` 時，它引用 `@types/chrome`：
-
-```ts extension-env.d.ts
-/// <reference types="extension/types/legacy" />
-
-// This project installs @types/chrome, so it types the extension APIs.
-// Remove that package to get chrome-types and the native browser namespace.
-/// <reference types="chrome" />
-
-// Polyfill types for browser.* APIs
-/// <reference types="extension/types/polyfill" />
-```
-
-從 Extension.js 4.4.3 起，產生的檔案會跟隨 `@types/chrome` 的版本。`@types/chrome` 從 0.3 起自己宣告了 `browser`，這時檔案引用 `extension/types/base` 而不是 `extension/types/legacy`，`browser` 就是這個套件替 `chrome` 取的別名。更早的版本仍然從 `webextension-polyfill` 得到 `browser`。
-
-從 4.1.41 之後的版本起，`node_modules` 裡有、但你的 `package.json` 沒有列出的副本（例如提升到工作區根目錄的副本），只對使用 TypeScript 5 或更早版本的專案生效。TypeScript 6 及更新版本不會載入專案沒有引用的 `@types` 套件，所以使用 TypeScript 6 或更新版本、又想用 `@types/chrome` 的工作區專案，要在自己的 `package.json` 裡列出它。較早的版本只要專案資料夾或某個上層資料夾裡存在 `node_modules/@types/chrome`，就會引用 `@types/chrome`。
-
-改用 `chrome-types`：
-
-1. 從專案裡移除 `@types/chrome`。
-2. 執行一次 `extension dev` 或 `extension build`。
-
-回到 `@types/chrome`：
-
-1. 把 `@types/chrome` 安裝為開發相依套件。
-2. 執行一次 `extension dev` 或 `extension build`。
-
-#### Polyfill 的型別
-
-在預設設定下，`browser` 全域變數擁有來自 `chrome-types` 的原生型別。想要 `webextension-polyfill` 的型別，請匯入這個模組：
-
-```ts
-import browser from "webextension-polyfill";
-```
-
-這條匯入只改變型別，以及你的程式碼所呼叫的物件。polyfill 何時執行，請閱讀[跨瀏覽器相容](/zh-Hant/docs/features/cross-browser-compatibility)。
-
-#### 升級說明
-
-更早的版本會隨 `extension` 一起安裝 `@types/chrome`，並用 `webextension-polyfill` 為 `browser` 提供型別。安裝了 `@types/chrome` 的專案會保留這些型別。沒有 `@types/chrome` 的專案在升級後會改用 `chrome-types`。
-
-改用之後，`tsc` 可能會回報 `chrome.tabs.TabChangeInfo` 這樣的名稱不存在。安裝 `@types/chrome` 可以保留以前的型別，然後執行一次 `extension dev` 或 `extension build`。
+如果要保留 `@types/chrome`、使用 `webextension-polyfill` 的型別，或修正升級後的型別錯誤，請參見[chrome 與 browser API 的型別](/zh-Hant/docs/languages-and-frameworks/extension-api-types)。
 
 #### 轉譯與型別檢查的差別
 
