@@ -86,7 +86,7 @@ dist/
 │   ├── content_scripts/content-0.js
 ```
 
-從 4.1.41 之後的版本開始，透過符號連結存取的專案，建置出的位元組與用真實路徑建置的相同。印出的路徑保留你輸入的路徑，而 `ready.json` 記錄真實路徑。
+從 4.2.0 開始，透過符號連結存取的專案，建置出的位元組與用真實路徑建置的相同。印出的路徑保留你輸入的路徑，而 `ready.json` 記錄真實路徑。
 
 ## 在 dev 工作階段旁邊建置
 
@@ -133,10 +133,10 @@ npx extension@latest build --out-dir build --zip
 | `--zip-source-include <globs>` | -         | 從 4.4.3 起。逗號分隔的 glob，從專案資料夾讀取，指定即使被 `.gitignore` 忽略也要放進原始碼壓縮檔的檔案。從 4.4.4 起，它也能帶回預設不打包的代理與編輯器設定（`.mcp.json`、`.claude`、`.cursor`、`.vscode`、`.idea`、`*.local.json`）。env 檔案、金鑰和 `node_modules` 仍然不會進入。見 [Zip 行為](#zip-行為)。 | 未設定 |
 | `--zip-source-exclude <globs>` | -         | 從 4.4.3 起。逗號分隔的 glob，從專案資料夾讀取，指定原始碼壓縮檔不帶的檔案。exclude 優先於 include。 | 未設定 |
 | `--zip-filename <name>`  | -               | 同時命名發佈壓縮檔與原始碼壓縮檔。發佈壓縮檔一定會附加瀏覽器名稱。從 4.4.3 起，它接受 `{name}`、`{version}`、`{versionName}` 和 `{browser}` 這幾個 token。                      | 清理過的擴充功能名稱、版本與瀏覽器 |
-| `--zip-dir <path>`       | -               | 從 4.1.39 之後的版本起。把 ZIP 檔寫到這個資料夾，路徑相對於專案根目錄，也可以是絕對路徑。見 [Zip 行為](#zip-行為)。 | `dist/<browser>` 所在的資料夾 |
-| `--source-maps [boolean]` | -              | 從 4.1.39 之後的版本起。在正式建置的每個腳本與樣式表旁邊寫出一個 `.map` 檔。這些 map 不會進入 ZIP 檔。見 [正式建置的 source map](#正式建置的-source-map)。 | `false` |
+| `--zip-dir <path>`       | -               | 從 4.1.40 起。把 ZIP 檔寫到這個資料夾，路徑相對於專案根目錄，也可以是絕對路徑。見 [Zip 行為](#zip-行為)。 | `dist/<browser>` 所在的資料夾 |
+| `--source-maps [boolean]` | -              | 從 4.1.40 起。在正式建置的每個腳本與樣式表旁邊寫出一個 `.map` 檔。這些 map 不會進入 ZIP 檔。見 [正式建置的 source map](#正式建置的-source-map)。 | `false` |
 | `--out-dir <path>`       | -               | 把建置寫到 `<path>/<browser>` 而不是 `dist/<browser>`,路徑相對於專案根目錄,這樣正式建置可以與正在提供 `dist` 的 dev 工作階段並存。往正在被 dev 工作階段提供的資料夾建置會被拒絕,錯誤碼為 `E_DEV_SESSION_DIST_SHARED`。 | `dist`                   |
-| `--silent [boolean]`     | -               | 隱藏建置記錄。從 4.1.41 之後的版本開始，建置成功時什麼都不印出。警告保留在 `build-summary.json` 裡，錯誤仍然會印出。                                                                      | `false`             |
+| `--silent [boolean]`     | -               | 隱藏建置記錄。從 4.2.0 開始，建置成功時什麼都不印出。警告保留在 `build-summary.json` 裡，錯誤仍然會印出。                                                                      | `false`             |
 | `--addon-lint [boolean]` | -               | 當專案裡裝有 addons-linter 時，依 addons.mozilla.org 的規則檢查 Firefox 正式建置。發現的問題以警告印出。見 [Firefox 建置的商店檢查](#firefox-建置的商店檢查)。 | `true`              |
 | `--no-addon-lint`        | -               | 略過 addons.mozilla.org 檢查。                                                      | 檢查預設啟用        |
 | `--minify [boolean]`     | -               | 在正式建置中壓縮第一方程式碼。見 [面向 Opera Add-ons 的可讀輸出](#面向-opera-add-ons-的可讀輸出)。 | `true`，`opera` 為 `false` |
@@ -159,7 +159,7 @@ npx extension@latest build --out-dir build --zip
 | `--open [boolean]`       | 打包完成後開啟建置出的 Safari 應用程式。除非你明確要求,`build` 不會開啟它。                 | `false`                            |
 | `--app-name <name>`      | 覆寫 Safari 應用程式名稱。                                                                  | manifest 的 `name`                 |
 | `--bundle-id <id>`       | 由你自己擁有、反向 DNS 形式的 bundle 識別碼。格式錯誤的值會在任何建置開始前就失敗。         | 自動產生的 `dev.extensionjs.*` id  |
-| `--development-team <id>` | 用來簽署 Safari 應用程式的 Apple Developer team id。沒有它時建置為 ad-hoc 簽署,Safari 會照常接受並列出它。 | 未設(ad-hoc 簽署) |
+| `--development-team <id>` | 用來簽署 Safari 應用程式的 Apple Developer team id。沒有它時建置為 ad-hoc 簽署。只有開啟 Allow unsigned extensions 時 Safari 才會執行 ad-hoc 建置,而 Safari 結束時會關閉這個選項。 | 未設(ad-hoc 簽署) |
 | `--app-category <type>`  | 從 4.4.3 起。Safari 應用程式的 App Store 類別，例如 `public.app-category.productivity`。 | 未設 |
 | `--uses-non-exempt-encryption [boolean]` | 從 4.4.3 起。在 Safari 應用程式裡回答出口合規問題，這樣上傳時就不會再問。應用程式除了系統提供的加密之外不使用其他加密時，傳 `false`。 | 未設 |
 | `--build-number <number>` | 從 4.4.3 起。Safari 應用程式的建置編號，由一到三個以句點連接的整數組成。同一版本每次上傳都要調大它。 | manifest 的版本號 |
@@ -219,7 +219,7 @@ development 模式的建置是可以直接發布的。它保留你在 manifest �
 
 `--zip-filename` 同時命名兩個壓縮檔,而且發佈壓縮檔一定會附加瀏覽器名稱,所以在不同次執行裡用同一個名稱建置兩個瀏覽器時,彼此不會互相覆寫。在 Chrome 建置裡傳入 `--zip-filename=review-bundle.zip` 與 `--zip-source` 會寫出 `dist/review-bundle-chrome.zip` 與 `dist/review-bundle-source.zip`。原始碼壓縮檔對每個瀏覽器都一樣,所以它的名稱不帶瀏覽器,一次建置只寫一個原始碼壓縮檔。已經以瀏覽器名稱結尾的名稱會保持原樣。`--browser=edge,chrome --zip-filename=my-extension.zip` 會寫出 `dist/my-extension-edge.zip` 與 `dist/my-extension-chrome.zip`。
 
-從 4.1.39 之後的版本起,`--zip-dir <path>` 決定 ZIP 檔寫到哪個資料夾。路徑相對於專案根目錄,也可以是絕對路徑。`--zip-dir release` 會寫出 `release/my-extension-1.0.0-chrome.zip`,原始碼壓縮檔也落在同一個資料夾裡。同樣的設定可以寫進 `extension.config.js`,鍵是 `commands.build.zipDir`。
+從 4.1.40 起,`--zip-dir <path>` 決定 ZIP 檔寫到哪個資料夾。路徑相對於專案根目錄,也可以是絕對路徑。`--zip-dir release` 會寫出 `release/my-extension-1.0.0-chrome.zip`,原始碼壓縮檔也落在同一個資料夾裡。同樣的設定可以寫進 `extension.config.js`,鍵是 `commands.build.zipDir`。
 
 有兩種路徑會讓建置報錯並停止。一種是離開專案的相對路徑,例如 `../release`。要寫到專案之外,請傳絕對路徑。另一種是 `dist/<browser>` 裡面的資料夾,因為那個資料夾是整個發佈出去的。
 
@@ -229,11 +229,11 @@ development 模式的建置是可以直接發布的。它保留你在 manifest �
 
 從 4.4.3 起，位於工作區內的專案，其原始碼壓縮檔從工作區根目錄開始，所以審查者可以用它安裝並建置。從 4.4.4 起，原始碼壓縮檔一定帶有專案的鎖定檔，即使 `.gitignore` 列出了它，並且不帶代理與編輯器設定。從 4.4.5 起，它也不帶 `extension docs` 儲存的資料夾，無論它叫 `.extension-js-docs/` 還是 `--dir` 給的名字，`AGENTS.md` 仍會打包。`--zip-source-include` 和 `--zip-source-exclude` 往原始碼壓縮檔裡加檔案，或把檔案排除在外。同樣的設定可以寫進 `extension.config.js`，鍵是 `commands.build.zipSourceInclude` 和 `commands.build.zipSourceExclude`。見[位於工作區內的專案](/zh-Hant/docs/publishing/package-for-the-stores#位於工作區內的專案)。
 
-從 4.2.0 之後的版本起，編譯失敗時不會建立 ZIP 檔案，因為 `dist/<browser>` 裡仍是上一次的建置。ZIP 檔案無法寫入時，建置以 `E_ZIP_SKIPPED` 失敗，結尾的 `Build failed with 1 error.` 會補充說明輸出資料夾已就位，可以照建置結果載入。
+從 4.3.0 起，編譯失敗時不會建立 ZIP 檔案，因為 `dist/<browser>` 裡仍是上一次的建置。ZIP 檔案無法寫入時，建置以 `E_ZIP_SKIPPED` 失敗，結尾的 `Build failed with 1 error.` 會補充說明輸出資料夾已就位，可以照建置結果載入。
 
 ## 正式建置的 source map
 
-正式建置不寫 source map。從 4.1.39 之後的版本起,`--source-maps` 會在 `dist/<browser>` 裡的每個腳本與樣式表旁邊寫出一個 `.map` 檔:
+正式建置不寫 source map。從 4.1.40 起,`--source-maps` 會在 `dist/<browser>` 裡的每個腳本與樣式表旁邊寫出一個 `.map` 檔:
 
 ```bash
 npx extension@latest build --source-maps --zip
@@ -333,12 +333,12 @@ deno run -A npm:extension@latest build ./my-extension --zip --zip-source
 
 ```plaintext
 ⏵⏵⏵ Extension built for production in dist/chrome (35.5 KB).
-⏵⏵⏵ Built with Node v22.18.0, pnpm 10.33.0 and Extension.js 4.2.0. Name these versions in the store's reviewer note so a reviewer can rebuild it and match these bytes.
+⏵⏵⏵ Built with Node v22.18.0, pnpm 10.33.0 and Extension.js 4.5.0. Name these versions in the store's reviewer note so a reviewer can rebuild it and match these bytes.
 ```
 
 每個目標都會印出自己的建置行,所以多瀏覽器建置會按瀏覽器重複一次。版本行每次執行只印出一次。只有當建置由套件管理器腳本(例如 `pnpm build`)啟動時,版本行中才會出現套件管理器。
 
-從 4.1.39 之後的版本起,那一行裡的大小只計算發佈出去的檔案。source map 另外計算,那一行會說明有多少沒有進入 ZIP 檔:
+從 4.1.40 起,那一行裡的大小只計算發佈出去的檔案。source map 另外計算,那一行會說明有多少沒有進入 ZIP 檔:
 
 ```plaintext
 ⏵⏵⏵ Extension built for production in dist/chrome (35.5 KB, plus 112.4 KB of source maps left out of the zip).
@@ -347,11 +347,11 @@ deno run -A npm:extension@latest build ./my-extension --zip --zip-source
 帶警告成功的建置會在那兩行之上印出警告細節,
 而且編譯那一行會計數，例如 `compiled with 1 warning in 316 ms, listed below.`，而不是 `compiled in`。
 4.2.0 之前的版本印出 `compiled with warnings`，所以比對那段文字的腳本必須改為比對計數的形式。
-從 4.1.41 之後的版本起,在外掛的 `done` hook 中失敗的建置不會印出 `compiled in` 那一行。
+從 4.2.0 起,在外掛的 `done` hook 中失敗的建置不會印出 `compiled in` 那一行。
 
-從 4.2.0 之後的版本開始，失敗的建置也會印出警告詳情，和成功的建置一樣。4.2.0 及之前的版本只在設定 `EXTENSION_VERBOSE=1` 時才印出失敗建置的警告。
+從 4.3.0 開始，失敗的建置也會印出警告詳情，和成功的建置一樣。4.2.0 及之前的版本只在設定 `EXTENSION_VERBOSE=1` 時才印出失敗建置的警告。
 
-從 4.1.39 之後的版本起,如果一個檔案被多個 entry 匯入,它產生的警告或錯誤只印出一次,也只計數一次。
+從 4.1.40 起,如果一個檔案被多個 entry 匯入,它產生的警告或錯誤只印出一次,也只計數一次。
 
 當輸出不是終端機,或是設定了 `NO_COLOR` 時,打包工具的錯誤與警告也會以純文字印出,`build` 與 `dev` 都是如此。`FORCE_COLOR=1` 保留顏色,`FORCE_COLOR=0` 關閉顏色。
 
@@ -365,10 +365,10 @@ deno run -A npm:extension@latest build ./my-extension --zip --zip-source
 - 成功的執行會印出一個 `status: "built"` 框。它的 `value` 帶著建置出的瀏覽器、解析後的模式,以及每個瀏覽器一份摘要。每份摘要記錄輸出路徑、資源總量、警告文字,以及相關時的 Safari 應用程式識別。當能解析出錯誤碼時,每個警告字串都以 `W_CODE: ` 開頭,例如 `W_CSS_DEAD_REF: ...`,與 `logs` 和 `uninstall` 的慣例相同。
 - 失敗的建置會在行程以 `1` 結束前印出一個 `ok: false` 框,其 `status: "build-failed"`。編譯錯誤帶 `error.code: "E_COMPILE"`,並且 `error.details` 會列出失敗背後的每條診斷,各自帶有錯誤碼、檔案和位置,錯誤排在前面,上限 20 條,截斷時設定 `truncated: true`。見[編譯診斷](/zh-Hant/docs/contracts/result-envelope)。專案資料夾不存在帶 `E_PROJECT_NOT_FOUND`,資料夾裡沒有 manifest 帶 `E_MANIFEST_NOT_FOUND`,manifest 無法解析帶 `E_MANIFEST_INVALID`。設定檔載入失敗帶 `E_CONFIG_LOAD`。
 - 路徑引數是遠端 URL 時,下載進度行同樣寫到 stderr。回傳的不是 ZIP 封存檔、封存檔已損毀或含有位於其資料夾之外的條目帶 `E_REMOTE_ZIP_INVALID`,逾時帶 `E_REMOTE_FETCH_TIMEOUT`,連線遭拒或 HTTP 錯誤帶 `E_REMOTE_DOWNLOAD`。含有位於其資料夾之外的條目的封存檔會在寫入任何內容之前遭拒,訊息會點名該條目。
-- 從 4.2.0 之後的版本起，被 `SIGINT` 或 `SIGTERM` 停止的建置會印出一個帶 `E_INTERRUPTED` 與 `value.signal` 的 `stopped` 影格，並以 `130` 或 `143` 結束。上一次建置的輸出保持原樣。文字模式下，建置以同樣的結束代碼結束，並且不在 stdout 上印出任何內容。
-- 從 4.2.0 之後的版本起，一旦 `build` 印出擴充功能已建置完成，`Ctrl+C` 或 `SIGTERM` 就不再停止它。執行以結束代碼 `0` 結束，`--output json` 執行以它自己的建置完成影格結束。當 `--browser` 列出多個瀏覽器時，這從最後一個瀏覽器的那一行起成立。在那一行之前的訊號仍然以 `130` 或 `143` 結束，並保留之前的輸出。 在 `--output json` 之外，它還會印出一行：`The build had already finished, so there was nothing to stop.`
+- 從 4.3.0 起，被 `SIGINT` 或 `SIGTERM` 停止的建置會印出一個帶 `E_INTERRUPTED` 與 `value.signal` 的 `stopped` 影格，並以 `130` 或 `143` 結束。上一次建置的輸出保持原樣。文字模式下，建置以同樣的結束代碼結束，並且不在 stdout 上印出任何內容。
+- 從 4.3.0 起，一旦 `build` 印出擴充功能已建置完成，`Ctrl+C` 或 `SIGTERM` 就不再停止它。執行以結束代碼 `0` 結束，`--output json` 執行以它自己的建置完成影格結束。當 `--browser` 列出多個瀏覽器時，這從最後一個瀏覽器的那一行起成立。在那一行之前的訊號仍然以 `130` 或 `143` 結束，並保留之前的輸出。 在 `--output json` 之外，它還會印出一行：`The build had already finished, so there was nothing to stop.`
 
-從 4.1.41 之後的版本起:
+從 4.2.0 起:
 
 - 警告字串以 `W_*` 代碼開頭。較早的版本使用 `E_*` 名稱。
 - 在建立編譯器時拋出例外的外掛,例如在它的 `apply` 中,帶 `E_COMPILE_FATAL`。
@@ -379,7 +379,7 @@ deno run -A npm:extension@latest build ./my-extension --zip --zip-source
 
 每次建置也會寫出 `dist/extension-js/<browser>/build-summary.json`。以 shell 呼叫 `extension build` 的指令碼可以從那裡讀取結構化的警告。請檢查檔案的修改時間,以免讀到過期檔案。
 
-從 4.1.39 之後的版本起,每份摘要裡的 `total_assets`、`total_bytes` 與 `largest_asset_bytes` 只計算發佈出去的檔案。寫出了 source map 的建置會用 `source_map_assets` 與 `source_map_bytes` 另外回報它們。沒有寫出 source map 的建置不帶這兩個欄位。
+從 4.1.40 起,每份摘要裡的 `total_assets`、`total_bytes` 與 `largest_asset_bytes` 只計算發佈出去的檔案。寫出了 source map 的建置會用 `source_map_assets` 與 `source_map_bytes` 另外回報它們。沒有寫出 source map 的建置不帶這兩個欄位。
 
 ## Firefox 建置的商店檢查
 
@@ -404,15 +404,15 @@ Skipped the addons.mozilla.org lint: addons-linter is not installed. Install it 
 
 安裝指令會依你專案使用的套件管理器來措辭。
 
-從 4.1.41 之後的版本起，已安裝但無法載入的 linter 會有自己的一行。它會點名該副本與原因，並建議重新安裝，而不是 `npx addons-linter`，因為後者會執行同一個損壞的副本。
+從 4.2.0 起，已安裝但無法載入的 linter 會有自己的一行。它會點名該副本與原因，並建議重新安裝，而不是 `npx addons-linter`，因為後者會執行同一個損壞的副本。
 
-當發現的問題落在打包進來的套件裡時，檢查會在瀏覽器資料夾旁寫出 `amo-reviewer-note.md`，例如 `dist/amo-reviewer-note.md`。把其中打包函式庫的段落貼進提交內容。從 4.1.41 之後的版本起，lint 沒有完成的建置會把上一份說明移到 `amo-reviewer-note.stale.md`。找不到 linter 的建置也一樣，並由那一行說明。
+當發現的問題落在打包進來的套件裡時，檢查會在瀏覽器資料夾旁寫出 `amo-reviewer-note.md`，例如 `dist/amo-reviewer-note.md`。把其中打包函式庫的段落貼進提交內容。從 4.2.0 起，lint 沒有完成的建置會把上一份說明移到 `amo-reviewer-note.stale.md`。找不到 linter 的建置也一樣，並由那一行說明。
 
 用 `--no-addon-lint`，或在 `extension.config.js` 中設定 `commands.build.addonLint: false`，即可關閉檢查。非正式模式會略過它，因為開發產物帶有僅供開發的授權，linter 會白白地標記它們。`extension start` 也會略過它，因為 `start` 是預覽建置，而不是出貨建置。
 
 ## Firefox 建置會拆分大檔案
 
-addons.mozilla.org 不解析 5 MB 以上的腳本，商店檢查遇到這樣的檔案就會失敗。從 4.1.39 之後的版本起，針對 Gecko 目標的建置會把它能拆分的檔案限制在 4 MB 原始碼以內。Chrome、Edge 與 Safari 的輸出不變。
+addons.mozilla.org 不解析 5 MB 以上的腳本，商店檢查遇到這樣的檔案就會失敗。從 4.1.40 起，針對 Gecko 目標的建置會把它能拆分的檔案限制在 4 MB 原始碼以內。Chrome、Edge 與 Safari 的輸出不變。
 
 | 程式碼 | 輸出內容 |
 | --- | --- |
@@ -447,12 +447,12 @@ Opera Add-ons reviews readable source, so this build does not minify first-party
 - **最佳化 manifest:** 讓 `manifest.json` 與每個目標瀏覽器相容。
 - **有意義地命名產物:** 使用 `--zip-filename` 讓 CI 產物有穩定名稱。
 - **關閉設定開啟的東西:** 從 4.4.3 起,即使 `extension.config.js` 留下未關閉的計時器或伺服器,`build` 也會在建置完成後結束。不要依賴未關閉的控制代碼來讓指令保持執行。
-- **驗證每個目標輸出:** 在發布前檢查各個 `dist/<browser>` 資料夾。之後的一次 `dev` 會用帶開發檢測的建置覆寫同一個資料夾,那個建置會加上 `scripting`、`tabs`、`management`、`storage` 等權限,把你的 content script 的比對模式合併進 `host_permissions`,並把 `hot/*` 與 `extension-js-control.json` 列為只對這些比對開放的 web-accessible resources。沒有 content script 的專案不會得到後兩項。打包或發布前請重新執行一次 `build`。
+- **驗證每個目標輸出:** 在發布前檢查各個 `dist/<browser>` 資料夾。之後的一次 `dev` 會用帶開發檢測的建置覆寫同一個資料夾,那個建置會加上 `scripting`、`tabs`、`storage` 等權限,把你的 content script 的比對模式合併進 `host_permissions`,並把 `hot/*` 與 `extension-js-control.json` 列為只對這些比對開放的 web-accessible resources。沒有 content script 的專案不會得到後兩項。打包或發布前請重新執行一次 `build`。
 
 ## 後續步驟
 
-- 把這個建置透過一個連結交給別人審閱，參見 [Share an unpublished build for review](https://docs.extension.dev/share/unpublished-build-for-review?utm_source=extension-js-org&utm_medium=sponsor&utm_campaign=docs-seam)。
-- 把產物提交到瀏覽器商店，參見 [extension.dev 發布文件](https://docs.extension.dev/publish/overview?utm_source=extension-js-org&utm_medium=sponsor&utm_campaign=docs-seam)。
+- 把這個建置透過一個連結交給別人審閱，參見 [Share an unpublished build for review](https://docs.extension.dev/share/unpublished-build-for-review)。
+- 把產物提交到瀏覽器商店，參見 [extension.dev 發布文件](https://docs.extension.dev/publish/overview)。
 - 用 [`publish`](/zh-Hant/docs/commands/publish) 為專案在 extension.dev 上取得可分享的 URL。
 - 用 [`preview`](/zh-Hant/docs/commands/preview) 執行現有的建置輸出。
 - 用 [`start`](/zh-Hant/docs/commands/start) 在一個指令中完成建置與啟動。

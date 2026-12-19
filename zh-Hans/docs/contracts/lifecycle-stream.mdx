@@ -36,12 +36,12 @@ EXTENSION_OUTPUT=ndjson npx extension@latest dev ./my-extension --browser chromi
 | `compiled`       | true  | 第一次编译成功。携带 `assets` 和 `durationMs`。                           |
 | `recompiled`     | true  | 之后每一次编译成功。                                                      |
 | `compile-failed` | false | 一次编译带着错误结束，无论是第一次还是之后。                              |
-| `ready`          | true  | 本次会话的 `ready.json` 已落盘时。之后的编译清除了 `ready-failed` 或 `load-refused` 时会再次到达。从 4.1.41 之后的版本起，`dev` 重启成功后也会再次到达，并带 `value.restarted: true`。 |
+| `ready`          | true  | 本次会话的 `ready.json` 已落盘时。之后的编译清除了 `ready-failed` 或 `load-refused` 时会再次到达。从 4.2.0 起，`dev` 重启成功后也会再次到达，并带 `value.restarted: true`。 |
 | `browser-exited` | false | 浏览器在会话中途退出，见下文。                                            |
-| `restart-failed` | false | 从 4.1.41 之后的版本起。重启无法构建下一个 bundle，所以之前的构建继续提供服务，`value.serving` 为 `true`。`error.code` 是该失败自身的错误码，或者 `E_DEV_SERVER_START`。再次保存改动的文件即可重试。 |
+| `restart-failed` | false | 从 4.2.0 起。重启无法构建下一个 bundle，所以之前的构建继续提供服务，`value.serving` 为 `true`。`error.code` 是该失败自身的错误码，或者 `E_DEV_SERVER_START`。再次保存改动的文件即可重试。 |
 | `load-refused`   | false | 浏览器拒绝了扩展。会话继续运行，并在下一次编译时再次提供扩展。 |
-| `ready-failed`   | false | 从 4.1.41 之后的版本起。会话继续运行时 `ready.json` 报告 `error`，例如启动失败。下一次编译会再次尝试。 |
-| `warning`        | true  | 从 4.2.0 之后的版本起。会话在两次编译之间警告过的事情，一旦得知就立即写入，比如扩展始终没有确认的重载。`value.code` 和 `value.message` 说明它，`warnings` 中有一条记录。之后的帧不会重复它。 |
+| `ready-failed`   | false | 从 4.2.0 起。会话继续运行时 `ready.json` 报告 `error`，例如启动失败。下一次编译会再次尝试。 |
+| `warning`        | true  | 从 4.3.0 起。会话在两次编译之间警告过的事情，一旦得知就立即写入，比如扩展始终没有确认的重载。`value.code` 和 `value.message` 说明它，`warnings` 中有一条记录。之后的帧不会重复它。 |
 | `failed`         | false | 结束本次运行的会话级别失败，例如服务器始终没能绑定，重启时下一个服务器无法启动，或者停止超过了关闭时限。 |
 | `usage`          | false | 浏览器启动拒绝了你设置的值时的最后一帧，例如有问题的 `--chromium-binary` 固定路径。 |
 | `stopped`        | 视情况 | 最后一帧。会话自行以退出码 `0` 结束时为 `ok: true`。被 `SIGINT` 等信号停止时为 `ok: false`，带 `E_INTERRUPTED` 和 `value.signal`。 |
@@ -52,7 +52,7 @@ EXTENSION_OUTPUT=ndjson npx extension@latest dev ./my-extension --browser chromi
 
 只有这三种会结束流。读取方忽略它不认识的状态并继续读取，所以之后版本新增的状态不会让它停下。
 
-从 4.2.0 之后的版本起，终端报告的两种重载失败，即扩展始终没有确认的编译和一直没有回来的扩展，也会以带 `W_RELOAD_NOT_APPLIED` 的 `warning` 帧送达。终端文本不带代码。
+从 4.3.0 起，终端报告的两种重载失败，即扩展始终没有确认的编译和一直没有回来的扩展，也会以带 `W_RELOAD_NOT_APPLIED` 的 `warning` 帧送达。终端文本不带代码。
 
 在会话开始之前就被拒绝的运行只发送一个 `failed` 帧，不会有 `starting` 帧。缺少 manifest、配置文件加载失败，以及远程 URL 没有可用的归档，都以这种方式结束。
 
@@ -96,21 +96,21 @@ Chromium 的 `dev` 会话在浏览器起来之后 CDP 连线失败时，仍然�
 
 当契约中有这些字段时，帧的 `value` 会携带 `exitCode`、`exitSignal` 和 `browserExitedAt`。崩溃没有退出码，只有 `SIGTRAP` 这样的信号。
 
-从 4.1.41 之后的版本起，`browser-exited` 或 `ready-failed` 帧的 `hint` 以 CLI 对该错误码已知的解决办法开头，然后说明会话继续运行。对于 `E_PROFILE_LOCKED`，解决办法是关闭打开了该配置文件的浏览器，或者传入 `--profile <path>`。
+从 4.2.0 起，`browser-exited` 或 `ready-failed` 帧的 `hint` 以 CLI 对该错误码已知的解决办法开头，然后说明会话继续运行。对于 `E_PROFILE_LOCKED`，解决办法是关闭打开了该配置文件的浏览器，或者传入 `--profile <path>`。
 
 ## 重启与关闭
 
-从 4.1.41 之后的版本起，下一个 bundle 无法构建的重启会发送一个 `restart-failed` 帧，旧服务器继续提供服务。如果旧服务器停止后下一个服务器无法启动，流会发送 `failed`，进程以 `1` 退出。
+从 4.2.0 起，下一个 bundle 无法构建的重启会发送一个 `restart-failed` 帧，旧服务器继续提供服务。如果旧服务器停止后下一个服务器无法启动，流会发送 `failed`，进程以 `1` 退出。
 
-从 4.1.41 之后的版本起，`dev` 重启成功后，新服务器的第一次编译通过时会再次写出 `ready`。该帧的 `value` 携带 `restarted: true`。在那之前，流照常写出编译帧。
+从 4.2.0 起，`dev` 重启成功后，新服务器的第一次编译通过时会再次写出 `ready`。该帧的 `value` 携带 `restarted: true`。在那之前，流照常写出编译帧。
 
 关闭有 10 秒时间完成，之后进程以 `1` 退出。在第一次 `Ctrl+C` 一秒多之后再按一次，也会立即强制以 `1` 退出。被强制的关闭永远不会报告成功。
 
-从 4.1.41 之后的版本起，如果之前没有写出终止帧，超过这个时限的停止会以带 `E_SHUTDOWN_TIMEOUT` 的 `failed` 结束流。自动退出期限触发的停止就是一个例子。该帧的 `value` 携带 `exitCode` 和 `shutdownTimeoutMs`。由信号触发的停止保留它的 `stopped` 帧。
+从 4.2.0 起，如果之前没有写出终止帧，超过这个时限的停止会以带 `E_SHUTDOWN_TIMEOUT` 的 `failed` 结束流。自动退出期限触发的停止就是一个例子。该帧的 `value` 携带 `exitCode` 和 `shutdownTimeoutMs`。由信号触发的停止保留它的 `stopped` 帧。
 
-从 4.2.0 之后的版本起，`preview` 和 `start` 也以同样的方式结束流。收到 `SIGINT` 或 `SIGTERM` 时，最后一帧是带 `E_INTERRUPTED`、`value.signal` 和 `value.browsers`（本次运行面向的浏览器）的 `stopped`，随后运行以 `0` 退出。
+从 4.3.0 起，`preview` 和 `start` 也以同样的方式结束流。收到 `SIGINT` 或 `SIGTERM` 时，最后一帧是带 `E_INTERRUPTED`、`value.signal` 和 `value.browsers`（本次运行面向的浏览器）的 `stopped`，随后运行以 `0` 退出。
 
-从 4.2.0 之后的版本起，在命令写出任何帧之前到达的信号，仍会以一个带 `E_INTERRUPTED` 和 `value.signal` 的 `stopped` 帧结束流。`SIGINT` 时运行以 `130` 退出，`SIGTERM` 时以 `143` 退出。
+从 4.3.0 起，在命令写出任何帧之前到达的信号，仍会以一个带 `E_INTERRUPTED` 和 `value.signal` 的 `stopped` 帧结束流。`SIGINT` 时运行以 `130` 退出，`SIGTERM` 时以 `143` 退出。
 
 以 `0` 以外的退出码结束的会话同样以终止帧结束。`ready.json` 中有错误时，该帧携带那个错误的错误码。否则就是带 `E_INTERNAL` 和 `value.exitCode` 的 `failed`。
 

@@ -63,7 +63,7 @@ extension inspect [project-path] [options]
 | `--tab <id>`              | 用於 `content`/`page`：指定某個分頁。不指定時，`--url` 的比對結果優先，否則使用目前作用中的分頁。                    | 作用中的分頁    |
 | `--list-tabs`             | 以 `{id, url, title, active, windowId}` 的形式列出開啟的分頁，然後結束。                                             | 關閉            |
 | `--include <list>`        | 以逗號分隔的結果組成部分：`html`、`summary`。                                                                        | `summary`       |
-| `--max-bytes <n>`         | 回傳 HTML 的位元組數上限。從 4.1.39 之後的版本起，大於 `262144` 的值會被降到 `262144`。 | `262144`        |
+| `--max-bytes <n>`         | 回傳 HTML 的位元組數上限。從 4.1.40 起，大於 `262144` 的值會被降到 `262144`。 | `262144`        |
 | `--with-console [n]`      | 同時附上該目標最近 `n` 行主控台輸出。                                                                               | 指定時為 `20`   |
 | `--browser <browser>`     | 目標是哪個工作階段（`chrome`、`chromium`、`edge`、`firefox`、`safari`）。                                                     | `chromium`      |
 | `--timeout <ms>`          | 指令逾時時間，單位為毫秒。                                                                                          | `5000`          |
@@ -74,7 +74,7 @@ extension inspect [project-path] [options]
 
 ### 分頁裡你自己擴充功能的頁面
 
-從 4.1.39 之後的版本起，`--context page` 也能讀取顯示著你自己擴充功能頁面的分頁。Chrome 與 Firefox 上都可以。
+從 4.1.40 起，`--context page` 也能讀取顯示著你自己擴充功能頁面的分頁。Chrome 與 Firefox 上都可以。
 
 瀏覽器拒絕向擴充功能頁面注入腳本。CLI 改為透過瀏覽器的偵錯埠讀取這個分頁，並且要求恰好只有一個開啟的分頁位於該 URL。在 Firefox 上，它透過 [`ready.json`](/zh-Hant/docs/contracts/ready-json) 裡的 `extensionBaseUrl` 找到這個頁面。
 
@@ -113,7 +113,7 @@ extension inspect --tab 412 --with-console
 
 超過 `--max-bytes` 的 HTML 回傳時會被截斷。pretty 模式會在 stderr 上印出一則截斷提示，`--output json` 則會在信封中設定 `truncated: true`（參見 [結果信封](/zh-Hant/docs/contracts/result-envelope)）。
 
-從 4.1.39 之後的版本起，一個結果最多攜帶 256 KB，`--max-bytes` 無法調高這個上限。大於 `262144` 的值會被降到這個數，並有一則 `warnings` 項目說明這一點。
+從 4.1.40 起，一個結果最多攜帶 256 KB，`--max-bytes` 無法調高這個上限。大於 `262144` 的值會被降到這個數，並有一則 `warnings` 項目說明這一點。
 
 這個上限依整個結果的 JSON 計算，而標記在跳脫之後會變長。沒有超過 `--max-bytes` 的 HTML 仍然可能為了放得下而被截斷。這時結果會帶上 `truncated: true`、`value.htmlTruncated: true`，以及一則 `warnings` 項目，給出用來讀取剩餘部分的 `eval` 呼叫：
 
@@ -124,11 +124,11 @@ html cut to 180000 of 400000 characters to fit the 262144-byte result cap. Read 
 ## 失敗模式
 
 - 該瀏覽器找不到工作階段：`E_SESSION_NOT_FOUND`，並附上應該執行的完整 `extension dev` 指令。
-- 從 4.1.39 之後的版本起，已經結束的工作階段同樣回答 `E_SESSION_NOT_FOUND`，訊息會印出重新啟動它的指令。見 [session 已經結束時](/zh-Hant/docs/debugging#session-已經結束時)。
+- 從 4.1.40 起，已經結束的工作階段同樣回答 `E_SESSION_NOT_FOUND`，訊息會印出重新啟動它的指令。見 [session 已經結束時](/zh-Hant/docs/debugging#session-已經結束時)。
 - 工作階段在沒有 `--allow-control` 的情況下執行：連線會被拒絕，而錯誤訊息會指名這個 flag。
 - 目標介面沒有開啟，或是 `--tab` 指定的 id 已經不存在：`E_TARGET_NOT_FOUND`。
-- 從 4.1.39 之後的版本起，介面沒有開啟時，拒絕訊息會給出在那個瀏覽器上行得通的做法。見 [`eval`](/zh-Hant/docs/commands/eval) 裡的表格。
-- 從 4.1.39 之後的版本起，如果一個 MV3 的 `start` 或 `preview` 建置的 manifest 沒有 `scripting` 權限，`--context content` 與 `--context page` 會被拒絕。訊息會請你把 `"scripting"` 加進 `permissions`，或是改用 dev 工作階段，dev 工作階段會加上它。在這樣的建置上，不存在的 `--tab` id 同樣回答 `E_TARGET_NOT_FOUND`。
+- 從 4.1.40 起，介面沒有開啟時，拒絕訊息會給出在那個瀏覽器上行得通的做法。見 [`eval`](/zh-Hant/docs/commands/eval) 裡的表格。
+- 從 4.1.40 起，如果一個 MV3 的 `start` 或 `preview` 建置的 manifest 沒有 `scripting` 權限，`--context content` 與 `--context page` 會被拒絕。訊息會請你把 `"scripting"` 加進 `permissions`，或是改用 dev 工作階段，dev 工作階段會加上它。在這樣的建置上，不存在的 `--tab` id 同樣回答 `E_TARGET_NOT_FOUND`。
 - `--context background` 在每個瀏覽器上都會被拒絕。在 Chromium 上，原因是 service worker 沒有 DOM。在其他瀏覽器上，原因是 background 沒有可讀的頁面。請用 `--tab` 檢查 content script 或頁面，或是檢查一個已開啟的介面。
 - 目標花費的時間超過 `--timeout`：`E_TIMEOUT`。
 

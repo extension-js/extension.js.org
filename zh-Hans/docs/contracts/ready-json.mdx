@@ -18,7 +18,7 @@ keywords:
 
 每一次 `dev`、`start`、`preview` 和 `build` 运行，都会在每次编译时原子地写入 `dist/extension-js/<browser>/ready.json`。当前契约是 `schemaVersion: 2`。
 
-从 4.2.0 之后的版本起，Safari 的 `build` 只在 app 打包完成后才写入 `status: "ready"`。打包失败会把契约标记为 `error`，并带上 `code: "build_failed"`。
+从 4.3.0 起，Safari 的 `build` 只在 app 打包完成后才写入 `status: "ready"`。打包失败会把契约标记为 `error`，并带上 `code: "build_failed"`。
 
 没有构建产物的 `preview` 会加载源码目录，但仍然把契约写到项目的 `dist/extension-js/<browser>/ready.json`，并带有已构建的 preview 所带的全部浏览器字段。
 
@@ -27,7 +27,7 @@ keywords:
 | 状态       | 含义                                                                                    |
 | ---------- | --------------------------------------------------------------------------------------- |
 | `starting` | 这次运行开始了。文件被重置，`events.ndjson` 也为本次运行清空。                          |
-| `ready`    | 最近一次编译成功，输出已经在磁盘上。从 4.1.41 之后的版本开始，在需要启动浏览器的 `dev` 下，启动器也已经盖上了它的字段。见[两阶段就绪](#两阶段就绪)。 |
+| `ready`    | 最近一次编译成功，输出已经在磁盘上。从 4.2.0 开始，在需要启动浏览器的 `dev` 下，启动器也已经盖上了它的字段。见[两阶段就绪](#两阶段就绪)。 |
 | `error`    | 编译失败，浏览器根本没有启动或在扩展加载之前就退出了，或者浏览器拒绝了、丢掉了这个扩展。 |
 | `stopped`  | 监听已关闭。会盖上 `code: "shutdown"`，这样一个已经死掉的会话永远不会宣称自己 `ready`。 |
 
@@ -35,7 +35,7 @@ keywords:
 
 `status: "ready"` 只意味着编译完成。浏览器可能还在启动（下面说明的 `dev` 情形除外），service worker 也可能还没有连上。
 
-从 4.1.41 之后的版本开始，在需要启动浏览器的 `dev` 下，编译之后 `status` 仍保持 `starting`，等启动器盖上 `browserPid`、`binary`、`profilePath` 和调试器端口（Chromium 上是 `cdpPort`，Firefox 上是 `rdpPort`）之后才变为 `ready`。`executorAttachedAt` 可以出现在 `ready` 之后，除非会话是带 `--allow-control` 或 `--allow-eval` 启动的，这时 `ready` 会等它，最多 10 秒。
+从 4.2.0 开始，在需要启动浏览器的 `dev` 下，编译之后 `status` 仍保持 `starting`，等启动器盖上 `browserPid`、`binary`、`profilePath` 和调试器端口（Chromium 上是 `cdpPort`，Firefox 上是 `rdpPort`）之后才变为 `ready`。`executorAttachedAt` 可以出现在 `ready` 之后，除非会话是带 `--allow-control` 或 `--allow-eval` 启动的，这时 `ready` 会等它，最多 10 秒。
 
 在 Chromium 的 `dev` 会话里，stdout 上的 `ready` 行是更严格的声明：只有扩展内部的运行时连上之后（`executorAttachedAt`），启动器才会打印它。如果浏览器已经启动，而 15 秒内没有任何东西连上，启动器会改为打印它在等什么，盖上 `browserUpNotAttachedAt` 和一条提示，并在 attach 到达的那一刻打印 `ready`。
 
@@ -45,7 +45,7 @@ attach 这个戳是幂等的，并且能挺过重新编译。一次 attach 也�
 
 ### 接受 act 命令的会话会按住 ready
 
-从 4.1.39 之后的版本起，接受 act 命令的会话会保持 `status: "starting"`，直到扩展的 background 连上，或者过去 10 秒。适用的情形是：
+从 4.1.40 起，接受 act 命令的会话会保持 `status: "starting"`，直到扩展的 background 连上，或者过去 10 秒。适用的情形是：
 
 - 带 `--allow-control` 或 `--allow-eval` 的 `preview` 与 `start`。没有 background 的构建不会等待，因为它没有任何东西会来连接。
 - 带 `--allow-control` 或 `--allow-eval`，并且由会话启动浏览器的 `dev`。
@@ -74,8 +74,8 @@ attach 这个戳是幂等的，并且能挺过重新编译。一次 attach 也�
 | `port`             | number 或 null | dev 服务器实际绑定的端口。                                                   |
 | `pid`              | number         | dev 服务器进程 id。在信任这份契约之前，先确认它还活着。                      |
 | `pidStartedAt`     | ISO string     | 从 4.1.40 起，`pid` 背后的进程启动的时间。被复用的 pid 有另一个启动时间，所以两者都要比对。 |
-| `pidStartId`       | string         | 从 4.2.0 之后的版本起，仅限 Linux：`pid` 的 boot id 与内核启动 tick，用冒号连接。时钟跳变（比如恢复的虚拟机或 WSL2）会改变 `pidStartedAt`，但永远不会改变这个值。当你能为存活的 pid 读到它时，用相等比较它，而不是比较日期。在其他系统上不存在。 |
-| `ts`               | ISO string     | 这份文档最后一次被写入的时间。从 4.2.0 之后的版本起，是 `status` 最后一次被写入的时间：写在状态旁边的事实不会改变它。                                               |
+| `pidStartId`       | string         | 从 4.3.0 起，仅限 Linux：`pid` 的 boot id 与内核启动 tick，用冒号连接。时钟跳变（比如恢复的虚拟机或 WSL2）会改变 `pidStartedAt`，但永远不会改变这个值。当你能为存活的 pid 读到它时，用相等比较它，而不是比较日期。在其他系统上不存在。 |
+| `ts`               | ISO string     | 这份文档最后一次被写入的时间。从 4.3.0 起，是 `status` 最后一次被写入的时间：写在状态旁边的事实不会改变它。                                               |
 | `compiledAt`       | string 或 null | 最近一次成功编译完成的时间。                                                 |
 | `errors`           | string[]       | 去掉 ANSI 转义的编译错误，最多 10 条。                                       |
 | `toolchainVersion` | string         | 产出这棵目录树的 Extension.js 版本。                                         |
@@ -93,8 +93,8 @@ attach 这个戳是幂等的，并且能挺过重新编译。一次 attach 也�
 | `controlPath`        | string         | 控制桥的 WebSocket 路径（`/extjs-control`）。                                                                                                                      |
 | `controlPortUnavailableReason` | string | 会话请求了控制通道而 `controlPort` 为 null 时的原因。 |
 | `logsPath`           | string         | 指向 `logs.ndjson` 的相对路径。                                                                                                                                    |
-| `cdpPort`            | number         | Chromium 启动时：CDP 端口，在启动之后盖章。从 4.1.41 之后的版本开始，同时启动的会话各自拿到自己的调试端口，所以请读取这个字段，不要假定是 9222。在 `preview` 和 `start` 上，卡片打印时它已经在记录里。 |
-| `rdpPort`            | number         | Gecko 启动时：RDP debugger-server 端口，在启动之后盖章。从 4.1.41 之后的版本开始，同时启动的会话各自拿到自己的端口，所以请读取这个字段。 |
+| `cdpPort`            | number         | Chromium 启动时：CDP 端口，在启动之后盖章。从 4.2.0 开始，同时启动的会话各自拿到自己的调试端口，所以请读取这个字段，不要假定是 9222。在 `preview` 和 `start` 上，卡片打印时它已经在记录里。 |
+| `rdpPort`            | number         | Gecko 启动时：RDP debugger-server 端口，在启动之后盖章。从 4.2.0 开始，同时启动的会话各自拿到自己的端口，所以请读取这个字段。 |
 | `rdpPortError`       | string         | Gecko 启动时，从 4.1.39 起：Firefox 为何没有打开远程调试端口。此时没有 `rdpPort`。 |
 | `webdriverPort`    | number   | Safari 的 `dev` 会话：启动器在应用旁持有的 safaridriver 会话端口。Safari 一次只允许一个自动化会话，请接到这个会话而不是自己再开一个。 |
 | `webdriverSessionId` | string | 与 `webdriverPort` 并列的会话 id。 |
@@ -111,17 +111,17 @@ attach 这个戳是幂等的，并且能挺过重新编译。一次 attach 也�
 | `configPreferences` | object | 从 4.4.6 起：你的 `extension.config.js` 为这个浏览器设置的 `preferences` 的去向。`names` 列出它们，在 Chromium 上是点分路径。`file` 是保存它们的配置文件，Firefox 上是 `user.js`，Chromium 上是 `Default/Preferences`。`result` 是 `written`、`already-set`（保留下来的配置文件仍然持有这些值）、`skipped-existing-profile`（配置文件已有自己的设置，所以 Extension.js 没有改动它）或 `write-failed`，后者会带上 `error`。配置没有设置任何 preferences 时没有这个字段。 |
 | `binary`             | string         | 这个会话实际启动的浏览器二进制文件的绝对路径。每次运行都会盖章，包括那些没有指定二进制文件的运行：恰恰是在那些运行里，解析器替你做了选择，而这个路径在别处看不到。 |
 | `binaryProvenance`   | string         | 这个二进制是怎么选出来的：`managed`（Extension.js 的缓存）、`pinned`（二进制 flag 或二进制变量）、`system`（已安装的浏览器）或 `snapshot`（缓存的 dev 频道构建）。 |
-| `binaryPinnedBy`     | string         | 从 4.1.39 之后的版本起：指明 `pinned` 二进制的那个 flag 或变量，例如 `--chromium-binary` 或 `FIREFOX_BINARY`。其他来源下不出现。从 4.3.0 之后的版本起，当固定的二进制无法运行或在扩展加载之前退出时，`message` 会给出 `binary` 路径和这个 flag 或变量，并说明该文件可能不是浏览器。 |
+| `binaryPinnedBy`     | string         | 从 4.1.40 起：指明 `pinned` 二进制的那个 flag 或变量，例如 `--chromium-binary` 或 `FIREFOX_BINARY`。其他来源下不出现。从 4.4.0 起，当固定的二进制无法运行或在扩展加载之前退出时，`message` 会给出 `binary` 路径和这个 flag 或变量，并说明该文件可能不是浏览器。 |
 | `browserPid`         | number         | 浏览器进程 id。这是拆掉浏览器时受支持的句柄。                                                                                                                      |
 | `browserStartedAt`   | ISO string     | 从 4.1.40 起，`browserPid` 背后的进程启动的时间，用来识别被复用的 pid。进程表无法给出时间时没有这个字段。从 4.4.1 起，在 Windows 上它可能比 `browserPid` 晚大约一秒出现，因为启动器先写入 pid，等 PowerShell 应答后再写入启动时间。PowerShell 超过五秒没有应答时，这个字段不会出现。 |
-| `browserStartId`     | string         | 从 4.2.0 之后的版本起，仅限 Linux：`browserPid` 的 boot id 与内核启动 tick，用冒号连接，与 `pidStartId` 相同。时钟跳变永远不会改变它，所以用相等比较它来识别被复用的 pid。进程表无法读取时不存在。 |
+| `browserStartId`     | string         | 从 4.3.0 起，仅限 Linux：`browserPid` 的 boot id 与内核启动 tick，用冒号连接，与 `pidStartId` 相同。时钟跳变永远不会改变它，所以用相等比较它来识别被复用的 pid。进程表无法读取时不存在。 |
 | `launcherPid`        | number         | 从 4.1.22 起，启动器所派生的进程。浏览器把会话交给另一个进程时它仍会保留。`browserPid` 指向存活的那个。 |
 | `launcherStartedAt`  | ISO string     | 从 4.1.40 起，`launcherPid` 背后的进程启动的时间。从 4.4.1 起，在 Windows 上它同样可能比 `launcherPid` 晚出现。 |
-| `launcherStartId`    | string         | 从 4.2.0 之后的版本起，仅限 Linux：`launcherPid` 的同一种值。 |
-| `extensionId`        | string         | 浏览器用来提供这份 dist 的 id。能拿到时由浏览器确认，否则是推导出来的。从 4.1.41 之后的版本开始，契约记录着加载被拒时没有这个字段，除非浏览器自己确认了这个 id。 |
+| `launcherStartId`    | string         | 从 4.3.0 起，仅限 Linux：`launcherPid` 的同一种值。 |
+| `extensionId`        | string         | 浏览器用来提供这份 dist 的 id。能拿到时由浏览器确认，否则是推导出来的。从 4.2.0 开始，契约记录着加载被拒时没有这个字段，除非浏览器自己确认了这个 id。 |
 | `extensionIdSource`  | string         | 从 4.1.35 起，`extensionId` 的来源：`browser`、`derived` 或 `packager`。 |
-| `extensionBaseUrl`   | string         | Firefox 启动，从 4.1.39 之后的版本起：浏览器提供这个扩展所用的 `moz-extension://<uuid>/` 地址。Firefox 按配置文件选定这个 UUID，所以从附加组件 id 看不出它。 |
-| `devAdditions`       | array          | `dev` 会话，从 4.1.39 之后的版本起：会话有而生产构建没有的东西。见[开发附加项](#开发附加项)。 |
+| `extensionBaseUrl`   | string         | Firefox 启动，从 4.1.40 起：浏览器提供这个扩展所用的 `moz-extension://<uuid>/` 地址。Firefox 按配置文件选定这个 UUID，所以从附加组件 id 看不出它。 |
+| `devAdditions`       | array          | `dev` 会话，从 4.1.40 起：会话有而生产构建没有的东西。见[开发附加项](#开发附加项)。 |
 | `extensionName`      | string         | 扩展的名字，作为构建溯源信息。                                                                                                                                     |
 | `extensionVersion`   | string         | 扩展的版本，作为构建溯源信息。                                                                                                                                     |
 | `browserExitedAt`    | ISO string     | 浏览器在会话中途、没被要求就退出时盖上。跨重新编译保留。                                                                                                           |
@@ -129,13 +129,13 @@ attach 这个戳是幂等的，并且能挺过重新编译。一次 attach 也�
 | `browserExitSignal`  | string 或 null | 浏览器死于某个信号时，与 `browserExitedAt` 并列的信号，比如崩溃时的 `SIGTRAP`。崩溃不带退出码，所以这是说明它为什么退出的唯一线索。 |
 | `browserLaunchFailedAt` | ISO string | 根本没有任何浏览器进程起来时盖上。跨重新编译保留。 |
 | `browserLaunchFailedReason` | string | 与 `browserLaunchFailedAt` 并列的原因，写成一行纯文本，比如带着二进制路径的 spawn 错误。 |
-| `extensionLoadRefusedAt` | ISO string | 浏览器拒绝加载扩展时打上的时间戳。从 4.1.41 之后的版本开始，已停止的契约会保留它。 |
-| `extensionLoadRefusedReason` | string | 与 `extensionLoadRefusedAt` 并列的浏览器原因。从 4.1.41 之后的版本开始，已停止的契约会保留它。 |
-| `extensionLoadRefusedCause` | string | 从 4.1.41 之后的版本开始。当启动器从 manifest 得知浏览器为什么拒绝、而浏览器的原话没有说明时出现。已停止的契约会保留它，它会随拒绝一起被清除。 |
+| `extensionLoadRefusedAt` | ISO string | 浏览器拒绝加载扩展时打上的时间戳。从 4.2.0 开始，已停止的契约会保留它。 |
+| `extensionLoadRefusedReason` | string | 与 `extensionLoadRefusedAt` 并列的浏览器原因。从 4.2.0 开始，已停止的契约会保留它。 |
+| `extensionLoadRefusedCause` | string | 从 4.2.0 开始。当启动器从 manifest 得知浏览器为什么拒绝、而浏览器的原话没有说明时出现。已停止的契约会保留它，它会随拒绝一起被清除。 |
 | `runtime`            | `"attached"` 或 `"detached"` | service worker 连上并且可以被驱动后为 `attached`。从 4.1.20 起，最后一个已连接的扩展上下文断开后为 `detached`，重新连接后又回到 `attached`。 |
 | `executorAttachedAt` | ISO string     | service worker 第一次连上的时间。断开后会作为来源记录保留。 |
 | `executorDetachedAt` | ISO string     | 从 4.1.20 起，最后一个已连接的扩展上下文断开的时间。 |
-| `awaitingExecutorSince` | ISO string | `dev` 会话，从 4.1.39 之后的版本起：会话开始为 background 按住 `ready` 的时间。background 连上或过去 10 秒之后移除。 |
+| `awaitingExecutorSince` | ISO string | `dev` 会话，从 4.1.40 起：会话开始为 background 按住 `ready` 的时间。background 连上或过去 10 秒之后移除。 |
 | `managedExtensions`  | array          | 除了你的扩展之外、引擎还加载的每一个扩展，形式是 `{path, id?}` 记录。做统计时按 id 把它们减掉。从 4.4.4 起，列表不包含会话没有加载的主题，也不包含浏览器没有接受的附属扩展。 |
 | `reloadedAt`         | ISO string     | `dev` 会话，从 4.1.34 起：编译之后最近一次重新加载生效的时间。`reloadedAt` 晚于某次编译的 `compiledAt` 时，那次编译的重新加载就已生效。不触发重新加载的编译不会改动这个戳。 |
 | `reloadKind`         | string         | 那次重新加载的类型：`full`、`background`、`content`、`page` 或 `safari-resync`。 |
@@ -145,7 +145,7 @@ attach 这个戳是幂等的，并且能挺过重新编译。一次 attach 也�
 
 ## 开发附加项
 
-从 4.1.39 之后的版本起，`dev` 契约会列出会话有、而同一份源码的生产构建没有的东西。每个 `devAdditions` 条目都带有 `kind`、`value` 和 `reason`：
+从 4.1.40 起，`dev` 契约会列出会话有、而同一份源码的生产构建没有的东西。每个 `devAdditions` 条目都带有 `kind`、`value` 和 `reason`：
 
 | `kind`                    | `value`                                        | 额外字段                                                  |
 | ------------------------- | ---------------------------------------------- | --------------------------------------------------------- |
@@ -156,7 +156,7 @@ attach 这个戳是幂等的，并且能挺过重新编译。一次 attach 也�
 | `browser_flag`            | 一个会改变你在浏览器里所见内容的启动 flag。    | `applied`、`cause` 和 `change`。                          |
 | `browser_preference`      | 会话写进被保留的 profile 的浏览器偏好，形式为 `name=value`。 | `applied`、`cause` 和 `change`。 |
 
-前四种是你的 manifest 与 dev manifest 之间的差异。从 4.1.41 之后的版本起，`manifest_change` 会报告其他仅限 dev 的改动：更宽松的页面策略、重新开放的 `externally_connectable` 列表、新增的 background，以及保持常驻的 background。每次重新编译都会替换它们。`browser_flag` 与 `browser_preference` 条目由启动器写入，重新编译会保留它们。 从 4.2.0 之后的版本起，当 dev manifest 用 stub 代替你的 content script 时，Chromium 的 `dev` 会话还会把 `content_scripts.js dev stubs` 报告为 `manifest_change`。
+前四种是你的 manifest 与 dev manifest 之间的差异。从 4.2.0 起，`manifest_change` 会报告其他仅限 dev 的改动：更宽松的页面策略、重新开放的 `externally_connectable` 列表、新增的 background，以及保持常驻的 background。每次重新编译都会替换它们。`browser_flag` 与 `browser_preference` 条目由启动器写入，重新编译会保留它们。 从 4.3.0 起，当 dev manifest 用 stub 代替你的 content script 时，Chromium 的 `dev` 会话还会把 `content_scripts.js dev stubs` 报告为 `manifest_change`。
 
 `browser_flag` 条目说明这次启动是否传入了该 flag（`applied`），以及是什么决定了这一点（`cause`）。`cause` 的取值是 `default`、`browser-flags`、`debugger-permission` 或 `exclude-browser-flags`。`change` 写明能把结论反过来的那一处修改。
 
@@ -196,17 +196,17 @@ attach 这个戳是幂等的，并且能挺过重新编译。一次 attach 也�
 
 | `code`                   | 发生了什么                                                                                                                                    |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `extension_load_refused` | 会话在跑，但浏览器把扩展扔了出去。其他每一个界面看起来都正常，只有契约会告诉你。从 4.1.41 之后的版本开始，act 命令（`eval`、`storage`、`reload`、`inspect`、`navigate`）会回答 `E_EXTENSION_LOAD_REFUSED` 并附上浏览器给出的原因，`doctor` 会在 `ready-contract` 一行指出它。带 `extensionLoadRefusedAt` 与 `extensionLoadRefusedReason`。从 4.1.41 之后的版本开始，启动器知道原因时还会带 `extensionLoadRefusedCause`。 |
+| `extension_load_refused` | 会话在跑，但浏览器把扩展扔了出去。其他每一个界面看起来都正常，只有契约会告诉你。从 4.2.0 开始，act 命令（`eval`、`storage`、`reload`、`inspect`、`navigate`）会回答 `E_EXTENSION_LOAD_REFUSED` 并附上浏览器给出的原因，`doctor` 会在 `ready-contract` 一行指出它。带 `extensionLoadRefusedAt` 与 `extensionLoadRefusedReason`。从 4.2.0 开始，启动器知道原因时还会带 `extensionLoadRefusedCause`。 |
 | `profile_locked`         | 另一个活着的会话占着这个配置文件，所以浏览器根本没有启动。带 `profileLockedAt` 和一个含 `host` 与 `pid` 的 `profileLockOwner`。               |
 | `browser_exited`         | 浏览器进程死了。`start` 和 `preview` 会翻成 `error`。`dev` 只有在浏览器先于扩展加载就退出时才翻成 `error`。过了那个点，`dev` 保持它的编译状态，只盖上 `browserExitedAt`。Firefox 在调试器应答之前就退出时，大约一秒内落到这里。 |
 | `browser_launch_failed`  | 没有任何浏览器进程起来：二进制不存在、无法执行，或者固定的路径不对。Firefox 在运行但调试器始终没有应答时也落到这里，Extension.js 会结束那个进程。`dev`、`start` 和 `preview` 都会翻成 `error`。带 `browserLaunchFailedAt` 与 `browserLaunchFailedReason`。因固定的 `--chromium-binary` 或 `--gecko-binary` 有问题而被拒绝的启动还会带 `browserLaunchFailedCode: "E_BROWSER_BINARY_INVALID"`。Gecko 浏览器在系统 profile 模式下被拒绝的启动会带 `browserLaunchFailedCode: "E_FLAG_NOT_SUPPORTED_HERE"`。 |
 
 从 4.2.0 起，在编译之前就被拒绝的 `build`（比如因为不合法的 [`perfBudgets`](/zh-Hans/docs/workflows/performance-playbook) 值）会把已有的 `ready.json` 标记为 `status: "error"` 与 `code: "build_failed"`。拒绝本身的代码写在 `endedAsFailedCode`。从未构建过的项目不会得到这个文件，存活中的 `dev` 会话的文件也不会被改动。
-一次加载被拒会活过下一次成功编译。只有一次新的运行（`starting`）或者一次真正的执行器 attach 才能把它清掉。从 4.1.41 之后的版本开始，已停止的契约会保留 `extensionLoadRefusedAt`、`extensionLoadRefusedReason` 和原因。
+一次加载被拒会活过下一次成功编译。只有一次新的运行（`starting`）或者一次真正的执行器 attach 才能把它清掉。从 4.2.0 开始，已停止的契约会保留 `extensionLoadRefusedAt`、`extensionLoadRefusedReason` 和原因。
 
 浏览器在扩展加载之前就退出的 `dev` 会话，会跨重新编译一直停在 `error`，因为重新编译不会把浏览器带回来。启动失败同样会活过重新编译，直到真的有一个浏览器启动，或者开始一次新的运行。
 
-从 4.2.0 之后的版本起，启动器写入的每个字段都会在同一次运行的重新编译之间保留。浏览器判定（`browser_exited`、`browser_launch_failed`、`profile_locked` 或 `extension_load_refused`）在一次成功的编译之后仍保留 `status: "error"`、它的 `code` 和 `message`。只有 `compile_error` 与 `compile_failed` 会在下一次成功编译时清除。
+从 4.3.0 起，启动器写入的每个字段都会在同一次运行的重新编译之间保留。浏览器判定（`browser_exited`、`browser_launch_failed`、`profile_locked` 或 `extension_load_refused`）在一次成功的编译之后仍保留 `status: "error"`、它的 `code` 和 `message`。只有 `compile_error` 与 `compile_failed` 会在下一次成功编译时清除。
 
 ## 用 --wait 等待
 
@@ -235,15 +235,15 @@ attach 这个戳是幂等的，并且能挺过重新编译。一次 attach 也�
 从 4.2.0 起，带 `endedAsFailedCode` 的契约会先以该代码让等待失败。
 带 `browserLaunchFailedCode: "E_BROWSER_BINARY_INVALID"` 或 `"E_FLAG_NOT_SUPPORTED_HERE"` 的 `browser_launch_failed` 契约会让等待以该代码和 `status: "usage"` 失败，而不是 `E_BROWSER_LAUNCH`。
 
-从 4.1.41 之后的版本开始，对因拒绝而结束的运行使用 `--wait`，会立刻回答 `E_EXTENSION_LOAD_REFUSED`，不会等到 `E_READY_TIMEOUT`，除非 manifest 在拒绝之后发生了变化。
+从 4.2.0 开始，对因拒绝而结束的运行使用 `--wait`，会立刻回答 `E_EXTENSION_LOAD_REFUSED`，不会等到 `E_READY_TIMEOUT`，除非 manifest 在拒绝之后发生了变化。
 
 ## 把会话文件连起来
 
 同一个目录里还放着 `events.ndjson`（编译时间线）和 `logs.ndjson`（扩展的控制台输出）。这两个文件里的每一行都带着来自 `ready.json` 的 `runId`。
 
-`events.ndjson` 在每次运行开始时被清空，所以它永远只描述当前这次运行。事件类型有 `compile_start`、`compile_success`、`compile_error`、`browser_exited`、`browser_reopened`、`browser_launch_failed` 和 `shutdown`。从 4.2.0 之后的版本起，`restart_failed` 行记录一次无法完成的 `dev` 重启，比如配置或入口变更之后，下一个编译器或服务器失败了。它带有错误 `code`、`reason` 和 `serving`：重启之前的构建仍在为会话服务并会在下一次变更时重试时为 `true`，没有服务器留下、会话结束时为 `false`。`browser_exited` 这一行对应启动器盖下的退出戳，带 `exitCode`、`exitSignal` 和 `browserExitedAt`，所以时间线会说明浏览器是什么时候、怎么走的。在它之后，每个 act verb 都会回答 `E_CONTROL_UNAVAILABLE`，并指出这次退出和需要的重启，因为在浏览器再次运行之前，不会有 service worker 重新连上。从 4.4.3 起，会话重新启动浏览器时，后面会跟一行 `browser_reopened`，见[重新打开已关闭的浏览器](/zh-Hans/docs/commands/dev#重新打开已关闭的浏览器)。这时契约带有新的 `browserPid`、端口和 `profilePath`，`browserExitedAt`、`browserExitCode` 和 `browserExitSignal` 字段会被移除。因这次退出而进入 `error`、带有 `code: "browser_exited"` 的契约会回到 `ready`。`browser_launch_failed` 这一行对应启动失败的戳，带 `browserLaunchFailedAt` 和 `reason`。
+`events.ndjson` 在每次运行开始时被清空，所以它永远只描述当前这次运行。事件类型有 `compile_start`、`compile_success`、`compile_error`、`browser_exited`、`browser_reopened`、`browser_launch_failed` 和 `shutdown`。从 4.3.0 起，`restart_failed` 行记录一次无法完成的 `dev` 重启，比如配置或入口变更之后，下一个编译器或服务器失败了。它带有错误 `code`、`reason` 和 `serving`：重启之前的构建仍在为会话服务并会在下一次变更时重试时为 `true`，没有服务器留下、会话结束时为 `false`。`browser_exited` 这一行对应启动器盖下的退出戳，带 `exitCode`、`exitSignal` 和 `browserExitedAt`，所以时间线会说明浏览器是什么时候、怎么走的。在它之后，每个 act verb 都会回答 `E_CONTROL_UNAVAILABLE`，并指出这次退出和需要的重启，因为在浏览器再次运行之前，不会有 service worker 重新连上。从 4.4.3 起，会话重新启动浏览器时，后面会跟一行 `browser_reopened`，见[重新打开已关闭的浏览器](/zh-Hans/docs/commands/dev#重新打开已关闭的浏览器)。这时契约带有新的 `browserPid`、端口和 `profilePath`，`browserExitedAt`、`browserExitCode` 和 `browserExitSignal` 字段会被移除。因这次退出而进入 `error`、带有 `code: "browser_exited"` 的契约会回到 `ready`。`browser_launch_failed` 这一行对应启动失败的戳，带 `browserLaunchFailedAt` 和 `reason`。
 
-从 4.2.0 之后的版本起，`warning` 行记录会话在两次编译之间警告过的事情，比如扩展始终没有确认的重载。它带有警告的 `code` 和 `reason`，在文本模式下也会写入。
+从 4.3.0 起，`warning` 行记录会话在两次编译之间警告过的事情，比如扩展始终没有确认的重载。它带有警告的 `code` 和 `reason`，在文本模式下也会写入。
 
 ## 示例
 
@@ -268,11 +268,11 @@ attach 这个戳是幂等的，并且能挺过重新编译。一次 attach 也�
   "controlPort": 8081,
   "controlPath": "/extjs-control",
   "logsPath": "dist/extension-js/chromium/logs.ndjson",
-  "cdpPort": 9222,
+  "cdpPort": 9431,
   "profilePath": "/home/dev/my-extension/dist/extension-js/profiles/chromium-profile/brisk-amber-fox",
   "browserPid": 51302,
   "extensionId": "abcdefghijklmnopabcdefghijklmnop",
-  "toolchainVersion": "4.0.22",
+  "toolchainVersion": "4.5.0",
   "runtime": "attached",
   "executorAttachedAt": "2026-08-03T14:05:21.007Z"
 }

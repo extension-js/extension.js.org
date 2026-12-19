@@ -18,7 +18,7 @@ keywords:
 
 在 `--output json` 下，每个会终止的命令都会在 stdout 上恰好回一个 schema-1 信封。长时间运行的命令则以 [生命周期帧](/zh-Hans/docs/contracts/lifecycle-stream) 的形式流式输出同样的结构。
 
-从 4.2.0 之后的版本起，每次 JSON 运行都恰好以一个终止帧结束。不带命令的 `extension --output json` 会回一个带 `E_ARGS` 的 `usage` 帧，并以 `1` 退出。在命令作答之前被 `SIGINT` 或 `SIGTERM` 停止的运行，会以一个带 `E_INTERRUPTED` 和 `value.signal` 的 `stopped` 帧结束，并以 `130` 或 `143` 退出。
+从 4.3.0 起，每次 JSON 运行都恰好以一个终止帧结束。不带命令的 `extension --output json` 会回一个带 `E_ARGS` 的 `usage` 帧，并以 `1` 退出。在命令作答之前被 `SIGINT` 或 `SIGTERM` 停止的运行，会以一个带 `E_INTERRUPTED` 和 `value.signal` 的 `stopped` 帧结束，并以 `130` 或 `143` 退出。
 
 ## 信封结构
 
@@ -40,7 +40,7 @@ keywords:
 | --------- | ------ | ------------------------------------------------------------------------------------ |
 | `code`    | string | 来自 [错误码表](/zh-Hans/docs/contracts/error-codes) 的稳定 `E_*` 标识符。请匹配这个字段。   |
 | `message` | string | 自由文案，随时可能被改写。纯文本，不含符号前缀和颜色代码。永远不要匹配它。 |
-| `name`    | string | 可选。原始错误类的名称。从 4.2.0 之后的版本起，各命令遵循同一规则：命令自己发出的拒绝不带 `name`，参数解析器的拒绝写 `CliError`，运行中抛出的失败写它的错误类名。 加载失败的配置文件（`E_CONFIG_LOAD`）和无法使用的 `package.json`（`E_PACKAGE_JSON_INVALID`）在任何命令上都不带 `name`。 |
+| `name`    | string | 可选。原始错误类的名称。从 4.3.0 起，各命令遵循同一规则：命令自己发出的拒绝不带 `name`，参数解析器的拒绝写 `CliError`，运行中抛出的失败写它的错误类名。 加载失败的配置文件（`E_CONFIG_LOAD`）和无法使用的 `package.json`（`E_PACKAGE_JSON_INVALID`）在任何命令上都不带 `name`。 |
 | `engine`  | string | 可选。发生失败的浏览器引擎。                                                         |
 | `hint`    | string | 可选。修复建议文案。                                                                 |
 | `refs`    | object | 可选。message 中提到的那些可操作部分：`flag`、`command`、`path`、`version`。         |
@@ -56,7 +56,7 @@ keywords:
   "status": "ok",
   "value": {
     "name": "extension",
-    "version": "4.1.3",
+    "version": "4.5.0",
     "envelopeSchema": 1,
     "readySchemaVersion": 2,
     "outputJsonCommands": [
@@ -64,19 +64,25 @@ keywords:
       "capabilities",
       "create",
       "dev",
+      "docs",
       "doctor",
       "eval",
       "inspect",
       "install",
       "logs",
+      "navigate",
       "open",
       "preview",
       "publish",
       "reload",
+      "safari",
       "start",
       "storage",
       "telemetry",
       "uninstall"
+    ],
+    "recordStreamCommands": [
+      "logs"
     ]
   },
   "error": null,
@@ -106,7 +112,7 @@ keywords:
 
 | 字段       | 类型                     | 含义                                                                             |
 | ---------- | ------------------------ | -------------------------------------------------------------------------------- |
-| `code`     | string                   | 可选。该诊断对应的表内错误码，例如 `E_MODULE_NOT_FOUND`。从 4.1.41 之后的版本起，警告带 `W_*` 错误码。没有对应时不出现。 |
+| `code`     | string                   | 可选。该诊断对应的表内错误码，例如 `E_MODULE_NOT_FOUND`。从 4.2.0 起，警告带 `W_*` 错误码。没有对应时不出现。 |
 | `message`  | string                   | 编译器文本，已去掉 ANSI 控制符。属于自由文案，永远不要用它做匹配。                  |
 | `file`     | string                   | 可选。源文件，相对于项目根目录。                                                 |
 | `line`     | integer                  | 可选。编译器报告时，该文件中的行号。                                             |
@@ -116,7 +122,7 @@ keywords:
 
 列表上限为 20 条。当上限把它截断时，该帧会设置 `truncated: true`。
 
-可能出现在 `details` 里的错误码是[错误码表](/zh-Hans/docs/contracts/error-codes)中的诊断行：`E_MODULE_NOT_FOUND`、`E_CONTENT_SCRIPT_SYNTAX`、`E_CSS_PARSE`、`E_ENTRY_NOT_FOUND`、`E_ASSET_MISSING`、`E_SCRIPT_DEP_MISSING`、`E_RESERVED_FOLDER`、`E_CSS_PREPROCESSOR_MISSING`、`E_CSS_DEAD_REF`、`E_LOCALES_LAYOUT`、`E_WAR_INVALID` 和 `E_PERF_BUDGET`。4.2.0 及之前，`E_BACKGROUND_REQUIRED` 也可能出现在这里。警告条目带的是[警告码表](/zh-Hans/docs/contracts/error-codes#警告码)中的错误码。
+可能出现在 `details` 里的错误码是[错误码表](/zh-Hans/docs/contracts/error-codes)中的诊断行：`E_MODULE_NOT_FOUND`、`E_CONTENT_SCRIPT_SYNTAX`、`E_INLINE_SCRIPT_SYNTAX`、`E_CSS_PARSE`、`E_ENTRY_NOT_FOUND`、`E_ASSET_MISSING`、`E_SCRIPT_DEP_MISSING`、`E_RESERVED_FOLDER`、`E_CSS_PREPROCESSOR_MISSING`、`E_CSS_DEAD_REF`、`E_LOCALES_LAYOUT`、`E_WAR_INVALID` 和 `E_PERF_BUDGET`。4.2.0 及之前，`E_BACKGROUND_REQUIRED` 也可能出现在这里。警告条目带的是[警告码表](/zh-Hans/docs/contracts/error-codes#警告码)中的错误码。
 
 下面是 `golden.build.compile.json`，其中两条 message 缩短为各自的第一行：
 
@@ -153,9 +159,9 @@ keywords:
 }
 ```
 
-从 4.2.0 之后的版本起，加载失败的配置文件（`E_CONFIG_LOAD`）和无法使用的 `package.json`（`E_PACKAGE_JSON_INVALID`）在 `build`、`dev`、`start` 和 `preview` 上给出相同的帧。`error` 只包含 `code` 和 `message`，没有 `name`，顶层的 `hint` 为 `Fix the error above and run <command> again.`。在 `preview` 上，状态为 `failed`。
+从 4.3.0 起，加载失败的配置文件（`E_CONFIG_LOAD`）和无法使用的 `package.json`（`E_PACKAGE_JSON_INVALID`）在 `build`、`dev`、`start` 和 `preview` 上给出相同的帧。`error` 只包含 `code` 和 `message`，没有 `name`，顶层的 `hint` 为 `Fix the error above and run <command> again.`。在 `preview` 上，状态为 `failed`。
 
-成功的构建会把警告保留在顶层的 `warnings` 数组里。当能解析出错误码时，那里的每个字符串都以 `W_CODE: ` 开头，例如 `W_CSS_DEAD_REF: ...`，与 `logs` 和 `uninstall` 已有的约定相同。4.1.41 及更早的版本中，这些字符串以 `E_*` 名称开头。从 4.1.41 之后的版本起，失败构建的帧也带上它们：构建遇到的每个带错误码的警告各一次，包括失败前已构建完成的浏览器的警告。没有警告时，数组为 `[]`。
+成功的构建会把警告保留在顶层的 `warnings` 数组里。当能解析出错误码时，那里的每个字符串都以 `W_CODE: ` 开头，例如 `W_CSS_DEAD_REF: ...`，与 `logs` 和 `uninstall` 已有的约定相同。4.1.41 及更早的版本中，这些字符串以 `E_*` 名称开头。从 4.2.0 起，失败构建的帧也带上它们：构建遇到的每个带错误码的警告各一次，包括失败前已构建完成的浏览器的警告。没有警告时，数组为 `[]`。
 
 ## 人类可读文案去哪了
 
@@ -163,7 +169,7 @@ keywords:
 
 - 信息性输出和警告会静默，或者在流式场景需要时改走 stderr。
 - 错误文案永远不会被抑制。它写到 stderr，这样启动失败依然可见，而 stdout 保持可解析。
-- 从 4.1.41 之后的版本起，`build` 或 `dev` 仍在查找项目时的拒绝不会在 stderr 上打印任何内容。
+- 从 4.2.0 起，`build` 或 `dev` 仍在查找项目时的拒绝不会在 stderr 上打印任何内容。
 - 对 `build` 来说，这也包括查找浏览器。此时 stdout 上的帧就是全部答案。
 - 之后的每个失败，例如配置文件加载失败，还会在 stderr 上打印给人看的行。
 
