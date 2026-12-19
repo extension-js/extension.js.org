@@ -46,13 +46,13 @@ If your extension lives inside a monorepo/submodule, review how `extension.confi
 
 The watcher follows the build graph: the manifest and everything it names, each entry and its imports, the `pages/`, `scripts/` and `public/` folders, `_locales/`, and the project config and env files. A write anywhere else in the project, such as a screenshot under `store/`, a demo page, a README or a test fixture, never rebuilds or reloads the extension. A special folder created while `dev` runs is picked up on the next compile.
 
-From the release after 4.1.39, a project under a symlinked folder is watched by one path. On macOS, the first build waits a bounded time for the watcher's first scan before it reports ready. An early save is then not missed.
+From 4.1.40, a project under a symlinked folder is watched by one path. On macOS, the first build waits a bounded time for the watcher's first scan before it reports ready. An early save is then not missed.
 
-From the release after 4.1.41, a save rebuilds a page while the build has an error. That covers the page and every file that it names. The save that fixes the error updates the page. `dev` also rebuilds for a new locale folder, a new file beside `messages.json`, and a new `_locales` folder.
+From 4.2.0, a save rebuilds a page while the build has an error. That covers the page and every file that it names. The save that fixes the error updates the page. `dev` also rebuilds for a new locale folder, a new file beside `messages.json`, and a new `_locales` folder.
 
-From the release after 4.1.41, a CSS `url()` or a `require()` that names a missing file is watched, so creating that file rebuilds the session. On macOS, a file added to `public/` ships for the whole session. Earlier releases could stop shipping new `public/` files after a rescan landed while a scan ran.
+From 4.2.0, a CSS `url()` or a `require()` that names a missing file is watched, so creating that file rebuilds the session. On macOS, a file added to `public/` ships for the whole session. Earlier releases could stop shipping new `public/` files after a rescan landed while a scan ran.
 
-From the release after 4.1.41, a restart of the compiler also cleans the output:
+From 4.2.0, a restart of the compiler also cleans the output:
 
 - When a manifest edit removes an entry, the restart removes that entry's files from `dist/<browser>`.
 - Deleting or renaming a file under `pages/` or `scripts/` restarts the compiler by itself, as adding one already does. The restart removes the outputs of files that are gone. You do not restart the command.
@@ -111,8 +111,8 @@ These cover the 80% case. Skip to the [full reference](#arguments-and-flags) for
 | `[path or url]`                | -                  | Extension path or remote URL.                                                                                                                    | `process.cwd()`                                 |
 | `--browser <browser>`          | `-b`               | Browser/engine target (`chromium`, `chrome`, `edge`, `firefox`, `safari`, named forks like `brave`/`waterfox`, engine aliases, or comma-separated values). | `chromium`                                      |
 | `--profile <path\|boolean>`    | -                  | Browser profile path or boolean profile mode.                                                                                                    | fresh profile                                   |
-| `--chromium-binary <path>`     | -                  | [Custom Chromium-family binary path](/docs/browsers/running-other-browsers). From the release after 4.3.0, with no `--browser` it keeps the browser name `chromium`, and a `--browser` of another engine fails with `E_INVALID_OPTION`.                                                                     | managed install, then system install |
-| `--gecko-binary <path>`        | `--firefox-binary` | [Custom Gecko-family binary path](/docs/browsers/running-other-browsers). From the release after 4.3.0, with no `--browser` it runs `gecko-based`, and a `--browser` of another engine fails with `E_INVALID_OPTION`.                                                                        | managed install, then system install |
+| `--chromium-binary <path>`     | -                  | [Custom Chromium-family binary path](/docs/browsers/running-other-browsers). From 4.4.0, with no `--browser` it keeps the browser name `chromium`, and a `--browser` of another engine fails with `E_INVALID_OPTION`.                                                                     | managed install, then system install |
+| `--gecko-binary <path>`        | `--firefox-binary` | [Custom Gecko-family binary path](/docs/browsers/running-other-browsers). From 4.4.0, with no `--browser` it runs `gecko-based`, and a `--browser` of another engine fails with `E_INVALID_OPTION`.                                                                        | managed install, then system install |
 | `--polyfill [boolean]`         | -                  | Enable `browser.*` API compatibility polyfill for Chromium targets.                                                                              | `false`                                         |
 | `--no-polyfill`                | -                  | Disable the cross-browser polyfill.                                                                                                              | polyfill disabled                               |
 | `--starting-url <url>`         | -                  | Starting URL in launched browser.                                                                                                                | unset                                           |
@@ -137,7 +137,7 @@ These cover the 80% case. Skip to the [full reference](#arguments-and-flags) for
 | `--debug`                      | -                  | Enable maintainer diagnostics.                                                                                                                   | disabled                                        |
 | `--verbosity <silent\|error\|warn\|info\|debug>` | - | From 4.4.3. How much the command prints. See [Verbosity](/docs/workflows/global-flags#verbosity). | `info` |
 
-On Firefox, `--starting-url` opens after the add-on installs, so your `document_start` content scripts run on that page. From the release after 4.1.39, it no longer replaces a tab that your extension opened.
+On Firefox, `--starting-url` opens after the add-on installs, so your `document_start` content scripts run on that page. From 4.1.40, it no longer replaces a tab that your extension opened.
 
 On Chromium browsers such as Chrome and Edge, from 4.4.1, `--starting-url` opens in a new tab once the extension's background is up, and the launch tab closes. A tool that held the launch tab's CDP target id finds that target gone.
 
@@ -155,7 +155,7 @@ These flags apply to `safari` and `webkit-based` targets only. Passing any of th
 | `--safari-binary <path>`  | Safari binary to open after packaging.                                                   | system Safari                 |
 | `--app-name <name>`       | Override the Safari app name.                                                            | the manifest `name`           |
 | `--bundle-id <id>`        | User-owned bundle identifier in reverse-DNS form. A malformed value fails before any build. | a generated `dev.extensionjs.*` id |
-| `--development-team <id>` | Apple Developer team id to sign the Safari app with. Without it the build is ad-hoc signed, which Safari accepts and lists normally. | unset (ad-hoc signed) |
+| `--development-team <id>` | Apple Developer team id to sign the Safari app with. Without it the build is ad-hoc signed. Safari runs an ad-hoc build only while Allow unsigned extensions is on, and Safari turns that off at quit. | unset (ad-hoc signed) |
 | `--app-icon <path>` | Build the Safari app icon from this square PNG, ideally 1024 px, used as is. Without it, the icon is the manifest icon on a white plate, so a tile-shaped icon ends up as a tile inside a tile. | the plated manifest icon |
 | `--app-category <type>`  | From 4.4.3. App Store category of the Safari app, for example `public.app-category.productivity`. | unset |
 | `--uses-non-exempt-encryption [boolean]` | From 4.4.3. Answers the export compliance question in the Safari app, so an upload does not ask. Pass `false` when the app uses no encryption beyond what the system provides. | unset |
@@ -193,7 +193,7 @@ From 4.4.3, `--strict-port` turns the request into a requirement. When the port 
 
 ### What `dev` adds to your extension
 
-A dev session grants itself what the reload needs, and the production build of the same source has none of it. From the release after 4.1.39, the session names each addition under the identity card:
+A dev session grants itself what the reload needs, and the production build of the same source has none of it. From 4.1.40, the session names each addition under the identity card:
 
 ```text
     Dev only       permissions scripting, tabs
@@ -203,8 +203,8 @@ A dev session grants itself what the reload needs, and the production build of t
 ```
 
 - A `Dev only` line lists the permissions, host access, or web accessible resources that only the dev manifest has.
-- From the release after 4.2.0, a `Dev only` line that starts with `manifest` names the other manifest fields that the dev build changed and the production build does not have, such as `content_security_policy 'unsafe-eval'`, `externally_connectable.ids *`, or `background.persistent true`.
-- From the release after 4.2.0, a Chromium session prints `Dev only` `manifest content_scripts.js dev stubs` when the dev manifest names a stub for each content script, and the background worker registers the real file so that an edit reaches the page. A `document_start` group in the isolated world keeps its static entry. Firefox gets no stubs and prints no such line.
+- From 4.3.0, a `Dev only` line that starts with `manifest` names the other manifest fields that the dev build changed and the production build does not have, such as `content_security_policy 'unsafe-eval'`, `externally_connectable.ids *`, or `background.persistent true`.
+- From 4.3.0, a Chromium session prints `Dev only` `manifest content_scripts.js dev stubs` when the dev manifest names a stub for each content script, and the background worker registers the real file so that an edit reaches the page. A `document_start` group in the isolated world keeps its static entry. Firefox gets no stubs and prints no such line.
 - A `Dev flag` line names a launch flag that changes what you see, and the config key that flips it.
 - A `Dev pref` line names a browser preference that the session wrote to a profile that outlives it. See [Browser preferences](/docs/browsers/browser-preferences#the-startup-preference-on-a-kept-profile).
 
@@ -214,7 +214,7 @@ A dev session grants itself what the reload needs, and the production build of t
 
 A background script can register content scripts as it starts, with `scripting.registerContentScripts`. A page that loads before that call answers never runs the registered script.
 
-From the release after 4.1.39, `dev` holds the first page until the background finishes its startup work. That covers a registration made after awaited calls, such as a `fetch` or a storage read. The wait is bounded at about five seconds, so the page always opens.
+From 4.1.40, `dev` holds the first page until the background finishes its startup work. That covers a registration made after awaited calls, such as a `fetch` or a storage read. The wait is bounded at about five seconds, so the page always opens.
 
 A registration behind a timer is not waited for. `dev` cannot tell when a `setTimeout` callback or an alarm will fire.
 
@@ -263,7 +263,7 @@ For automation (Playwright, continuous integration (CI), AI agents), prefer thes
 Treat `ready.json` as the readiness contract:
 
 - `status: "starting"` while booting
-- `status: "ready"` when the build compiled. From the release after 4.1.39, with `--allow-control` or `--allow-eval` and a launched browser, `ready` also waits up to 10 seconds for the background to connect. From the release after 4.1.41, with a browser to launch, `status` stays `starting` after the compile and turns `ready` once the launcher has stamped `browserPid`, `binary`, `profilePath` and the debugger port (`cdpPort` on Chromium, `rdpPort` on Firefox). `executorAttachedAt` can follow `ready` unless the session was started with `--allow-control` or `--allow-eval`, where `ready` waits for it up to 10 seconds
+- `status: "ready"` when the build compiled. From 4.1.40, with `--allow-control` or `--allow-eval` and a launched browser, `ready` also waits up to 10 seconds for the background to connect. From 4.2.0, with a browser to launch, `status` stays `starting` after the compile and turns `ready` once the launcher has stamped `browserPid`, `binary`, `profilePath` and the debugger port (`cdpPort` on Chromium, `rdpPort` on Firefox). `executorAttachedAt` can follow `ready` unless the session was started with `--allow-control` or `--allow-eval`, where `ready` waits for it up to 10 seconds
 - `status: "error"` for startup/compile failures, and for a browser that never started (`code: "browser_launch_failed"`) or exited before the extension loaded (`code: "browser_exited"`)
 - `status: "stopped"` after the session shut down, so a dead session never advertises `ready`
 - `runtime: "attached"` (with `executorAttachedAt`) once the service worker connected. Act verbs should wait for this, not for `ready`
@@ -274,7 +274,7 @@ Treat `ready.json` as the readiness contract:
 - `toolchainVersion`, `extensionName`, and `extensionVersion` record which Extension.js version produced the tree, for which extension. The file doubles as a build receipt after the terminal scrollback is gone
 - `port` is the bound dev server port, and `host` is the connectable host clients dial (see [bind host vs. connectable host](#bind-host-vs-connectable-host))
 - `controlPort` / `instanceId` locate the control bridge used by `extension logs` and the act verbs
-- `cdpPort` (Chromium) and `rdpPort` (Gecko) expose the browser debugging ports. From the release after 4.1.41, sessions started at the same time each get their own debugging port, so read these fields instead of assuming 9222
+- `cdpPort` (Chromium) and `rdpPort` (Gecko) expose the browser debugging ports. From 4.2.0, sessions started at the same time each get their own debugging port, so read these fields instead of assuming 9222
 - `profilePath`, `browserPid`, and `extensionId` are stamped by the browser launcher after launch
 
 The full schema, error states, and two-phase readiness rules live in [the ready.json contract](/docs/contracts/ready-json).
@@ -345,10 +345,10 @@ Piped, CI, and `--output json` sessions never read input, so restart the command
 - A pinned binary that is executable but that the system cannot start also keeps the server up. Its failure frame has `status: "failed"`, `error.code: "E_READY_ERROR_STATUS"`, and the `browser_launch_failed` `readyCode`.
 - A `dev --wait` run prints one `status: "ready"` frame on success. Its `value.results` array carries the full ready contract per browser.
 - Failures print one `ok: false` frame with an `error.code` (for example `E_READY_TIMEOUT`) before the process exits `1`. A contract in `error` status names its cause: `E_BROWSER_BINARY_INVALID` with `status: "usage"` when the pinned binary was refused, `E_BROWSER_LAUNCH` when the browser never started, `E_BROWSER_EXITED` when it exited before the extension loaded, and `E_COMPILE` for a compile error. See [the ready.json contract](/docs/contracts/ready-json) for the full list.
-- From the release after 4.1.41, a browser that refuses to load the extension does not stop the session. The stream carries one `ok: false` frame with `status: "load-refused"` and `error.code: "E_EXTENSION_LOAD_REFUSED"`. A `dev --wait` against the session answers the same status and code and exits `1`. The session tries the load again on the next save. See [Manifest refusals](/docs/debugging/manifest-refusals#what-a-refused-load-prints).
-- From the release after 4.1.41, a refusal while `dev` is still finding the project prints nothing on stderr.
+- From 4.2.0, a browser that refuses to load the extension does not stop the session. The stream carries one `ok: false` frame with `status: "load-refused"` and `error.code: "E_EXTENSION_LOAD_REFUSED"`. A `dev --wait` against the session answers the same status and code and exits `1`. The session tries the load again on the next save. See [Manifest refusals](/docs/debugging/manifest-refusals#what-a-refused-load-prints).
+- From 4.2.0, a refusal while `dev` is still finding the project prints nothing on stderr.
 - A later failure, such as a config file that throws, also prints its human lines on stderr.
-- From the release after 4.1.41, a restart that cannot build sends a `restart-failed` frame.
+- From 4.2.0, a restart that cannot build sends a `restart-failed` frame.
 - The previous build keeps serving. See [Restarts and shutdown](/docs/contracts/lifecycle-stream#restarts-and-shutdown).
 - The last frame of every session is `stopped` or `failed`.
 
@@ -389,7 +389,8 @@ npx extension@latest dev .            # run from the monorepo root
 When exactly one extension package is found, Extension.js resolves it and prints:
 
 ```text
-Workspace root detected — resolved extension package: packages/my-extension
+Workspace root detected.
+PACKAGE packages/my-extension
 ```
 
 When several candidates exist, it lists them so you can point at the one you mean:
@@ -414,7 +415,7 @@ This project is a pnpm workspace member, installing from the workspace root at /
 
 ## Automatic dependency install
 
-When `dev` or `build` finds the project dependencies missing, it installs them before it compiles. From the release after 4.1.41, only the project's own package manager runs that install. Extension.js chooses it in this order:
+When `dev` or `build` finds the project dependencies missing, it installs them before it compiles. From 4.2.0, only the project's own package manager runs that install. Extension.js chooses it in this order:
 
 1. A lockfile at the project root: `pnpm-lock.yaml`, `yarn.lock`, `bun.lockb`, `bun.lock`, then `package-lock.json`.
 2. The `packageManager` field in `package.json`.
@@ -427,7 +428,7 @@ Extension.js never checks which managers are on your `PATH` to make this choice,
 
 ### Retries while a new release reaches the registry
 
-A new release takes a minute or two to reach the whole npm registry. From the release after 4.1.41, the install runs again when the registry caused the failure:
+A new release takes a minute or two to reach the whole npm registry. From 4.2.0, the install runs again when the registry caused the failure:
 
 - The registry lists a version but does not serve its tarball yet.
 - A dependency of a dependency asks for a version that the registry does not list yet.

@@ -63,7 +63,7 @@ extension inspect [project-path] [options]
 | `--tab <id>`              | 用于 `content`/`page`：指定某个标签页。不指定时，`--url` 的匹配结果优先，否则用当前活动标签页。                      | 活动标签页      |
 | `--list-tabs`             | 以 `{id, url, title, active, windowId}` 的形式列出打开的标签页，然后退出。                                           | 关闭            |
 | `--include <list>`        | 用逗号分隔的结果组成部分：`html`、`summary`。                                                                        | `summary`       |
-| `--max-bytes <n>`         | 返回的 HTML 字节数上限。从 4.1.39 之后的版本起，大于 `262144` 的值会被降到 `262144`。 | `262144`        |
+| `--max-bytes <n>`         | 返回的 HTML 字节数上限。从 4.1.40 起，大于 `262144` 的值会被降到 `262144`。 | `262144`        |
 | `--with-console [n]`      | 同时包含该目标最近 `n` 行控制台输出。                                                                               | 指定时为 `20`   |
 | `--browser <browser>`     | 目标是哪个会话（`chrome`、`chromium`、`edge`、`firefox`、`safari`）。                                                         | `chromium`      |
 | `--timeout <ms>`          | 命令超时时间，单位毫秒。                                                                                            | `5000`          |
@@ -74,7 +74,7 @@ extension inspect [project-path] [options]
 
 ### 标签页里你自己扩展的页面
 
-从 4.1.39 之后的版本起，`--context page` 也能读取显示着你自己扩展页面的标签页。Chrome 和 Firefox 上都可以。
+从 4.1.40 起，`--context page` 也能读取显示着你自己扩展页面的标签页。Chrome 和 Firefox 上都可以。
 
 浏览器拒绝向扩展页面注入脚本。CLI 改为通过浏览器的调试端口读取这个标签页，并且要求恰好只有一个打开的标签页位于该 URL。在 Firefox 上，它通过 [`ready.json`](/zh-Hans/docs/contracts/ready-json) 里的 `extensionBaseUrl` 找到这个页面。
 
@@ -113,7 +113,7 @@ extension inspect --tab 412 --with-console
 
 超过 `--max-bytes` 的 HTML 返回时会被截断。pretty 模式会在 stderr 上打印一条截断提示，`--output json` 会在信封中设置 `truncated: true`（参见 [结果信封](/zh-Hans/docs/contracts/result-envelope)）。
 
-从 4.1.39 之后的版本起，一个结果最多携带 256 KB，`--max-bytes` 无法调高这个上限。大于 `262144` 的值会被降到这个数，并有一条 `warnings` 条目说明这一点。
+从 4.1.40 起，一个结果最多携带 256 KB，`--max-bytes` 无法调高这个上限。大于 `262144` 的值会被降到这个数，并有一条 `warnings` 条目说明这一点。
 
 这个上限按整个结果的 JSON 计算，而标记在转义之后会变长。没有超过 `--max-bytes` 的 HTML 仍然可能为了放得下而被截断。这时结果会带上 `truncated: true`、`value.htmlTruncated: true`，以及一条 `warnings` 条目，给出用来读取剩余部分的 `eval` 调用：
 
@@ -124,11 +124,11 @@ html cut to 180000 of 400000 characters to fit the 262144-byte result cap. Read 
 ## 失败模式
 
 - 该浏览器没有找到会话：`E_SESSION_NOT_FOUND`，并附上应当运行的完整 `extension dev` 命令。
-- 从 4.1.39 之后的版本起，已经结束的会话同样回答 `E_SESSION_NOT_FOUND`，消息会打印重新启动它的命令。见 [会话已经结束时](/zh-Hans/docs/debugging#会话已经结束时)。
+- 从 4.1.40 起，已经结束的会话同样回答 `E_SESSION_NOT_FOUND`，消息会打印重新启动它的命令。见 [会话已经结束时](/zh-Hans/docs/debugging#会话已经结束时)。
 - 会话在没有 `--allow-control` 的情况下运行：连接会被拒绝，错误信息会点名这个 flag。
 - 目标界面没有打开，或者 `--tab` 指定的 id 已经不存在：`E_TARGET_NOT_FOUND`。
-- 从 4.1.39 之后的版本起，界面没有打开时，拒绝信息会给出在那个浏览器上行得通的做法。见 [`eval`](/zh-Hans/docs/commands/eval) 里的表格。
-- 从 4.1.39 之后的版本起，如果一个 MV3 的 `start` 或 `preview` 构建的 manifest 没有 `scripting` 权限，`--context content` 和 `--context page` 会被拒绝。消息会让你把 `"scripting"` 加进 `permissions`，或者改用 dev 会话，dev 会话会加上它。在这样的构建上，不存在的 `--tab` id 同样回答 `E_TARGET_NOT_FOUND`。
+- 从 4.1.40 起，界面没有打开时，拒绝信息会给出在那个浏览器上行得通的做法。见 [`eval`](/zh-Hans/docs/commands/eval) 里的表格。
+- 从 4.1.40 起，如果一个 MV3 的 `start` 或 `preview` 构建的 manifest 没有 `scripting` 权限，`--context content` 和 `--context page` 会被拒绝。消息会让你把 `"scripting"` 加进 `permissions`，或者改用 dev 会话，dev 会话会加上它。在这样的构建上，不存在的 `--tab` id 同样回答 `E_TARGET_NOT_FOUND`。
 - `--context background` 在每个浏览器上都会被拒绝。在 Chromium 上，原因是 service worker 没有 DOM。在其他浏览器上，原因是 background 没有可读的页面。请用 `--tab` 检查 content script 或页面，或者检查一个已打开的界面。
 - 目标耗时超过了 `--timeout`：`E_TIMEOUT`。
 

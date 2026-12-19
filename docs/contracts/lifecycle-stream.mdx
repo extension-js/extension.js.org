@@ -36,12 +36,12 @@ While the stream is on, human copy that shares stdout moves to stderr. Error cop
 | `compiled`       | true  | The first successful compile. Carries `assets` and `durationMs`.            |
 | `recompiled`     | true  | Every later successful compile.                                             |
 | `compile-failed` | false | A compile finished with errors, first or later.                             |
-| `ready`          | true  | When `ready.json` is on disk for this session. It arrives again when a later compile clears a `ready-failed` or `load-refused`. From the release after 4.1.41, it also arrives after a successful `dev` restart, with `value.restarted: true`. |
+| `ready`          | true  | When `ready.json` is on disk for this session. It arrives again when a later compile clears a `ready-failed` or `load-refused`. From 4.2.0, it also arrives after a successful `dev` restart, with `value.restarted: true`. |
 | `browser-exited` | false | The browser died mid-session, see below.                                    |
-| `restart-failed` | false | From the release after 4.1.41. A restart could not build the next bundle, so the previous build keeps serving and `value.serving` is `true`. `error.code` is the failure's own code, or `E_DEV_SERVER_START`. Save the changed file again to retry. |
+| `restart-failed` | false | From 4.2.0. A restart could not build the next bundle, so the previous build keeps serving and `value.serving` is `true`. `error.code` is the failure's own code, or `E_DEV_SERVER_START`. Save the changed file again to retry. |
 | `load-refused`   | false | The browser refused the extension. The session goes on and offers it again on the next compile. |
-| `ready-failed`   | false | From the release after 4.1.41. `ready.json` reports `error` while the session goes on, for example a failed launch. The next compile tries again. |
-| `warning`        | true  | From the release after 4.2.0. Something the session warned about between two compiles, written the moment it is known, such as a reload that the extension never confirmed. `value.code` and `value.message` name it, and `warnings` holds one entry. No later frame repeats it. |
+| `ready-failed`   | false | From 4.2.0. `ready.json` reports `error` while the session goes on, for example a failed launch. The next compile tries again. |
+| `warning`        | true  | From 4.3.0. Something the session warned about between two compiles, written the moment it is known, such as a reload that the extension never confirmed. `value.code` and `value.message` name it, and `warnings` holds one entry. No later frame repeats it. |
 | `failed`         | false | A session-level failure that ends the run, for example the server never bound, the next server of a restart could not start, or a stop passed its shutdown bound. |
 | `usage`          | false | The last frame when the browser launch refused a value that you set, such as a bad `--chromium-binary` pin. |
 | `stopped`        | varies | The last frame. `ok: true` when the session ended by itself with exit code `0`. `ok: false` with `E_INTERRUPTED` and `value.signal` when a signal such as `SIGINT` stopped it. |
@@ -52,7 +52,7 @@ Every frame's `value` carries the session identity: `command`, `browser`, `distP
 
 Only those three end the stream. A reader ignores a status it does not know and keeps reading, so a status added in a later release never stops it.
 
-From the release after 4.2.0, the two reload failures that the terminal reports, a compile the extension never confirmed and an extension that has not come back, also arrive as a `warning` frame with `W_RELOAD_NOT_APPLIED`. The terminal text carries no code.
+From 4.3.0, the two reload failures that the terminal reports, a compile the extension never confirmed and an extension that has not come back, also arrive as a `warning` frame with `W_RELOAD_NOT_APPLIED`. The terminal text carries no code.
 
 A run refused before the session begins sends one `failed` frame and no `starting` frame. A missing manifest, a config file that fails to load, and a remote URL with no usable archive all end that way.
 
@@ -96,21 +96,21 @@ The frame's code depends on the evidence in the contract:
 
 The frame's `value` carries `exitCode`, `exitSignal`, and `browserExitedAt` when the contract has them. A crash has no exit code, only a signal such as `SIGTRAP`.
 
-From the release after 4.1.41, the `hint` of a `browser-exited` or `ready-failed` frame starts with the remedy that the CLI knows for the code. Then it says that the session keeps running. For `E_PROFILE_LOCKED`, the remedy is to close the browser that has the profile open, or to pass `--profile <path>`.
+From 4.2.0, the `hint` of a `browser-exited` or `ready-failed` frame starts with the remedy that the CLI knows for the code. Then it says that the session keeps running. For `E_PROFILE_LOCKED`, the remedy is to close the browser that has the profile open, or to pass `--profile <path>`.
 
 ## Restarts and shutdown
 
-From the release after 4.1.41, a restart whose next bundle cannot be built sends one `restart-failed` frame, and the old server keeps serving. If the next server cannot start after the old one stopped, the stream sends `failed` and the process exits `1`.
+From 4.2.0, a restart whose next bundle cannot be built sends one `restart-failed` frame, and the old server keeps serving. If the next server cannot start after the old one stopped, the stream sends `failed` and the process exits `1`.
 
-From the release after 4.1.41, a successful `dev` restart writes `ready` again once the first compile of the new server is green. That frame's `value` carries `restarted: true`. Until then, the stream writes the compile frames as usual.
+From 4.2.0, a successful `dev` restart writes `ready` again once the first compile of the new server is green. That frame's `value` carries `restarted: true`. Until then, the stream writes the compile frames as usual.
 
 A shutdown has 10 seconds to finish, then the process exits `1`. A second `Ctrl+C` more than one second after the first one also forces exit `1` at once. A forced shutdown never reports success.
 
-From the release after 4.1.41, a stop that passes this bound ends the stream on `failed` with `E_SHUTDOWN_TIMEOUT` when no terminal frame came before it. A stop from an auto-exit deadline is one example. The frame's `value` carries `exitCode` and `shutdownTimeoutMs`. A stop from a signal keeps its `stopped` frame.
+From 4.2.0, a stop that passes this bound ends the stream on `failed` with `E_SHUTDOWN_TIMEOUT` when no terminal frame came before it. A stop from an auto-exit deadline is one example. The frame's `value` carries `exitCode` and `shutdownTimeoutMs`. A stop from a signal keeps its `stopped` frame.
 
-From the release after 4.2.0, `preview` and `start` end their stream the same way. On `SIGINT` or `SIGTERM`, the last frame is `stopped` with `E_INTERRUPTED`, `value.signal`, and `value.browsers`, the browsers that the run was for. The run then exits `0`.
+From 4.3.0, `preview` and `start` end their stream the same way. On `SIGINT` or `SIGTERM`, the last frame is `stopped` with `E_INTERRUPTED`, `value.signal`, and `value.browsers`, the browsers that the run was for. The run then exits `0`.
 
-From the release after 4.2.0, a signal that lands before the command has written any frame still ends the stream with one `stopped` frame that carries `E_INTERRUPTED` and `value.signal`. The run exits `130` for `SIGINT` and `143` for `SIGTERM`.
+From 4.3.0, a signal that lands before the command has written any frame still ends the stream with one `stopped` frame that carries `E_INTERRUPTED` and `value.signal`. The run exits `130` for `SIGINT` and `143` for `SIGTERM`.
 
 A session that exits with a code other than `0` also ends on a terminal frame. With an error in `ready.json`, the frame carries that error's code. Otherwise it is `failed` with `E_INTERNAL` and `value.exitCode`.
 

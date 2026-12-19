@@ -87,7 +87,7 @@ dist/
 │   ├── content_scripts/content-0.js
 ```
 
-从 4.1.41 之后的版本开始，通过符号链接访问的项目，构建出的字节与用真实路径构建的相同。打印的路径保留你输入的路径，而 `ready.json` 记录真实路径。
+从 4.2.0 开始，通过符号链接访问的项目，构建出的字节与用真实路径构建的相同。打印的路径保留你输入的路径，而 `ready.json` 记录真实路径。
 
 ## 在 dev 会话旁边构建
 
@@ -134,10 +134,10 @@ npx extension@latest build --out-dir build --zip
 | `--zip-source-include <globs>` | -         | 从 4.4.3 起。逗号分隔的 glob，从项目文件夹读取，指定即使被 `.gitignore` 忽略也要放进源代码归档的文件。从 4.4.4 起，它也能带回默认不打包的代理和编辑器配置（`.mcp.json`、`.claude`、`.cursor`、`.vscode`、`.idea`、`*.local.json`）。env 文件、密钥和 `node_modules` 仍然不会进入。见 [zip 行为](#zip-行为)。 | 未设置 |
 | `--zip-source-exclude <globs>` | -         | 从 4.4.3 起。逗号分隔的 glob，从项目文件夹读取，指定源代码归档不带的文件。exclude 优先于 include。 | 未设置 |
 | `--zip-filename <name>`  | -               | 同时命名分发归档与源代码归档。分发归档总会追加浏览器名。从 4.4.3 起，它接受 `{name}`、`{version}`、`{versionName}` 和 `{browser}` 这几个 token。                                    | 清洗过的扩展名、版本号和浏览器 |
-| `--zip-dir <path>`       | -               | 从 4.1.39 之后的版本起。把 ZIP 文件写到这个文件夹，路径相对于项目根目录，也可以是绝对路径。见 [zip 行为](#zip-行为)。 | `dist/<browser>` 所在的文件夹 |
-| `--source-maps [boolean]` | -              | 从 4.1.39 之后的版本起。在生产构建的每个脚本和样式表旁边写出一个 `.map` 文件。这些 map 不会进入 ZIP 文件。见 [生产构建的 source map](#生产构建的-source-map)。 | `false` |
+| `--zip-dir <path>`       | -               | 从 4.1.40 起。把 ZIP 文件写到这个文件夹，路径相对于项目根目录，也可以是绝对路径。见 [zip 行为](#zip-行为)。 | `dist/<browser>` 所在的文件夹 |
+| `--source-maps [boolean]` | -              | 从 4.1.40 起。在生产构建的每个脚本和样式表旁边写出一个 `.map` 文件。这些 map 不会进入 ZIP 文件。见 [生产构建的 source map](#生产构建的-source-map)。 | `false` |
 | `--out-dir <path>`       | -               | 把构建写到 `<path>/<browser>` 而不是 `dist/<browser>`，路径相对于项目根目录，这样生产构建可以与正在服务 `dist` 的 dev 会话并存。往正在被 dev 会话服务的目录里构建会被拒绝，错误码为 `E_DEV_SESSION_DIST_SHARED`。 | `dist`                   |
-| `--silent [boolean]`     | -               | 抑制构建日志。从 4.1.41 之后的版本开始，构建成功时什么都不打印。警告保留在 `build-summary.json` 里，错误仍然会打印。                                                                             | `false`         |
+| `--silent [boolean]`     | -               | 抑制构建日志。从 4.2.0 开始，构建成功时什么都不打印。警告保留在 `build-summary.json` 里，错误仍然会打印。                                                                             | `false`         |
 | `--addon-lint [boolean]` | -               | 当项目里装有 addons-linter 时，按 addons.mozilla.org 的规则检查 Firefox 生产构建。发现的问题以警告形式打印。见 [Firefox 构建的商店检查](#firefox-构建的商店检查)。 | `true`          |
 | `--no-addon-lint`        | -               | 跳过 addons.mozilla.org 检查。                                                             | 检查默认开启    |
 | `--minify [boolean]`     | -               | 在生产构建中压缩第一方代码。见 [面向 Opera Add-ons 的可读输出](#面向-opera-add-ons-的可读输出)。 | `true`，`opera` 为 `false` |
@@ -160,7 +160,7 @@ npx extension@latest build --out-dir build --zip
 | `--open [boolean]`       | 打包完成后打开构建出的 Safari 应用。除非你明确要求，`build` 不会打开它。                    | `false`                            |
 | `--app-name <name>`      | 覆盖 Safari 应用名称。                                                                      | manifest 中的 `name`               |
 | `--bundle-id <id>`       | 由你自己拥有的、反向 DNS 形式的 bundle 标识符。格式不合法的值会在构建开始前就失败。         | 自动生成的 `dev.extensionjs.*` id  |
-| `--development-team <id>` | 用来签名 Safari 应用的 Apple Developer team id。没有它时构建是 ad-hoc 签名，Safari 会照常接受并列出它。 | 未设置（ad-hoc 签名） |
+| `--development-team <id>` | 用来签名 Safari 应用的 Apple Developer team id。没有它时构建是 ad-hoc 签名。只有开启 Allow unsigned extensions 时 Safari 才会运行 ad-hoc 构建，而 Safari 退出时会关闭这个选项。 | 未设置（ad-hoc 签名） |
 | `--app-category <type>`  | 从 4.4.3 起。Safari 应用的 App Store 类别，例如 `public.app-category.productivity`。 | 未设置 |
 | `--uses-non-exempt-encryption [boolean]` | 从 4.4.3 起。在 Safari 应用里回答出口合规问题，这样上传时就不会再问。应用除了系统提供的加密之外不使用其他加密时，传 `false`。 | 未设置 |
 | `--build-number <number>` | 从 4.4.3 起。Safari 应用的构建号，由一到三个用句点连接的整数组成。同一版本每次上传都要调大它。 | manifest 的版本号 |
@@ -220,7 +220,7 @@ development 模式的构建是可以直接发布的。它保留你在 manifest �
 
 `--zip-filename` 同时命名两个归档，而且分发归档总会追加浏览器名，所以在不同运行里用同一个名字构建两个浏览器时，彼此不会互相覆盖。在 Chrome 构建里传入 `--zip-filename=review-bundle.zip` 与 `--zip-source` 会写出 `dist/review-bundle-chrome.zip` 与 `dist/review-bundle-source.zip`。源代码归档对每个浏览器都一样，所以它的名字不带浏览器，一次构建只写一个源代码归档。已经以浏览器名结尾的名字会保持原样。`--browser=edge,chrome --zip-filename=my-extension.zip` 会写出 `dist/my-extension-edge.zip` 与 `dist/my-extension-chrome.zip`。
 
-从 4.1.39 之后的版本起，`--zip-dir <path>` 决定 ZIP 文件写到哪个文件夹。路径相对于项目根目录，也可以是绝对路径。`--zip-dir release` 会写出 `release/my-extension-1.0.0-chrome.zip`，源代码归档也落在同一个文件夹里。同样的设置可以写进 `extension.config.js`，键是 `commands.build.zipDir`。
+从 4.1.40 起，`--zip-dir <path>` 决定 ZIP 文件写到哪个文件夹。路径相对于项目根目录，也可以是绝对路径。`--zip-dir release` 会写出 `release/my-extension-1.0.0-chrome.zip`，源代码归档也落在同一个文件夹里。同样的设置可以写进 `extension.config.js`，键是 `commands.build.zipDir`。
 
 有两种路径会让构建报错并停止。一种是离开项目的相对路径，例如 `../release`。要写到项目之外，请传绝对路径。另一种是 `dist/<browser>` 里面的文件夹，因为那个文件夹是整个发布出去的。
 
@@ -230,11 +230,11 @@ development 模式的构建是可以直接发布的。它保留你在 manifest �
 
 从 4.4.3 起，位于工作区内的项目，其源代码归档从工作区根目录开始，所以审核者可以用它安装并构建。从 4.4.4 起，源代码归档总会带上项目的锁文件，即使 `.gitignore` 列出了它，并且不带代理和编辑器配置。从 4.4.5 起，它也不带 `extension docs` 保存的文件夹，无论它叫 `.extension-js-docs/` 还是 `--dir` 给的名字，`AGENTS.md` 仍会打包。`--zip-source-include` 和 `--zip-source-exclude` 往源代码归档里加文件，或把文件排除在外。同样的设置可以写进 `extension.config.js`，键是 `commands.build.zipSourceInclude` 和 `commands.build.zipSourceExclude`。见[位于工作区内的项目](/zh-Hans/docs/publishing/package-for-the-stores#位于工作区内的项目)。
 
-从 4.2.0 之后的版本起，编译失败时不会创建 ZIP 文件，因为 `dist/<browser>` 里仍是上一次的构建。ZIP 文件无法写入时，构建以 `E_ZIP_SKIPPED` 失败，结尾的 `Build failed with 1 error.` 会补充说明输出文件夹已就位，可以按构建结果加载。
+从 4.3.0 起，编译失败时不会创建 ZIP 文件，因为 `dist/<browser>` 里仍是上一次的构建。ZIP 文件无法写入时，构建以 `E_ZIP_SKIPPED` 失败，结尾的 `Build failed with 1 error.` 会补充说明输出文件夹已就位，可以按构建结果加载。
 
 ## 生产构建的 source map
 
-生产构建不写 source map。从 4.1.39 之后的版本起，`--source-maps` 会在 `dist/<browser>` 里的每个脚本和样式表旁边写出一个 `.map` 文件：
+生产构建不写 source map。从 4.1.40 起，`--source-maps` 会在 `dist/<browser>` 里的每个脚本和样式表旁边写出一个 `.map` 文件：
 
 ```bash
 npx extension@latest build --source-maps --zip
@@ -334,12 +334,12 @@ deno run -A npm:extension@latest build ./my-extension --zip --zip-source
 
 ```plaintext
 ⏵⏵⏵ Extension built for production in dist/chrome (35.5 KB).
-⏵⏵⏵ Built with Node v22.18.0, pnpm 10.33.0 and Extension.js 4.2.0. Name these versions in the store's reviewer note so a reviewer can rebuild it and match these bytes.
+⏵⏵⏵ Built with Node v22.18.0, pnpm 10.33.0 and Extension.js 4.5.0. Name these versions in the store's reviewer note so a reviewer can rebuild it and match these bytes.
 ```
 
 每个目标都会打印属于自己的构建行，所以多浏览器构建会按浏览器重复打印一次。版本行每次运行只打印一次。只有当构建由包管理器脚本（比如 `pnpm build`）启动时，版本行中才会出现包管理器。
 
-从 4.1.39 之后的版本起，那一行里的体积只统计发布出去的文件。source map 单独统计，那一行会说明有多少没有进入 ZIP 文件：
+从 4.1.40 起，那一行里的体积只统计发布出去的文件。source map 单独统计，那一行会说明有多少没有进入 ZIP 文件：
 
 ```plaintext
 ⏵⏵⏵ Extension built for production in dist/chrome (35.5 KB, plus 112.4 KB of source maps left out of the zip).
@@ -348,11 +348,11 @@ deno run -A npm:extension@latest build ./my-extension --zip --zip-source
 带警告成功的构建会在这两行之上打印警告详情，
 并且编译那一行会计数，比如 `compiled with 1 warning in 316 ms, listed below.`，而不是 `compiled in`。
 4.2.0 之前的版本打印 `compiled with warnings`，所以匹配那段文字的脚本必须改为匹配计数的形式。
-从 4.1.41 之后的版本起，在插件的 `done` 钩子中失败的构建不会打印 `compiled in` 那一行。
+从 4.2.0 起，在插件的 `done` 钩子中失败的构建不会打印 `compiled in` 那一行。
 
-从 4.2.0 之后的版本开始，失败的构建也会打印警告详情，和成功的构建一样。4.2.0 及之前的版本只在设置 `EXTENSION_VERBOSE=1` 时才打印失败构建的警告。
+从 4.3.0 开始，失败的构建也会打印警告详情，和成功的构建一样。4.2.0 及之前的版本只在设置 `EXTENSION_VERBOSE=1` 时才打印失败构建的警告。
 
-从 4.1.39 之后的版本起，如果一个文件被多个入口导入，它产生的警告或错误只打印一次，也只计数一次。
+从 4.1.40 起，如果一个文件被多个入口导入，它产生的警告或错误只打印一次，也只计数一次。
 
 当输出不是终端，或者设置了 `NO_COLOR` 时，打包器的错误和警告也会以纯文本打印，`build` 和 `dev` 都是如此。`FORCE_COLOR=1` 保留颜色，`FORCE_COLOR=0` 关闭颜色。
 
@@ -366,10 +366,10 @@ deno run -A npm:extension@latest build ./my-extension --zip --zip-source
 - 成功的运行会打印一个 `status: "built"` 帧。它的 `value` 携带构建出的浏览器、解析出的模式，以及每个浏览器一份汇总。每份汇总记录输出路径、资源总量、警告文本，以及相关时的 Safari 应用标识。当能解析出错误码时，每个警告字符串都以 `W_CODE: ` 开头，例如 `W_CSS_DEAD_REF: ...`，与 `logs` 和 `uninstall` 的约定相同。
 - 失败的构建会在进程以 `1` 退出前打印一个 `ok: false` 帧，其 `status: "build-failed"`。编译错误带 `error.code: "E_COMPILE"`，并且 `error.details` 会列出失败背后的每条诊断，各自带有错误码、文件和位置，错误排在前面，上限 20 条，截断时设置 `truncated: true`。见[编译诊断](/zh-Hans/docs/contracts/result-envelope)。项目目录不存在带 `E_PROJECT_NOT_FOUND`，目录里没有 manifest 带 `E_MANIFEST_NOT_FOUND`，manifest 无法解析带 `E_MANIFEST_INVALID`。配置文件加载失败带 `E_CONFIG_LOAD`。
 - 路径参数是远程 URL 时，下载进度行同样写到 stderr。返回的不是 ZIP 归档、归档已损坏或含有位于其文件夹之外的条目带 `E_REMOTE_ZIP_INVALID`，超时带 `E_REMOTE_FETCH_TIMEOUT`，连接被拒绝或 HTTP 错误带 `E_REMOTE_DOWNLOAD`。含有位于其文件夹之外的条目的归档会在写入任何内容之前被拒绝，消息会点名该条目。
-- 从 4.2.0 之后的版本起，被 `SIGINT` 或 `SIGTERM` 停止的构建会打印一个带 `E_INTERRUPTED` 和 `value.signal` 的 `stopped` 帧，并以 `130` 或 `143` 退出。上一次构建的输出保持原样。文本模式下，构建以同样的退出码退出，并且不在 stdout 上打印任何内容。
-- 从 4.2.0 之后的版本起，一旦 `build` 打印出扩展已构建完成，`Ctrl+C` 或 `SIGTERM` 就不再停止它。运行以退出码 `0` 结束，`--output json` 运行以它自己的构建完成帧结束。当 `--browser` 列出多个浏览器时，这从最后一个浏览器的那一行起成立。在那一行之前的信号仍然以 `130` 或 `143` 退出，并保留之前的输出。 在 `--output json` 之外，它还会打印一行：`The build had already finished, so there was nothing to stop.`
+- 从 4.3.0 起，被 `SIGINT` 或 `SIGTERM` 停止的构建会打印一个带 `E_INTERRUPTED` 和 `value.signal` 的 `stopped` 帧，并以 `130` 或 `143` 退出。上一次构建的输出保持原样。文本模式下，构建以同样的退出码退出，并且不在 stdout 上打印任何内容。
+- 从 4.3.0 起，一旦 `build` 打印出扩展已构建完成，`Ctrl+C` 或 `SIGTERM` 就不再停止它。运行以退出码 `0` 结束，`--output json` 运行以它自己的构建完成帧结束。当 `--browser` 列出多个浏览器时，这从最后一个浏览器的那一行起成立。在那一行之前的信号仍然以 `130` 或 `143` 退出，并保留之前的输出。 在 `--output json` 之外，它还会打印一行：`The build had already finished, so there was nothing to stop.`
 
-从 4.1.41 之后的版本起：
+从 4.2.0 起：
 
 - 警告字符串以 `W_*` 错误码开头。更早的版本使用 `E_*` 名称。
 - 在创建编译器时抛错的插件（例如在它的 `apply` 中）带 `E_COMPILE_FATAL`。
@@ -380,7 +380,7 @@ deno run -A npm:extension@latest build ./my-extension --zip --zip-source
 
 每次构建还会写出 `dist/extension-js/<browser>/build-summary.json`。通过 shell 调用 `extension build` 的脚本可以从那里读取结构化的警告。请检查文件的修改时间，避免读到过期文件。
 
-从 4.1.39 之后的版本起，每份汇总里的 `total_assets`、`total_bytes` 和 `largest_asset_bytes` 只统计发布出去的文件。写出了 source map 的构建会用 `source_map_assets` 和 `source_map_bytes` 单独报告它们。没有写出 source map 的构建不带这两个字段。
+从 4.1.40 起，每份汇总里的 `total_assets`、`total_bytes` 和 `largest_asset_bytes` 只统计发布出去的文件。写出了 source map 的构建会用 `source_map_assets` 和 `source_map_bytes` 单独报告它们。没有写出 source map 的构建不带这两个字段。
 
 ## Firefox 构建的商店检查
 
@@ -405,15 +405,15 @@ Skipped the addons.mozilla.org lint: addons-linter is not installed. Install it 
 
 安装命令会按你项目使用的包管理器来措辞。
 
-从 4.1.41 之后的版本起，已安装但无法加载的 linter 会单独打印一行。这一行指出那份副本和原因，并建议重新安装，而不是运行 `npx addons-linter`，因为那会运行同一份坏掉的副本。
+从 4.2.0 起，已安装但无法加载的 linter 会单独打印一行。这一行指出那份副本和原因，并建议重新安装，而不是运行 `npx addons-linter`，因为那会运行同一份坏掉的副本。
 
-当发现的问题落在打包进来的包里时，检查会在浏览器文件夹旁边写出 `amo-reviewer-note.md`，例如 `dist/amo-reviewer-note.md`。把其中打包库的部分粘贴到提交中。从 4.1.41 之后的版本起，lint 没有跑完的构建会把上一份说明移到 `amo-reviewer-note.stale.md`。找不到 linter 的构建也会这样做，并在那一行里说明。
+当发现的问题落在打包进来的包里时，检查会在浏览器文件夹旁边写出 `amo-reviewer-note.md`，例如 `dist/amo-reviewer-note.md`。把其中打包库的部分粘贴到提交中。从 4.2.0 起，lint 没有跑完的构建会把上一份说明移到 `amo-reviewer-note.stale.md`。找不到 linter 的构建也会这样做，并在那一行里说明。
 
 用 `--no-addon-lint`，或在 `extension.config.js` 中设置 `commands.build.addonLint: false`，即可关闭检查。非生产模式会跳过它，因为开发产物带有仅供开发的授权，linter 会白白地标记它们。`extension start` 也会跳过它，因为 `start` 是预览构建，而不是发布构建。
 
 ## Firefox 构建会拆分大文件
 
-addons.mozilla.org 不解析 5 MB 及以上的脚本，商店检查遇到这样的文件就会失败。从 4.1.39 之后的版本起，面向 Gecko 目标的构建会把它能拆分的文件限制在 4 MB 源码以内。Chrome、Edge 和 Safari 的输出不变。
+addons.mozilla.org 不解析 5 MB 及以上的脚本，商店检查遇到这样的文件就会失败。从 4.1.40 起，面向 Gecko 目标的构建会把它能拆分的文件限制在 4 MB 源码以内。Chrome、Edge 和 Safari 的输出不变。
 
 | 代码 | 输出内容 |
 | --- | --- |
@@ -448,12 +448,12 @@ Opera Add-ons reviews readable source, so this build does not minify first-party
 - **优化你的 manifest：** 让 `manifest.json` 与每个目标浏览器都兼容。
 - **有意识地命名产物：** 用 `--zip-filename` 让 CI 产物命名保持稳定。
 - **关闭配置打开的东西：** 从 4.4.3 起，即使 `extension.config.js` 留下一个未关闭的定时器或服务器，`build` 也会在构建完成后退出。不要依赖未关闭的句柄来让命令保持运行。
-- **逐个目标验证输出：** 发布前检查每一个 `dist/<browser>` 目录。之后的一次 `dev` 会用带开发插桩的构建覆盖同一个目录，那个构建会额外加上 `scripting`、`tabs`、`management`、`storage` 等权限，把你的 content script 的匹配模式合并进 `host_permissions`，并把 `hot/*` 与 `extension-js-control.json` 列为只对这些匹配开放的 web-accessible resources。没有 content script 的项目不会得到后两项。打包或发布前请重新运行一次 `build`。
+- **逐个目标验证输出：** 发布前检查每一个 `dist/<browser>` 目录。之后的一次 `dev` 会用带开发插桩的构建覆盖同一个目录，那个构建会额外加上 `scripting`、`tabs`、`storage` 等权限，把你的 content script 的匹配模式合并进 `host_permissions`，并把 `hot/*` 与 `extension-js-control.json` 列为只对这些匹配开放的 web-accessible resources。没有 content script 的项目不会得到后两项。打包或发布前请重新运行一次 `build`。
 
 ## 下一步
 
-- 把这个构建通过一个链接交给别人评审，参见 [Share an unpublished build for review](https://docs.extension.dev/share/unpublished-build-for-review?utm_source=extension-js-org&utm_medium=sponsor&utm_campaign=docs-seam)。
-- 把产物提交到浏览器商店，参见 [extension.dev 发布文档](https://docs.extension.dev/publish/overview?utm_source=extension-js-org&utm_medium=sponsor&utm_campaign=docs-seam)。
+- 把这个构建通过一个链接交给别人评审，参见 [Share an unpublished build for review](https://docs.extension.dev/share/unpublished-build-for-review)。
+- 把产物提交到浏览器商店，参见 [extension.dev 发布文档](https://docs.extension.dev/publish/overview)。
 - 用 [`publish`](/zh-Hans/docs/commands/publish) 为项目在 extension.dev 上获取一个可分享的 URL。
 - 用 [`preview`](/zh-Hans/docs/commands/preview) 运行已有的构建产物。
 - 用 [`start`](/zh-Hans/docs/commands/start) 一条命令构建并启动。

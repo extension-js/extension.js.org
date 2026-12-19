@@ -80,8 +80,8 @@ extension preview [project-path] [options]
 | `[path]`                    | -                  | 从项目路径预览已构建的扩展。                                                | `process.cwd()`    |
 | `--browser <browser>`       | -                  | 浏览器 / 引擎目标（`chromium`、`chrome`、`edge`、`firefox` 等）。           | `commands.preview.browser`，否则 `chromium`         |
 | `--profile <path\|boolean>` | -                  | 浏览器 profile 路径或布尔的 profile 模式。                                  | 全新 profile       |
-| `--chromium-binary <path>`  | -                  | [自定义的 Chromium 家族二进制路径](/zh-Hans/docs/browsers/running-other-browsers)。从 4.3.0 之后的版本起，没有 `--browser` 时浏览器名称保持为 `chromium`，与另一种引擎的 `--browser` 一起传入时以 `E_INVALID_OPTION` 失败。 | 受管理的安装，然后是系统安装 |
-| `--gecko-binary <path>`     | `--firefox-binary` | [自定义的 Gecko 家族二进制路径](/zh-Hans/docs/browsers/running-other-browsers)。从 4.3.0 之后的版本起，没有 `--browser` 时以 `gecko-based` 运行，与另一种引擎的 `--browser` 一起传入时以 `E_INVALID_OPTION` 失败。    | 受管理的安装，然后是系统安装 |
+| `--chromium-binary <path>`  | -                  | [自定义的 Chromium 家族二进制路径](/zh-Hans/docs/browsers/running-other-browsers)。从 4.4.0 起，没有 `--browser` 时浏览器名称保持为 `chromium`，与另一种引擎的 `--browser` 一起传入时以 `E_INVALID_OPTION` 失败。 | 受管理的安装，然后是系统安装 |
+| `--gecko-binary <path>`     | `--firefox-binary` | [自定义的 Gecko 家族二进制路径](/zh-Hans/docs/browsers/running-other-browsers)。从 4.4.0 起，没有 `--browser` 时以 `gecko-based` 运行，与另一种引擎的 `--browser` 一起传入时以 `E_INVALID_OPTION` 失败。    | 受管理的安装，然后是系统安装 |
 | `--starting-url <url>`      | -                  | 启动浏览器时的起始 URL。                                                    | 未设置             |
 | `--no-open`                 | -                  | 启动浏览器，但不为你的扩展打开标签页。浏览器仍会启动并加载扩展。见[阻止浏览器启动](#阻止浏览器启动)。 | 启动时会打开标签页 |
 | `--no-browser`              | -                  | 不启动浏览器。见[阻止浏览器启动](#阻止浏览器启动)。 | 默认启用浏览器启动 |
@@ -93,7 +93,7 @@ extension preview [project-path] [options]
 | `--debug`                   | -                  | 启用维护者诊断信息。                                                        | 关闭               |
 | `--verbosity <silent\|error\|warn\|info\|debug>` | - | 从 4.4.3 起。命令打印多少内容。参见[全局标志](/zh-Hans/docs/workflows/global-flags)。 | `info` |
 
-在 Firefox 上，`--starting-url` 会在附加组件安装完成后才打开，所以你的 `document_start` content script 会在该页面上运行。从 4.1.39 之后的版本起，它不再替换你的扩展自己打开的标签页。
+在 Firefox 上，`--starting-url` 会在附加组件安装完成后才打开，所以你的 `document_start` content script 会在该页面上运行。从 4.1.40 起，它不再替换你的扩展自己打开的标签页。
 
 在 Chrome、Edge 这类 Chromium 浏览器上，从 4.4.1 起，`--starting-url` 会在扩展的 background 就绪后在新标签页中打开，启动时的标签页随之关闭。持有启动标签页 CDP target id 的工具会发现该 target 已经不存在。
 
@@ -146,7 +146,7 @@ npx extension@latest preview --no-open
 
 `--no-browser` 还有配置写法 `commands.preview.noBrowser: true`，以及环境变量写法 `EXTENSION_CLI_NO_BROWSER=1`。`dev`、`start` 和 `preview` 都接受这两个 flag。
 
-从 4.1.41 之后的版本起，当你传入 `--browser` 时，`preview` 和 `start` 中的 `extension.config.js` 会看到生产 env 文件以及所预览浏览器的文件，例如 `.env.firefox`。见[环境变量](/zh-Hans/docs/features/environment-variables#how-it-works)。
+从 4.2.0 起，当你传入 `--browser` 时，`preview` 和 `start` 中的 `extension.config.js` 会看到生产 env 文件以及所预览浏览器的文件，例如 `.env.firefox`。见[环境变量](/zh-Hans/docs/features/environment-variables#how-it-works)。
 
 ## 自动化元数据
 
@@ -163,11 +163,11 @@ npx extension@latest preview --no-open
 - 缺少所需输出或启动失败时为 `error`
 - `runId` 与 `startedAt` 用于在脚本 / agent 中做会话关联
 
-从 4.1.41 之后的版本开始，同时启动的会话各自拿到自己的调试端口。请从 `ready.json` 里读取 `cdpPort` 或 `rdpPort`，不要假定是 9222。卡片打印时，`cdpPort` 已经在记录里。
+从 4.2.0 开始，同时启动的会话各自拿到自己的调试端口。请从 `ready.json` 里读取 `cdpPort` 或 `rdpPort`，不要假定是 9222。卡片打印时，`cdpPort` 已经在记录里。
 
-从 4.1.39 之后的版本起，带 `--allow-control` 或 `--allow-eval` 时，状态会保持 `starting`，直到扩展的 background 连上，或者过去 10 秒。要知道 act 命令能否运行，请读取 `executorAttachedAt`。见 [ready.json 契约](/zh-Hans/docs/contracts/ready-json#接受-act-命令的会话会按住-ready)。
+从 4.1.40 起，带 `--allow-control` 或 `--allow-eval` 时，状态会保持 `starting`，直到扩展的 background 连上，或者过去 10 秒。要知道 act 命令能否运行，请读取 `executorAttachedAt`。见 [ready.json 契约](/zh-Hans/docs/contracts/ready-json#接受-act-命令的会话会按住-ready)。
 
-从 4.1.39 之后的版本起，这类会话给出的拒绝信息会把 `extension preview` 写成需要重启的命令。没有 background 脚本或 service worker 的构建无法被控制：会话在启动时会给出警告，每一个 act 命令都会回答这个构建没有 background。见 [start 或 preview 会话上的拒绝](/zh-Hans/docs/debugging#start-或-preview-会话上的拒绝)。
+从 4.1.40 起，这类会话给出的拒绝信息会把 `extension preview` 写成需要重启的命令。没有 background 脚本或 service worker 的构建无法被控制：会话在启动时会给出警告，每一个 act 命令都会回答这个构建没有 background。见 [start 或 preview 会话上的拒绝](/zh-Hans/docs/debugging#start-或-preview-会话上的拒绝)。
 
 会话结束之后，act 命令会如实说明，并打印重新启动它的 `extension preview` 命令。见 [会话已经结束时](/zh-Hans/docs/debugging#会话已经结束时)。
 
@@ -178,15 +178,15 @@ npx extension@latest preview --no-open
 `--output json` 会在 stdout 打印一个 schema-1 信封：
 
 - 运行成功时打印一个 `status: "ready"` 帧。它的 `value` 携带项目路径以及被预览的浏览器列表。
-- 从 4.2.0 之后的版本起，`ready` 帧还带有 `noBrowser`。`browsers` 列出本次运行面向的浏览器，`noBrowser: true` 表示一个都没有启动，与 `dev` 和 `start` 的帧一致。
-- 从 4.2.0 之后的版本起，`SIGINT` 或 `SIGTERM` 会以一个带 `E_INTERRUPTED`、`value.signal` 和 `value.browsers` 的 `stopped` 帧结束流，运行以 `0` 退出。见 [生命周期流](/zh-Hans/docs/contracts/lifecycle-stream)。
+- 从 4.3.0 起，`ready` 帧还带有 `noBrowser`。`browsers` 列出本次运行面向的浏览器，`noBrowser: true` 表示一个都没有启动，与 `dev` 和 `start` 的帧一致。
+- 从 4.3.0 起，`SIGINT` 或 `SIGTERM` 会以一个带 `E_INTERRUPTED`、`value.signal` 和 `value.browsers` 的 `stopped` 帧结束流，运行以 `0` 退出。见 [生命周期流](/zh-Hans/docs/contracts/lifecycle-stream)。
 - 项目路径不存在时，会打印 `ok: false`，并带有 `status: "usage"` 与 `error.code: "E_PROJECT_NOT_FOUND"`。目录存在但没有 manifest 时，状态相同，代码为 `E_MANIFEST_NOT_FOUND`。这两种帧都不带提示。
 - 项目存在、但输出路径下没有未打包的扩展时，该帧为 `ok: false`，并带有 `status: "not-found"` 与 `error.code: "E_PREVIEW_NO_DIST"`。它的提示会让你先运行 `extension build`。
 - `--chromium-binary` 或 `--gecko-binary` 固定的二进制有问题时，会打印 `ok: false`，并带有 `status: "usage"` 与 `error.code: "E_BROWSER_BINARY_INVALID"`。这包括路径不存在、文件不可执行，以及二进制在 10 秒内没有应答版本探测。命令随即结束，不会留下任何运行中的进程。
 - 从 4.4.3 起，在 Linux 上 `DISPLAY` 和 `WAYLAND_DISPLAY` 都没有设置时，有界面的启动会在任何浏览器启动之前以 `1` 退出，并带有 `E_NO_DISPLAY`。请设置 `EXTENSION_HEADLESS=1`，或在显示服务器下运行。参见[在 WSL 下开发扩展](/zh-Hans/docs/browsers/wsl)。
 - 远程 URL 没有给出可用的归档时，会打印 `ok: false` 与 `status: "failed"`。返回的不是 ZIP 归档、归档已损坏或含有位于其文件夹之外的条目时代码为 `E_REMOTE_ZIP_INVALID`，超时为 `E_REMOTE_FETCH_TIMEOUT`，连接被拒绝或 HTTP 错误为 `E_REMOTE_DOWNLOAD`。
 - 浏览器无法启动时会打印 `ok: false` 与 `status: "failed"`。二进制文件可执行但系统无法启动它，或 Firefox 在调试器应答之前就退出时代码为 `E_BROWSER_LAUNCH`，Firefox 在运行但调试器始终没有应答时为 `E_BROWSER_CONNECT`。配置文件加载失败时以同样的状态打印 `E_CONFIG_LOAD`。
-- 从 4.1.41 之后的版本开始，浏览器拒绝加载扩展时会打印 `ok: false`，其中 `status: "load-refused"`、`error.code: "E_EXTENSION_LOAD_REFUSED"`。`preview` 会停止浏览器并以 `1` 退出。见 [Manifest 拒绝](/zh-Hans/docs/debugging/manifest-refusals#被拒绝的加载会打印什么)。
+- 从 4.2.0 开始，浏览器拒绝加载扩展时会打印 `ok: false`，其中 `status: "load-refused"`、`error.code: "E_EXTENSION_LOAD_REFUSED"`。`preview` 会停止浏览器并以 `1` 退出。见 [Manifest 拒绝](/zh-Hans/docs/debugging/manifest-refusals#被拒绝的加载会打印什么)。
 - 其他失败会打印 `ok: false` 与 `status: "failed"`，随后进程以 `1` 退出。
 
 ## 日志 flag
@@ -292,7 +292,7 @@ deno run -A npm:extension@latest preview ./my-extension --no-browser
 - `preview` 是 run-only 的，永远不会编译项目。
 - `preview` 优先使用已有的构建输出（`dist/<browser>`），但也可以回落到另一个未打包扩展根目录。
 - `preview` 不会运行 watch 模式，也不提供热模块替换（HMR）。
-- 从 4.1.41 之后的版本开始，如果浏览器拒绝这个扩展，`preview` 会停止浏览器并以退出码 `1` 退出。见 [Manifest 拒绝](/zh-Hans/docs/debugging/manifest-refusals#被拒绝的加载会打印什么)。
+- 从 4.2.0 开始，如果浏览器拒绝这个扩展，`preview` 会停止浏览器并以退出码 `1` 退出。见 [Manifest 拒绝](/zh-Hans/docs/debugging/manifest-refusals#被拒绝的加载会打印什么)。
 - 对于脚本 / agent，请依赖 `ready.json`，避免解析终端输出。
 
 ## 最佳实践
