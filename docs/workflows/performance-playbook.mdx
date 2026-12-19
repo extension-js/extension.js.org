@@ -84,10 +84,10 @@ Every byte in `dist/<browser>` is a byte that each user downloads on install and
 ⏵⏵⏵ Extension built for production in dist/chromium (171.6 KB).
 ```
 
-With `--zip`, a second line names the archive and its compressed size. The archive holds the contents of `dist/<browser>` and nothing else, under `dist/<name>-<version>-<browser>.zip`, where the name is the manifest `name` lowercased with punctuation removed:
+With `--zip`, a `Packaged` line names the archive, its compressed size, and its file count. The archive holds the contents of `dist/<browser>` and nothing else, under `dist/<name>-<version>-<browser>.zip`. The name is the manifest `name` lowercased, with every character outside `a-z0-9`, spaces, hyphens, and underscores removed. For a manifest named `zip-probe`:
 
 ```plaintext
-⏵⏵⏵ Packaged dist/trimdemo-1.0.0-chromium.zip (142.9 KB).
+⏵⏵⏵ Packaged dist/zip-probe-1.0.0-chromium.zip (539 B, 3 files).
 ```
 
 For a script, `extension build --output json` returns `total_bytes`, `largest_asset_bytes`, and the size of each entry in `zip_artifacts`, and the same summary is written to `dist/extension-js/<browser>/build-summary.json`. Compare `total_bytes` across commits in CI to catch a size regression before a store review does. See [`build`](/docs/commands/build).
@@ -123,11 +123,11 @@ export default {
 };
 ```
 
-To fail the build on an overrun, set `onExceed: 'error'` in `perfBudgets`. Needs a release after 4.1.41. The overrun is then an error with the code `E_PERF_BUDGET`, and the build exits `1`. Without it, or with `onExceed: 'warn'`, the overrun warns with `W_PERF_BUDGET`. Any other `onExceed` value stops the build with `E_CONFIG_LOAD`.
+To fail the build on an overrun, set `onExceed: 'error'` in `perfBudgets`. From 4.2.0. The overrun is then an error with the code `E_PERF_BUDGET`, and the build exits `1`. Without it, or with `onExceed: 'warn'`, the overrun warns with `W_PERF_BUDGET`. Any other `onExceed` value stops the build with `E_CONFIG_LOAD`.
 
 `ignore` excuses single assets from every budget. List output paths the way the warning prints them, relative to the build folder. In a pattern, `*` matches inside one folder and `**` crosses folders.
 
-Budgets layer from weakest to strongest: top-level, then `browser.<vendor>`, then `commands.build`. From the release after 4.1.41, a layer that sets one category keeps the categories that another layer set. An `ignore` list in a stronger layer replaces the weaker list.
+Budgets layer from weakest to strongest: top-level, then `browser.<vendor>`, then `commands.build`. From 4.2.0, a layer that sets one category keeps the categories that another layer set. An `ignore` list in a stronger layer replaces the weaker list.
 
 ### What the warning lists
 
@@ -140,13 +140,13 @@ The warning names each file over budget, largest first, with its size, the budge
     role:   UI page, opened on demand
 ```
 
-From the release after 4.1.41, the list stops at 20 files. A last line counts the rest, such as `and 5 more`.
+From 4.2.0, the list stops at 20 files. A last line counts the rest, such as `and 5 more`.
 
 A `.wasm` file can fall under three budgets, so the advice names the one that applied: `perfBudgets.runtime`, `perfBudgets.wasm`, or `perfBudgets.public`. Raise that key when the size is intended, or list the file under `ignore`.
 
 ### Invalid budget values
 
-From the release after 4.1.41, a production build refuses an invalid `perfBudgets` value with the code `E_CONFIG_LOAD`. Earlier releases dropped or misread such a value without a message.
+From 4.2.0, a production build refuses an invalid `perfBudgets` value with the code `E_CONFIG_LOAD`. Earlier releases dropped or misread such a value without a message.
 
 From 4.2.0, `dev` refuses the same values with `E_CONFIG_LOAD` before it starts a server. A refused `build` also marks an earlier `ready.json` as failed. See [ready.json error states](/docs/contracts/ready-json#error-states).
 

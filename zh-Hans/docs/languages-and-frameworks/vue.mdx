@@ -24,7 +24,7 @@ Extension.js 会从依赖中检测 Vue，并自动配置单文件组件（SFC）
 
 ## 模板示例
 
-### `new-vue`
+### `newtab-vue`
 
 ![Template screenshot](/images/examples/newtab-vue/screenshot.png)
 
@@ -130,7 +130,7 @@ Extension.js 期望 Vue 组件以 `.vue` 文件存在。它会在 Rspack 管线�
 
 Extension.js 只为 Vue 3 编译 `.vue` 文件。从 4.4.5 起，导入了 `.vue` 文件的 Vue 2 项目会停止构建，消息会写明已安装的 Vue 版本，并列出最多五个这样的文件。即使 `extension.config.js` 添加的插件（例如 `VuetifyLoaderPlugin`）会先失败，这条消息也会显示。请升级到 `vue@3`，或者把组件写成渲染函数。
 
-项目根目录中 `vue.loader.js`、`vue.loader.mjs`、`vue.loader.ts` 或 `vue.loader.mts` 文件的选项会合并覆盖 Vue loader 的默认值。从 4.2.0 之后的版本起，加载时抛出异常的 loader 选项文件会让构建以 `E_CONFIG_LOAD` 停止。消息会点名该文件和原因。
+项目根目录中 `vue.loader.js`、`vue.loader.mjs`、`vue.loader.ts` 或 `vue.loader.mts` 文件的选项会合并覆盖 Vue loader 的默认值。从 4.3.0 起，加载时抛出异常的 loader 选项文件会让构建以 `E_CONFIG_LOAD` 停止。消息会点名该文件和原因。
 
 ## 开发期行为
 
@@ -147,7 +147,6 @@ Extension.js 只为 Vue 3 编译 `.vue` 文件。从 4.4.5 起，导入了 `.vue
 ### 排查
 
 - **Vue 编译器缺失错误：** 运行错误里给出的安装命令，或把 `vue` 升级到 3.2.13 或更高版本。
-- **安装后提示重启：** 停止并重新运行 `extension dev`，让 Extension.js 加载新安装的 loader/plugin。
 - **意外的 `.vue` 处理问题：** 确认 `vue` 出现在项目依赖中，以便 Extension.js 启用 Vue 集成。
 
 ## 用法示例
@@ -238,7 +237,7 @@ async function fetchCSS() {
 
 在 content script 里，单纯的 `import "./content.css"` 不会给任何东西加上样式。所有方式见 [CSS、Sass 与 Less](/zh-Hans/docs/implementation-guide/css)。
 
-从 4.1.39 之后的版本起，组件的 `<style>` 块在 content script 里会生效，包括 `<style scoped>`、`<style module>` 和 `lang="scss"`。这些样式落在 document 里，所以进不了 shadow root。`*.ce.vue` 组件会在它的 `styles` 选项里以文本形式拿到这些块，你可以借此把它们放进 shadow root。
+从 4.1.40 起，组件的 `<style>` 块在 content script 里会生效，包括 `<style scoped>`、`<style module>` 和 `lang="scss"`。这些样式落在 document 里，所以进不了 shadow root。`*.ce.vue` 组件会在它的 `styles` 选项里以文本形式拿到这些块，你可以借此把它们放进 shadow root。
 
 ## 最佳实践
 
@@ -250,7 +249,7 @@ async function fetchCSS() {
 
 从 4.1.19 开始，Vue 项目打包的是仅含运行时的构建 `vue.runtime.esm-bundler.js`，也就是 `vue` 包在 `module` 入口里指定的文件。Extension.js 会把 `vue$`、`@vue/runtime-dom`、`@vue/runtime-core` 和 `@vue/shared` 都别名到那个构建，这样你的应用和任何被转译的工作区依赖共用同一个 Vue 实例。完整构建带有模板编译器，扩展的 CSP 无法运行它，而且它的 `innerHTML` 和 `Function` 调用会通不过 addons.mozilla.org 的商店检查。
 
-运行时构建没有模板编译器，所以模板必须预先编译。单文件组件正好提供这一点：`vue-loader` 在构建时编译每一个 `<template>`。DOM 内模板和字符串形式的 `template:` 选项不受支持。Vue 会在控制台里发出警告，并且对这样的组件不渲染任何内容。
+运行时构建没有模板编译器，所以模板必须预先编译。单文件组件正好提供这一点：Vue loader 在构建时编译每一个 `<template>`。DOM 内模板和字符串形式的 `template:` 选项不受支持。Vue 会在控制台里发出警告，并且对这样的组件不渲染任何内容。
 
 要保留运行时编译，请在 `extension.config.js` 中把 `vue$` 别名到完整构建：
 

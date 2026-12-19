@@ -27,7 +27,7 @@ keywords:
 每个商店接受的都是已构建扩展的 zip，并且 `manifest.json` 要位于压缩包根目录。当上传内容经过压缩或打包时，Firefox Add-ons 还会要求一份源码 zip，而生产构建正是这种情况。Safari 是例外：扩展随 Xcode 构建的 macOS 或 iOS 应用一起发布。本页解释生成压缩包的三种方式，列出 `extension build --zip` 实际写出的文件名，并说明每个商店接受什么。本页还会引用 CLI 打包时打印的控制台输出。
 
 <Note>
-  [extension.dev](https://docs.extension.dev?utm_source=extension-js-org&utm_medium=sponsor&utm_campaign=docs-callout-package-for-the-stores) 是 Extension.js 的赞助方，可以在同一个项目里完成发布、商店提交和分享。它的文档覆盖 `extension build` 之后的步骤。
+  [extension.dev](https://docs.extension.dev) 是 Extension.js 的赞助方，可以在同一个项目里完成发布、商店提交和分享。它的文档覆盖 `extension build` 之后的步骤。
 </Note>
 
 ## 生成压缩包的三种方式
@@ -75,13 +75,13 @@ export default {
 
 ## 构建写出了什么
 
-每个压缩包都落在 `dist/` 里，与 `dist/<browser>` 文件夹并列。不传 `--zip-filename` 时，文件名是 manifest 的 `name` 转小写并去掉 `a-z0-9`、空格、连字符和下划线之外的所有字符，再接 manifest 的 `version`，再接浏览器。从 4.4.3 起，一个名为 `zip-probe`、版本 `1.0.0` 的 manifest 会打包成 `zip-probe-1.0.0-chrome.zip`。4.4.2 及之前的版本会去掉连字符，写出 `zipprobe-1.0.0-chrome.zip`，下面这些运行显示的就是这个名称。请从构建输出里读路径，而不是自己拼。从 4.1.39 之后的版本起，`--zip-dir <path>` 会把压缩包写到别的文件夹，见 [`build`](/zh-Hans/docs/commands/build#zip-行为)。以下运行使用的是 Extension.js 4.1.31：
+每个压缩包都落在 `dist/` 里，与 `dist/<browser>` 文件夹并列。不传 `--zip-filename` 时，文件名是 manifest 的 `name` 转小写并去掉 `a-z0-9`、空格、连字符和下划线之外的所有字符，再接 manifest 的 `version`，再接浏览器。从 4.4.3 起，一个名为 `zip-probe`、版本 `1.0.0` 的 manifest 会打包成 `zip-probe-1.0.0-chrome.zip`。请从构建输出里读路径，而不是自己拼。从 4.1.40 起，`--zip-dir <path>` 会把压缩包写到别的文件夹，见 [`build`](/zh-Hans/docs/commands/build#zip-行为)。以下运行使用的是 Extension.js 4.5.0。每次运行还会写出存放运行元数据的 `extension-js/` 文件夹，表中没有列出它：
 
 | 命令                                                                           | `dist/` 里的文件                                                                                       |
 | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `extension build --zip`                                                        | `chromium/`、`zipprobe-1.0.0-chromium.zip`                                                             |
-| `extension build --zip --browser=edge`                                         | `edge/`、`zipprobe-1.0.0-edge.zip`                                                                     |
-| `extension build --zip --zip-source --browser=chrome,firefox`                  | `chrome/`、`firefox/`、`zipprobe-1.0.0-chrome.zip`、`zipprobe-1.0.0-firefox.zip`、`zipprobe-1.0.0-source.zip` |
+| `extension build --zip`                                                        | `chromium/`、`zip-probe-1.0.0-chromium.zip`                                                             |
+| `extension build --zip --browser=edge`                                         | `edge/`、`zip-probe-1.0.0-edge.zip`                                                                     |
+| `extension build --zip --zip-source --browser=chrome,firefox`                  | `chrome/`、`firefox/`、`zip-probe-1.0.0-chrome.zip`、`zip-probe-1.0.0-firefox.zip`、`zip-probe-1.0.0-source.zip` |
 | `extension build --zip --zip-filename=release --browser=chrome`                | `chrome/`、`release-chrome.zip`                                                                        |
 | `extension build --zip --zip-filename=release --browser=firefox`               | `firefox/`、`release-firefox.zip`                                                                      |
 | `extension build --zip --zip-source --zip-filename=release --browser=chrome`   | `chrome/`、`release-chrome.zip`、`release-source.zip`                                                  |
@@ -90,7 +90,7 @@ export default {
 
 发行压缩包装的是 `dist/<browser>` 的内容去掉 `.map` 文件，`manifest.json` 位于根目录。源码压缩包装的是项目文件夹去掉 `node_modules`、`.git`、`dist`、`extensions/` 伴随扩展文件夹、除 `*.example` 之外的所有 `.env*` 文件，以及你的 `.gitignore` 排除的内容。符号链接会被跳过并给出警告，因为压缩包存储的是文件。
 
-从 4.2.0 之后的版本起，源码压缩包按 git 的方式读取根目录的 `.gitignore` 和每个嵌套的 `.gitignore`。对某个路径有规则的最深的文件做决定，所以嵌套 `.gitignore` 中的 `!file` 规则会把那个文件保留在压缩包中。被忽略的文件夹里的内容不会再回来。
+从 4.3.0 起，源码压缩包按 git 的方式读取根目录的 `.gitignore` 和每个嵌套的 `.gitignore`。对某个路径有规则的最深的文件做决定，所以嵌套 `.gitignore` 中的 `!file` 规则会把那个文件保留在压缩包中。被忽略的文件夹里的内容不会再回来。
 
 从 4.4.4 起，项目根目录的锁文件（`package-lock.json`、`npm-shrinkwrap.json`、`pnpm-lock.yaml`、`yarn.lock`、`bun.lock` 或 `bun.lockb`）总会被打包，即使 `.gitignore` 列出了它，这样运行 `npm ci` 的审核者装到的就是构建时用的版本。代理和编辑器配置不会进入压缩包：`.mcp.json`、所有 `*.local.json`，以及 `.claude`、`.cursor`、`.vscode` 和 `.idea` 文件夹，无论位于哪一层。从 4.4.5 起，`extension docs` 保存的 `.extension-js-docs/` 文件夹也不会进入压缩包。`AGENTS.md` 仍会被打包。
 
@@ -144,7 +144,7 @@ Opera 的商店拒绝压缩过的代码，所以 `extension build --browser=oper
 
 ## 重新构建出相同的字节
 
-从 4.1.41 之后的版本开始，无论项目和 CLI 安装在哪里，同一份源码的生产构建都会得到相同的文件和相同的 ZIP 文件。依赖版本、Node.js 版本和 Extension.js 版本必须一致。依赖是由 npm 还是 pnpm 安装的并不影响结果。
+从 4.2.0 开始，无论项目和 CLI 安装在哪里，同一份源码的生产构建都会得到相同的文件和相同的 ZIP 文件。依赖版本、Node.js 版本和 Extension.js 版本必须一致。依赖是由 npm 还是 pnpm 安装的并不影响结果。
 
 - 懒加载的 chunk 按计数器命名：`0.js`、`1.js`。
 - ZIP 文件里的文件日期都是 1980-01-01，所以压缩包不会记录构建时间。
@@ -154,16 +154,16 @@ Opera 的商店拒绝压缩过的代码，所以 `extension build --browser=oper
 
 把你看到的那一行复制到搜索里。每一行对应一个原因。
 
-`Packaged dist/zipprobe-1.0.0-chrome.zip (34.2 KB).`
+`Packaged dist/zip-probe-1.0.0-chrome.zip (539 B, 3 files).`
 发行压缩包已写出。该路径就是要上传的文件，由于上面的清洗规则，它的名字可能与你的 manifest `name` 不一致。
 
-`Packaged dist/zipprobe-1.0.0-source.zip (37.2 KB).`
+`Packaged dist/zip-probe-1.0.0-source.zip (627 B, 4 files).`
 源码压缩包已写出。同一次运行里它打印在发行压缩包之前。构建多个浏览器时每个浏览器打印一次，因为源码对每个浏览器都是一样的。
 
 `Skipped the addons.mozilla.org lint: addons-linter is not installed. Install it with: npm install -D addons-linter, or turn the lint off with --no-addon-lint or commands.build.addonLint: false in extension.config.js.`
 Firefox 构建完成但没有做 AMO 检查。zip 是完整的。安装 `addons-linter` 可以在上传前看到 AMO 会标记什么，或者传 `--no-addon-lint` 让这一行不再出现。
 
-`Edge Add-ons refuses a package whose manifest carries key, so dist/zipprobe-1.0.0-edge.zip leaves it out.`
+`Edge Add-ons refuses a package whose manifest carries key, so /path/to/my-extension/dist/zip-probe-1.0.0-edge.zip leaves it out.`
 商店 zip 写出时去掉了顶层的 `key` 字段，因为 Partner Center 会分配扩展 ID，并拒绝带有该字段的包。`dist/edge` 保留这个字段，所以把该文件夹解包安装时仍是 key 所固定的 ID，由它构成的 OAuth 重定向 URL 也保持有效。这一行在每次 Edge `--zip` 构建时打印一次。这个行为需要 4.1.39 或更高版本，更早的构建会把该字段从 `dist/edge` 中也去掉。
 
 `manifest.json description runs 133 characters, and the Chrome Web Store refuses a chrome build whose description is over 132.`
@@ -191,7 +191,7 @@ manifest 检查在打包前停止了构建。商店会拒绝缺少默认语言�
 - 让 `dist/` 远离 git。构建每次运行都会清理 `dist/<browser>`。之前运行留下的压缩包绝不会进入下一个源码压缩包。
 - 在第一次上传前写好 [STORE.md](/zh-Hans/docs/workflows/store-metadata)，让审核者备注和 AMO 构建说明随代码一起走。
 
-构建就是打包步骤。没有单独的 `pack` 命令，`extension publish` 是 extension.dev 上的分享链接，不是商店提交。参见 [Publish 命令](/zh-Hans/docs/commands/publish)。
+构建就是打包步骤。没有单独的 `pack` 命令，`extension publish` 也不是商店提交。它把构建上传到 `--api` 或 `EXTENSION_DEV_API_URL` 指定的平台，并打印一个分享链接。参见 [Publish 命令](/zh-Hans/docs/commands/publish)。
 
 ## 另请参阅
 

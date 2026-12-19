@@ -21,7 +21,7 @@ keywords:
 
 瀏覽器擴充功能難以除錯，是因為關鍵狀態藏在你不容易觸及的位置：會閒置的 MV3 service worker、隔離的 content script world、一失焦就關閉的 popup。Extension.js 在你執行中的開發 session 開啟一條小型的**本機控制通道**，讓你（或 AI agent、或 CI job）能直接觸及這些 context — 讀取它們記錄的內容、檢視它們渲染的結果、呼叫進去，並觸發使用者會觸發的事件。
 
-它在本機運作、不需要帳號，觀察永遠免費。任何會 _改變_ 狀態的操作則需要在每個 session 中明確啟用。
+它在本機運作、不需要帳號，讀取日誌永遠免費。任何會 _改變_ 狀態的操作則需要在每個 session 中明確啟用。
 
 ## 開啟方式
 
@@ -117,7 +117,7 @@ pnpm extension eval "globalThis.__lastSyncAt" --context background --browser fir
 
 ## session 已經結束時
 
-從 4.1.39 之後的版本起，act 指令或 `logs --follow` 在連線之前，會先確認所選瀏覽器的 session 仍在執行。session 結束後，`ready.json` 檔案仍然留在磁碟上，所以單憑這個檔案並不能證明有 session 在執行。你用 `Ctrl+C` 停止了 session（檔案裡會留下 `status: "stopped"`），或者它的行程已經不在、控制埠也沒有回應，都算 session 已經結束。
+從 4.1.40 起，act 指令或 `logs --follow` 在連線之前，會先確認所選瀏覽器的 session 仍在執行。session 結束後，`ready.json` 檔案仍然留在磁碟上，所以單憑這個檔案並不能證明有 session 在執行。你用 `Ctrl+C` 停止了 session（檔案裡會留下 `status: "stopped"`），或者它的行程已經不在、控制埠也沒有回應，都算 session 已經結束。
 
 這時指令會以結束碼 `1` 和 `E_SESSION_NOT_FOUND` 結束。訊息會說明 session 已經結束，給出原因，並印出重新啟動它的指令。這個指令是 `extension dev`、`extension start` 或 `extension preview`，取決於當初是哪一個啟動了 session：
 
@@ -137,7 +137,7 @@ A session is running for firefox: pass --browser firefox to use it.
 
 ## start 或 preview session 上的拒絕
 
-從 4.1.39 之後的版本起，由 `extension start` 或 `extension preview` 帶 `--allow-control` 或 `--allow-eval` 開啟的 session，會在每一則拒絕訊息裡寫出它自己的指令。dev session 說 `restart the dev session` 的地方，這類 session 說的是 `restart the extension start session` 或 `restart the extension preview session`。例如，在沒有 `--allow-eval` 的 `preview` session 上執行 `eval`，得到的回答是：
+從 4.1.40 起，由 `extension start` 或 `extension preview` 帶 `--allow-control` 或 `--allow-eval` 開啟的 session，會在每一則拒絕訊息裡寫出它自己的指令。dev session 說 `restart the dev session` 的地方，這類 session 說的是 `restart the extension start session` 或 `restart the extension preview session`。例如，在沒有 `--allow-eval` 的 `preview` session 上執行 `eval`，得到的回答是：
 
 ```plaintext
 eval is disabled for this session: restart the extension preview session with --allow-eval
@@ -190,11 +190,11 @@ Extension.js 透過**瀏覽器內的伴隨程式**進行除錯，而非 Chrome D
 
 這些限制有其用意，並非繁文縟節：
 
-- **在你自己的機器上，觀察不需要任何權限。** 讀取日誌與 DOM 隨時可用。從另一台機器連線的用戶端必須出示 session 權杖。
+- **在你自己的機器上，讀取日誌不需要任何權限。** 用 `inspect` 讀取 DOM 需要 `--allow-control`。從另一台機器連線的用戶端必須出示 session 權杖。
 - **有界限的操作需要 `--allow-control`。** `storage`、`reload` 與 `open` 會改變狀態，因此你必須在每個 session 中明確啟用。
 - **`eval` 需要 `--allow-eval` _以及_ 每個 session 的權杖。** 權杖會寫入 `dist/` 外的 `0600` 檔案，因此絕不會包含在建置產物中 — 隨機的本機程序無法悄悄操控你的 service worker。
 - **網頁無法連線。** 控制 socket 會拒絕帶有網頁來源（`http://`、`https://` 或 `null`）的交握，因此瀏覽器中開啟的網站無法連到它。
-- **絕不會進入正式環境。** 控制通道只在 `dev`/`preview` 期間存在，且綁定在已建置產物中不存在的連接埠上。
+- **絕不會進入正式環境。** 控制通道只在 `dev`、`start` 或 `preview` 期間存在，且綁定在已建置產物中不存在的連接埠上。
 
 ### 工作階段在瀏覽器裡觸及什麼
 

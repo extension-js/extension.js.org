@@ -21,7 +21,7 @@ keywords:
 
 A browser extension is hard to debug because the interesting state lives in places you can't easily reach: an MV3 service worker that goes idle, an isolated content-script world, a popup that closes the moment it loses focus. Extension.js opens a small **local control channel** into your running dev session so you (or an AI agent, or a CI job) can reach those contexts directly: read what they logged, inspect what they rendered, call into them, and fire the events a user would.
 
-It's local, it needs no account, and observation is always free. Anything that _changes_ state is opt-in per session.
+It's local, it needs no account, and reading logs is always free. Anything that _changes_ state is opt-in per session.
 
 ## Turn it on
 
@@ -117,7 +117,7 @@ On Chromium MV3 (what the default template builds for Chrome) the background is 
 
 ## When the session has ended
 
-From the release after 4.1.39, an act verb or `logs --follow` checks that the session for the chosen browser still runs before it connects. The `ready.json` file stays on disk after its session ends, so the file alone does not prove that a session is up. A session has ended when you stopped it with `Ctrl+C`, which leaves `status: "stopped"` in the file, or when its process is gone and nothing answers its control port.
+From 4.1.40, an act verb or `logs --follow` checks that the session for the chosen browser still runs before it connects. The `ready.json` file stays on disk after its session ends, so the file alone does not prove that a session is up. A session has ended when you stopped it with `Ctrl+C`, which leaves `status: "stopped"` in the file, or when its process is gone and nothing answers its control port.
 
 The command then exits with code `1` and `E_SESSION_NOT_FOUND`. The message says that the session ended, gives the reason, and prints the command that starts it again. That command is `extension dev`, `extension start`, or `extension preview`, whichever started the session:
 
@@ -137,7 +137,7 @@ The hint appears only when that browser's session is not stopped and its control
 
 ## Refusals on a start or preview session
 
-From the release after 4.1.39, a session that `extension start` or `extension preview` opened with `--allow-control` or `--allow-eval` names its own command in every refusal. Where a dev session says `restart the dev session`, these sessions say `restart the extension start session` or `restart the extension preview session`. For example, `eval` on a `preview` session that runs without `--allow-eval` answers:
+From 4.1.40, a session that `extension start` or `extension preview` opened with `--allow-control` or `--allow-eval` names its own command in every refusal. Where a dev session says `restart the dev session`, these sessions say `restart the extension start session` or `restart the extension preview session`. For example, `eval` on a `preview` session that runs without `--allow-eval` answers:
 
 ```plaintext
 eval is disabled for this session: restart the extension preview session with --allow-eval
@@ -190,11 +190,11 @@ Everything above also flows through `extension logs`, tagged by context, without
 
 The gates are intentional, not bureaucratic:
 
-- **Observation needs nothing on your own machine.** Reading logs and DOM is always available. A client that connects from another machine must present the session token.
+- **Logs need nothing on your own machine.** Reading the DOM with `inspect` needs `--allow-control`. A client that connects from another machine must present the session token.
 - **Bounded operations need `--allow-control`.** `storage`, `reload`, and `open` change state, so you opt in per session.
 - **`eval` needs `--allow-eval` _and_ a per-session token.** The token is written to a `0600` file outside `dist/` so it never ships in a build, and a random local process can't quietly drive your service worker.
 - **Web pages can't connect.** The control socket refuses a handshake that carries a web page origin (`http://`, `https://`, or `null`), so a site open in the browser can't reach it.
-- **Nothing reaches production.** The control channel exists only during `dev`/`preview`; it's gated on a port that isn't present in a built bundle.
+- **Nothing reaches production.** The control channel exists only during `dev`, `start`, or `preview`. It is gated on a port that is not present in a built bundle.
 
 ### What the session touches in the browser
 

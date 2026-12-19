@@ -19,12 +19,12 @@ Some manifest shapes make Chromium refuse to load the whole extension. The refus
 
 Extension.js closes that gap in two places:
 
-- **Before launch**, it reads the built `manifest.json` of every extension it is about to load and finds each refusal it can prove, naming the field and the reason. Up to 4.1.41, it warns before the browser starts. From the release after 4.1.41, it holds that prediction until the browser answers, and one block prints per refusal, with the browser's sentence.
+- **Before launch**, it reads the built `manifest.json` of every extension it is about to load and finds each refusal it can prove, naming the field and the reason. Up to 4.1.41, it warns before the browser starts. From 4.2.0, it holds that prediction until the browser answers, and one block prints per refusal, with the browser's sentence.
 - **At build time**, it repairs a small set of unambiguous fatal shapes and prints a fix line for each repair.
 
 ## What a refused load prints
 
-From the release after 4.1.41, Extension.js holds its own prediction until the browser answers. When the browser refuses the extension, one block prints, with the browser's sentence:
+From 4.2.0, Extension.js holds its own prediction until the browser answers. When the browser refuses the extension, one block prints, with the browser's sentence:
 
 ```plaintext
 Chrome refuses to load this extension, so nothing in it runs.
@@ -53,7 +53,7 @@ A stopped session that ended on a refusal still names it. `doctor` and the act c
 
 ## Pre-launch diagnosis
 
-These checks run against the built extension, right before the browser spawns. From the release after 4.1.41, a finding waits for the browser's answer. See [What a refused load prints](#what-a-refused-load-prints).
+These checks run against the built extension, right before the browser spawns. From 4.2.0, a finding waits for the browser's answer. See [What a refused load prints](#what-a-refused-load-prints).
 
 ### Manifest version refusals
 
@@ -117,11 +117,11 @@ PATH /path/to/project/dist/chrome
 Read the reason above, fix the manifest, then run the command again.
 ```
 
-From the release after 4.1.41, the first line of that message reads `Chrome refuses to load this extension, so nothing in it runs.` When the browser gave its own sentence, the message carries it on a `REASON` line and ends with `Fix what the browser names, then run the command again.`
+From 4.2.0, the first line of that message reads `Chrome refuses to load this extension, so nothing in it runs.` When the browser gave its own sentence, the message carries it on a `REASON` line and ends with `Fix what the browser names, then run the command again.`
 
 A `dev` session stays up after the build warning. The refusal that the browser reports is recorded in `ready.json` as `extension_load_refused`, and in `extension logs`. The terminal does not print it a second time. A refusal for any other reason still prints.
 
-From the release after 4.1.41, the Manifest V2 case keeps this rule. Its verdict is the one prediction that does not wait for the browser. The build warning says it under `dev` and `start`, and the line above prints before the launch under `preview`. Every other prediction is held. See [What a refused load prints](#what-a-refused-load-prints).
+From 4.2.0, the Manifest V2 case keeps this rule. Its verdict is the one prediction that does not wait for the browser. The build warning says it under `dev` and `start`, and the line above prints before the launch under `preview`. Every other prediction is held. See [What a refused load prints](#what-a-refused-load-prints).
 
 ### Invalid match patterns
 
@@ -132,7 +132,7 @@ Where an invalid pattern sits decides what the browser does:
 
 The host grammar allows `*`, `*.domain.tld`, or a literal host. Any other wildcard placement in the host is invalid, for example `https://foo.*.com/*`. Ports, query strings, and fragments do not trigger a refusal, and the port may itself be a wildcard.
 
-From the release after 4.1.41, Extension.js prints a warning that names each dropped pattern. It prints during `build`, `dev`, and `start`, and before `preview` launches:
+From 4.2.0, Extension.js prints a warning that names each dropped pattern. It prints during `build`, `dev`, and `start`, and before `preview` launches:
 
 ```plaintext
 manifest.json lists host permission patterns the browser drops, so they grant no host access.
@@ -141,7 +141,7 @@ Chrome and Firefox load the extension, Chrome records no error or warning for it
 Write the host as *, *.domain.tld or a literal host.
 ```
 
-### The load-blocker catalogue
+### The load-blocker catalog
 
 Each of these was verified to refuse the whole extension on a live Chrome build:
 
@@ -158,14 +158,14 @@ Each of these was verified to refuse the whole extension on a live Chrome build:
 
 From 4.2.0, a field that holds a file path must hold a string. A number, an array, or an object in that place, such as `"js": [42]` or `"options_page": 1`, stops the build with `E_MANIFEST_INVALID`. The message names the field, as in `The content_scripts[0].js[0] field in your manifest.json must be a file path string.`
 
-Each finding prints as a warn naming the extension path and every blocker, before the spawn, so the wedge is explained up front. From the release after 4.1.41, the finding prints only when the browser cannot be asked.
+Each finding prints as a warn naming the extension path and every blocker, before the spawn, so the wedge is explained up front. From 4.2.0, the finding prints only when the browser cannot be asked.
 
 ## Shapes that Chromium loads
 
 Chromium loads two manifest shapes that you may expect it to refuse. Both were measured on Chrome 151.
 
 - **Manifest V3 with `background.scripts` and no `background.service_worker`**: the extension loads, gets an extension ID, and shows no error. The scripts never start. Extension.js warns and launches.
-- **A `manifest_version` above 3**: the extension loads and runs as Manifest V3, with no warning from the browser. Firefox refuses it. From the release after 4.1.41, the Extension.js build refuses a `manifest_version` other than the integer 2 or 3 on every target.
+- **A `manifest_version` above 3**: the extension loads and runs as Manifest V3, with no warning from the browser. Firefox refuses it. From 4.2.0, the Extension.js build refuses a `manifest_version` other than the integer 2 or 3 on every target.
 
 ## Firefox refusals
 
@@ -173,7 +173,7 @@ These results were measured on Firefox Nightly 160.
 
 - **`background.service_worker` alone**: Firefox refuses the extension. Its reason reads `background.service_worker is currently disabled. Add background.scripts.` An Extension.js build for Firefox writes `background.scripts` for you. See [Background scripts](/docs/implementation-guide/background).
 - **A `strict_min_version` above the running version**: this is not a refusal on a temporary add-on load.
-- **A `manifest_version` that Firefox does not load**: Firefox's own words do not name the version. From the release after 4.1.41, a `CAUSE` line names what the manifest shows. It reads `Firefox does not load a manifest_version above 3.` or `Firefox loads only the integer 2 or 3 as manifest_version.`
+- **A `manifest_version` that Firefox does not load**: Firefox's own words do not name the version. From 4.2.0, a `CAUSE` line names what the manifest shows. It reads `Firefox does not load a manifest_version above 3.` or `Firefox loads only the integer 2 or 3 as manifest_version.`
 
 ## Automatic repairs at build time
 

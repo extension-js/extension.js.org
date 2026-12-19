@@ -30,7 +30,6 @@ Extension.js 在其 Rspack 管线中带有内置的 WebAssembly（Wasm）默认�
 | ------------------------ | ------------------------------------------ |
 | 内置的 Wasm 管线默认设置 | 无需手动接线打包器，即可运行常见 Wasm 流程 |
 | 异步 Wasm 支持           | 在扩展上下文中加载 `.wasm` 模块            |
-| 运行时兼容性辅助         | 处理 Wasm 生态中常见的资源模式             |
 | 一致的命令工作流         | 与 `dev`、`build` 命令搭配使用 Wasm        |
 
 ## 模板示例
@@ -69,13 +68,9 @@ deno run -A npm:extension@latest create my-extension --template=transformers-js
 
 ## Extension.js 为你启用了什么
 
-Wasm 插件会配置：
+Rspack 默认把 `.wasm` 导入编译为异步 WebAssembly 模块。当你的配置列出了 `resolve.extensions` 时，Extension.js 会在其中追加 `.wasm`。
 
-- `experiments.asyncWebAssembly = true`
-- 在模块解析的扩展名中加入 `.wasm`
-- 为常用 Wasm 库设置路径别名（例如用于媒体处理的 ffmpeg、用于图像处理的 imagemagick、用于 OCR 的 tesseract），让导入在运行时能正确解析。
-
-这减少了从扩展脚本/页面里导入 Wasm 模块时的样板代码。
+Extension.js 不提供任何包别名。如果某个包用 `exports` 隐藏了 Wasm 运行时文件，你需要在 `config` 钩子里为它添加别名。
 
 ## 把 `.wasm` 文件作为资源打包
 
@@ -90,7 +85,7 @@ const bytes = await response.arrayBuffer()
 
 这个 URL 在扩展的每个上下文中都能解析，包括页面和 service worker。它与构建为图片、字体和样式表提供的 `?url` 约定完全一致。
 
-从 4.1.41 之后的版本起，当构建输出的 `.wasm` 文件不被 manifest 策略允许在浏览器中运行时，构建会发出警告。警告会给出文件、策略字段和一个可用的值。当你的代码从其他来源获取 `.wasm` 文件时（例如传给 `locateFile` 的 CDN 地址），构建也会警告。商店会把这种二进制文件视为远程代码，而且它在离线时会失败。这两个警告都不会让构建失败。在 `dev` 中，每个警告每个会话只打印一次。
+从 4.2.0 起，当构建输出的 `.wasm` 文件不被 manifest 策略允许在浏览器中运行时，构建会发出警告。警告会给出文件、策略字段和一个可用的值。当你的代码从其他来源获取 `.wasm` 文件时（例如传给 `locateFile` 的 CDN 地址），构建也会警告。商店会把这种二进制文件视为远程代码，而且它在离线时会失败。这两个警告都不会让构建失败。在 `dev` 中，每个警告每个会话只打印一次。
 
 只有在加载器接受任意协议时才把 URL 直接交给它。有些运行时只接受 `http:` 和 `https:`，遇到 `chrome-extension:` URL 就会抛错，`@imagemagick/magick-wasm` 就是其中之一：它的 `initializeImageMagick` 会以 "Only http/https protocol is supported" 失败。对于这类库，按上面的方式自行 fetch 构建产物并把字节交给它：`initializeImageMagick(new Uint8Array(bytes))`。
 
