@@ -227,7 +227,7 @@ Your `package.json` file now looks like this, with `extension` pinned to the rel
   },
   "dependencies": {},
   "devDependencies": {
-    "extension": "^4.1.16"
+    "extension": "^4.5.0"
   }
 }
 ```
@@ -236,7 +236,7 @@ These scripts are the default Extension.js commands. Run the extension for the f
 
 <Note>
   **First run.** `extension dev` targets `chromium` by default and runs your
-  extension in a version-pinned Chrome for Testing with an isolated profile, so
+  extension in a managed Chromium with an isolated profile, so
   it never touches the browser you use every day. When that browser is not on
   the machine yet, the first run asks to download it once and continues into
   the dev session as soon as it lands.
@@ -303,7 +303,7 @@ function debounce(fn, delay) {
 chrome.omnibox.onInputChanged.addListener(
   debounce(async (text, suggest) => {
     const response = await fetch(
-      `https://api.github.com/search/issues?q=${text}`,
+      `https://api.github.com/search/issues?q=${encodeURIComponent(text)}`,
     );
     const data = await response.json();
     const suggestions = data.items.map((issue) => ({
@@ -317,6 +317,12 @@ chrome.omnibox.onInputChanged.addListener(
 
 // When the user has accepted what is typed into the omnibox.
 chrome.omnibox.onInputEntered.addListener((text) => {
+  // A chosen suggestion carries the issue URL, so open it directly.
+  if (text.startsWith("https://github.com/")) {
+    chrome.tabs.create({ url: text });
+    return;
+  }
+
   // Convert any special character (spaces, &, ?, etc)
   // into a valid character for the URL format.
   const encodedSearchText = encodeURIComponent(text);

@@ -80,8 +80,8 @@ The folder needs to contain an unpacked extension with a `manifest.json`. It doe
 | `[path]`                    | -                  | Preview built extension from a project path.                                                      | `process.cwd()`                                 |
 | `--browser <browser>`       | -                  | Browser/engine target (`chromium`, `chrome`, `edge`, `firefox`, etc.).                            | `commands.preview.browser`, else `chromium`                                      |
 | `--profile <path\|boolean>` | -                  | Browser profile path or boolean profile mode.                                                     | fresh profile                                   |
-| `--chromium-binary <path>`  | -                  | [Custom Chromium-family binary path](/docs/browsers/running-other-browsers). From the release after 4.3.0, with no `--browser` it keeps the browser name `chromium`, and a `--browser` of another engine fails with `E_INVALID_OPTION`.                      | managed install, then system install |
-| `--gecko-binary <path>`     | `--firefox-binary` | [Custom Gecko-family binary path](/docs/browsers/running-other-browsers). From the release after 4.3.0, with no `--browser` it runs `gecko-based`, and a `--browser` of another engine fails with `E_INVALID_OPTION`.                         | managed install, then system install |
+| `--chromium-binary <path>`  | -                  | [Custom Chromium-family binary path](/docs/browsers/running-other-browsers). From 4.4.0, with no `--browser` it keeps the browser name `chromium`, and a `--browser` of another engine fails with `E_INVALID_OPTION`.                      | managed install, then system install |
+| `--gecko-binary <path>`     | `--firefox-binary` | [Custom Gecko-family binary path](/docs/browsers/running-other-browsers). From 4.4.0, with no `--browser` it runs `gecko-based`, and a `--browser` of another engine fails with `E_INVALID_OPTION`.                         | managed install, then system install |
 | `--starting-url <url>`      | -                  | Starting URL in launched browser.                                                                 | unset                                           |
 | `--no-open`                 | -                  | Launch the browser, but do not open a tab for your extension. The browser still starts and loads it. See [stop the browser from launching](#stop-the-browser-from-launching). | a tab opens on launch                           |
 | `--no-browser`              | -                  | Stop the browser from launching. See [stop the browser from launching](#stop-the-browser-from-launching). | browser launch enabled                          |
@@ -95,7 +95,7 @@ The folder needs to contain an unpacked extension with a `manifest.json`. It doe
 | `--debug`                   | -                  | Enable maintainer diagnostics.                                                                    | disabled                                        |
 | `--verbosity <silent\|error\|warn\|info\|debug>` | - | From 4.4.3. How much the command prints. See [Verbosity](/docs/workflows/global-flags#verbosity). | `info` |
 
-On Firefox, `--starting-url` opens after the add-on installs, so your `document_start` content scripts run on that page. From the release after 4.1.39, it no longer replaces a tab that your extension opened.
+On Firefox, `--starting-url` opens after the add-on installs, so your `document_start` content scripts run on that page. From 4.1.40, it no longer replaces a tab that your extension opened.
 
 On Chromium browsers such as Chrome and Edge, from 4.4.1, `--starting-url` opens in a new tab once the extension's background is up, and the launch tab closes. A tool that held the launch tab's CDP target id finds that target gone.
 
@@ -148,7 +148,7 @@ npx extension@latest preview --no-open
 
 `--no-browser` also has a config form, `commands.preview.noBrowser: true`, and an environment form, `EXTENSION_CLI_NO_BROWSER=1`. `dev`, `start`, and `preview` all accept both flags.
 
-From the release after 4.1.41, `extension.config.js` in `preview` and `start` sees the production env files and the previewed browser's files, such as `.env.firefox`, when you pass `--browser`. See [Environment variables](/docs/features/environment-variables#how-it-works).
+From 4.2.0, `extension.config.js` in `preview` and `start` sees the production env files and the previewed browser's files, such as `.env.firefox`, when you pass `--browser`. See [Environment variables](/docs/features/environment-variables#how-it-works).
 
 ## Automation metadata
 
@@ -165,11 +165,11 @@ For `--no-browser` flows, this provides deterministic command state:
 - `error` when required output is missing or startup fails
 - `runId` and `startedAt` for session correlation in scripts/agents
 
-From the release after 4.1.41, sessions started at the same time each get their own debugging port. Read `cdpPort` or `rdpPort` from `ready.json` instead of assuming 9222. `cdpPort` is on the record when the card prints.
+From 4.2.0, sessions started at the same time each get their own debugging port. Read `cdpPort` or `rdpPort` from `ready.json` instead of assuming 9222. `cdpPort` is on the record when the card prints.
 
-From the release after 4.1.39, with `--allow-control` or `--allow-eval`, the status stays `starting` until the extension's background connects or 10 seconds pass. Read `executorAttachedAt` to know that an act verb can run. See [the ready.json contract](/docs/contracts/ready-json#sessions-that-take-act-verbs-hold-ready).
+From 4.1.40, with `--allow-control` or `--allow-eval`, the status stays `starting` until the extension's background connects or 10 seconds pass. Read `executorAttachedAt` to know that an act verb can run. See [the ready.json contract](/docs/contracts/ready-json#sessions-that-take-act-verbs-hold-ready).
 
-From the release after 4.1.39, a refusal from such a session names `extension preview` as the command to restart. A build with no background script or service worker cannot be controlled: the session warns at startup, and every act verb answers that the build has no background. See [Refusals on a start or preview session](/docs/debugging#refusals-on-a-start-or-preview-session).
+From 4.1.40, a refusal from such a session names `extension preview` as the command to restart. A build with no background script or service worker cannot be controlled: the session warns at startup, and every act verb answers that the build has no background. See [Refusals on a start or preview session](/docs/debugging#refusals-on-a-start-or-preview-session).
 
 After the session ends, an act verb says so and prints the `extension preview` command that starts it again. See [When the session has ended](/docs/debugging#when-the-session-has-ended).
 
@@ -180,15 +180,15 @@ After the session ends, an act verb says so and prints the `extension preview` c
 `--output json` prints one schema-1 envelope on stdout:
 
 - A successful run prints a `status: "ready"` frame. Its `value` carries the list of previewed browsers, plus `projectPath` when you passed a path argument.
-- From the release after 4.2.0, the `ready` frame also carries `noBrowser`. `browsers` names the browsers that the run was for, and `noBrowser: true` says that none was launched, as in the `dev` and `start` frames.
-- From the release after 4.2.0, `SIGINT` or `SIGTERM` ends the stream with one `stopped` frame that carries `E_INTERRUPTED`, `value.signal`, and `value.browsers`, and the run exits `0`. See [Lifecycle stream](/docs/contracts/lifecycle-stream).
+- From 4.3.0, the `ready` frame also carries `noBrowser`. `browsers` names the browsers that the run was for, and `noBrowser: true` says that none was launched, as in the `dev` and `start` frames.
+- From 4.3.0, `SIGINT` or `SIGTERM` ends the stream with one `stopped` frame that carries `E_INTERRUPTED`, `value.signal`, and `value.browsers`, and the run exits `0`. See [Lifecycle stream](/docs/contracts/lifecycle-stream).
 - A project path that does not exist prints `ok: false` with `status: "usage"` and `error.code: "E_PROJECT_NOT_FOUND"`. A folder with no manifest prints the same status with `E_MANIFEST_NOT_FOUND`. Neither frame carries a hint.
 - When the project exists but the output path holds no unpacked extension, the frame is `ok: false` with `status: "not-found"` and `error.code: "E_PREVIEW_NO_DIST"`. Its hint says to run `extension build` first.
 - A bad `--chromium-binary` or `--gecko-binary` pin prints `ok: false` with `status: "usage"` and `error.code: "E_BROWSER_BINARY_INVALID"`. That covers a path that does not exist, a file that is not executable, and a binary that does not answer its version probe within 10 seconds. The command ends and leaves nothing running.
 - From 4.4.3, on Linux with neither `DISPLAY` nor `WAYLAND_DISPLAY` set, a headed launch exits `1` with `E_NO_DISPLAY` before any browser is started. Set `EXTENSION_HEADLESS=1` or run under a display server. See [Developing extensions under WSL](/docs/browsers/wsl).
 - A remote URL that gives no usable archive prints `ok: false` with `status: "failed"`. The code is `E_REMOTE_ZIP_INVALID` for a reply that is not a ZIP archive, a damaged one, or one with an entry outside its folder, `E_REMOTE_FETCH_TIMEOUT` for a timeout, `E_REMOTE_ACCESS_DENIED` for a 401 or 403, and `E_REMOTE_DOWNLOAD` for a refused connection or any other HTTP error.
 - A browser that cannot start prints `ok: false` with `status: "failed"`. The code is `E_BROWSER_LAUNCH` when the binary is executable but the system cannot start it or Firefox exits before its debugger answers, and `E_BROWSER_CONNECT` when Firefox runs but its debugger never answers. A config file that fails to load prints the same status with `E_CONFIG_LOAD`.
-- From the release after 4.1.41, a browser that refuses to load the extension prints `ok: false` with `status: "load-refused"` and `error.code: "E_EXTENSION_LOAD_REFUSED"`. `preview` stops the browser and exits `1`. See [Manifest refusals](/docs/debugging/manifest-refusals#what-a-refused-load-prints).
+- From 4.2.0, a browser that refuses to load the extension prints `ok: false` with `status: "load-refused"` and `error.code: "E_EXTENSION_LOAD_REFUSED"`. `preview` stops the browser and exits `1`. See [Manifest refusals](/docs/debugging/manifest-refusals#what-a-refused-load-prints).
 - Other failures print `ok: false` with `status: "failed"` before the process exits `1`.
 
 ## Logging flags
@@ -294,7 +294,7 @@ deno run -A npm:extension@latest preview ./my-extension --no-browser
 - `preview` is run-only and never compiles the project.
 - `preview` prefers existing build output (`dist/<browser>`) but can fall back to another unpacked extension root.
 - `preview` does not run watch mode or hot module replacement (HMR).
-- From the release after 4.1.41, if the browser refuses the extension, `preview` stops the browser and exits with code `1`. See [Manifest refusals](/docs/debugging/manifest-refusals#what-a-refused-load-prints).
+- From 4.2.0, if the browser refuses the extension, `preview` stops the browser and exits with code `1`. See [Manifest refusals](/docs/debugging/manifest-refusals#what-a-refused-load-prints).
 - For scripts/agents, rely on `ready.json` and avoid parsing terminal output.
 
 ## Best practices
