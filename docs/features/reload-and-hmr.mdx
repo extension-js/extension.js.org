@@ -25,17 +25,6 @@ Need fast feedback after each file change? Extension.js chooses the safest and f
 - **Classified reloads** (full, service worker, content scripts, or notify-only page) when runtime assets change
 - **An automatic compiler restart** when entrypoint structure changes
 
-## Reload prerequisites (devtools setup dialog)
-
-Before evaluating reload behavior, confirm the same setup checks shown in the Extension.js devtools **Confirm setup** dialog:
-
-| Setup step                                                 | Why it matters for reload/HMR                                                                                |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Enable Developer mode in `chrome://extensions`             | Ensures that extension runtime updates (including service worker changes) apply reliably during development. |
-| Accept the local network access prompt for content scripts | Content-script reload workflows need this when the browser requests network permission.                      |
-
-If you skip either step, reload behavior can appear inconsistent even when the build pipeline is healthy.
-
 ## Reload tiers
 
 ### 1) Hot module replacement (fastest path)
@@ -49,7 +38,7 @@ Common examples:
 - Scripts registered via the [`userScripts` API](https://developer.chrome.com/docs/extensions/reference/api/userScripts)
 - CSS updates in content-script/runtime wrappers where supported
 
-From the release after 4.1.41, the hot update code for pages goes only into the scripts that a page names. It is left out when React, Vue, or Svelte handles refresh.
+From 4.2.0, the hot update code for pages goes only into the scripts that a page names. It is left out when React, Vue, or Svelte handles refresh.
 
 ### 2) Classified reloads
 
@@ -77,7 +66,7 @@ Each dev reload is announced with a single context label built by the dev server
 
 If the browser serves a stale cached service worker after a reload, the dev server detects the version mismatch and resynchronizes the extension automatically. You should not need to manually remove and re-add the extension to recover.
 
-A `full` or `service-worker` reload restarts the extension. The dev session prints a warning when the extension confirms that reload and does not reconnect within 15 seconds. The line says that the extension `has not come back since, so this edit may not be live`. Reload the extension from the browser. Needs the release after 4.1.39.
+A `full` or `service-worker` reload restarts the extension. The dev session prints a warning when the extension confirms that reload and does not reconnect within 15 seconds. The line says that the extension `has not come back since, so this edit may not be live`. Reload the extension from the browser. Needs 4.1.40 or later.
 
 A slow restart is not a lost one. When the extension reconnects after that warning, the session prints one more line. `is back after 22s, so this edit is live. Nothing to reload.` means the worker runs the current build. If the worker returns on an earlier build, the line says that the edit is not live and asks you to reload the extension from the browser.
 
@@ -96,9 +85,9 @@ The session restarts for these changes:
 - A file added under `pages/` or `scripts/`
 - A change to an `.env` file
 
-From the release after 4.1.41, the session also restarts when a file under `pages/` or `scripts/` is deleted or renamed, and when a script moves to another manifest key. The restart removes the outputs of entries that are gone.
+From 4.2.0, the session also restarts when a file under `pages/` or `scripts/` is deleted or renamed, and when a script moves to another manifest key. The restart removes the outputs of entries that are gone.
 
-From the release after 4.1.41, the session also restarts when a page script or stylesheet that was missing at startup is created. A live session restarts by itself.
+From 4.2.0, the session also restarts when a page script or stylesheet that was missing at startup is created. A live session restarts by itself.
 
 One change still needs a restart by you: an edit to `extension.config.*`. The session keeps the config that it read at startup and prints a warning. Stop the session and run `extension dev` again.
 
@@ -116,7 +105,7 @@ One change still needs a restart by you: an edit to `extension.config.*`. The se
 | HTML script/style reference updates | The session restarts itself |
 | Manifest entry list updates | The session restarts itself |
 | `pages/` or `scripts/` file add during watch | The session restarts itself |
-| `pages/` or `scripts/` file delete or rename during watch | The session restarts itself, from the release after 4.1.41 |
+| `pages/` or `scripts/` file delete or rename during watch | The session restarts itself, from 4.2.0 |
 | `extension.config.*` edits | Restart required |
 
 ## Safari
@@ -168,7 +157,7 @@ scripts/
   manually re-trigger the call. This is a dev-only convenience.
 </Note>
 
-From the release after 4.1.39, the replay also works on Firefox. An edit to a file that you inject with `scripting.executeScript` runs the new text in the open tabs. When the edit reloads no page, the terminal says so:
+From 4.1.40, the replay also works on Firefox. An edit to a file that you inject with `scripting.executeScript` runs the new text in the open tabs. When the edit reloads no page, the terminal says so:
 
 ```text
 Ran scripts/highlight.js again in 2 open tabs, with no page reload.
@@ -176,7 +165,7 @@ Ran scripts/highlight.js again in 2 open tabs, with no page reload.
 
 ## What the browser console says
 
-From the release after 4.2.0, a line that the dev runtime prints in a browser console for a failure or a warning opens with a code from the [error code table](/docs/contracts/error-codes#warning-codes):
+From 4.3.0, a line that the dev runtime prints in a browser console for a failure or a warning opens with a code from the [error code table](/docs/contracts/error-codes#warning-codes):
 
 ```text
 Extension.js W_RELOAD_NOT_APPLIED: the page could not accept hot updates, so an edit shows after the page is reloaded.

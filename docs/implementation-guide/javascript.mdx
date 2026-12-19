@@ -97,10 +97,10 @@ Repository: [extension-js/templates/content](https://github.com/extension-js/tem
 
 | Manifest field              | File type expected           |
 | --------------------------- | ---------------------------- |
-| `background.service_worker` | `.js`, `.ts`, `.mjs`, `.tsx` |
-| `background.scripts`        | `.js`, `.ts`, `.mjs`, `.tsx` |
-| `content_scripts.js`        | `.js`, `.ts`, `.mjs`, `.tsx` |
-| `user_scripts.api_script`   | `.js`, `.ts`, `.mjs`, `.tsx` |
+| `background.service_worker` | `.js`, `.ts`, `.mjs`, `.jsx`, `.tsx` |
+| `background.scripts`        | `.js`, `.ts`, `.mjs`, `.jsx`, `.tsx` |
+| `content_scripts.js`        | `.js`, `.ts`, `.mjs`, `.jsx`, `.tsx` |
+| `user_scripts.api_script`   | `.js`, `.ts`, `.mjs`, `.jsx`, `.tsx` |
 
 ## Sample script declaration in `manifest.json`
 
@@ -128,7 +128,7 @@ Example script declaration in `manifest.json`:
 - **Content scripts:** Extension.js injects hot module replacement (HMR)/remount flow for fast updates.
 - **Extension pages:** Page scripts follow page HMR behavior.
 - **Background/service worker:** Script updates can trigger a hard extension reload depending on the change type.
-- **Entrypoint list changes:** When a manifest edit adds, removes, or renames a script entry, a running `extension dev` session restarts its compiler and reloads the extension. You do not restart the command. From the release after 4.1.41, the session also restarts when a script moves to another manifest key, such as the same file moved from `background.scripts` to `background.service_worker`.
+- **Entrypoint list changes:** When a manifest edit adds, removes, or renames a script entry, a running `extension dev` session restarts its compiler and reloads the extension. You do not restart the command. From 4.2.0, the session also restarts when a script moves to another manifest key, such as the same file moved from `background.scripts` to `background.service_worker`.
 
 ## Script locations and conventions
 
@@ -140,17 +140,17 @@ Example script declaration in `manifest.json`:
 
 - SWC is the default transformer for JS/TS/JSX/TSX.
 - A Chromium build compiles for `chrome >= 100`, or for the `minimum_chrome_version` that the manifest sets.
-- From the release after 4.2.0, a Firefox build compiles for `firefox >= 98`, or for the major version of the Gecko `strict_min_version` that the manifest sets. Earlier releases compiled a Firefox build with no `strict_min_version` for `chrome >= 100`.
-- From the release after 4.2.0, a Safari build compiles for `safari >= 15.4`. It reads no version from the manifest, because the Xcode project holds that floor.
+- From 4.3.0, a Firefox build compiles for `firefox >= 98`, or for the major version of the Gecko `strict_min_version` that the manifest sets. Earlier releases compiled a Firefox build with no `strict_min_version` for `chrome >= 100`.
+- From 4.3.0, a Safari build compiles for `safari >= 15.4`. It reads no version from the manifest, because the Xcode project holds that floor.
 - The CSS minimizer of a production build uses the same targets as the scripts.
 - Extension.js uses browser-first `package.json` field resolution (`browser`, `module`, `main`).
-- Extension.js emits entries predictably and does not split code into separate output files by default.
-- Path resolution rewrites static extension-path literals in supported APIs.
+- Extension.js emits one file per entry. A dynamic `import()` in a page or content script gets its own chunk, and in a service worker it is bundled into the worker file.
+- Extension.js does not rewrite path strings in code. See [Path resolution](/docs/features/path-resolution).
 
 ## Dynamic import caveats
 
 - Content-script dynamic import has runtime constraints; Extension.js uses loader fallbacks where possible.
-- The platform does not allow `import()` or a late `importScripts` in a service worker. Up to 4.1.41, a lazy import in a Chromium service worker failed at runtime. From the release after 4.1.41, the build bundles it into the worker file, and the module still runs only when first imported. See [Lazy loading](/docs/implementation-guide/lazy-loading).
+- The platform does not allow `import()` or a late `importScripts` in a service worker. Up to 4.1.41, a lazy import in a Chromium service worker failed at runtime. From 4.2.0, the build bundles it into the worker file, and the module still runs only when first imported. See [Lazy loading](/docs/implementation-guide/lazy-loading).
 
 ## Best practices
 

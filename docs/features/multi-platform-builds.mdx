@@ -137,7 +137,7 @@ deno run -A npm:extension build --browser=chrome,edge,firefox
 
 </CodeGroup>
 
-This builds sequentially for `chrome`, `edge`, and `firefox`.
+This builds sequentially for `chrome`, `edge`, and `firefox`. `--browser=all` builds the same three targets.
 
 ## Output layout
 
@@ -161,6 +161,9 @@ The folder is always named after the requested target, even when `dev` launches 
 | `--zip`                 | Creates a distribution zip per target output.                                        |
 | `--zip-filename=<name>` | Names both archives. The browser is always appended to the distribution archive.      |
 | `--zip-source`          | Creates a source archive alongside output.                                           |
+| `--zip-source-include=<globs>` | Comma-separated globs of files the source archive takes even when `.gitignore` ignores them. |
+| `--zip-source-exclude=<globs>` | Comma-separated globs of files the source archive leaves out. |
+| `--zip-dir=<path>`      | Writes the archives to this folder, relative to the project root or absolute. Defaults to `dist`. |
 | `--polyfill`            | Enables compatibility behavior for `browser.*` API usage in Chromium-family targets. |
 
 ## Generating a zip file
@@ -233,7 +236,7 @@ Use `--zip-source` to generate a source archive alongside distribution output.
 
 ## Firefox store readiness: data collection permissions
 
-Since November 2025, [addons.mozilla.org](https://addons.mozilla.org) rejects every new add-on whose manifest lacks `browser_specific_settings.gecko.data_collection_permissions`, and Mozilla has announced the key becomes mandatory for all extensions during 2026. Extensions that transmit no data must still declare it explicitly:
+Since November 2025, [addons.mozilla.org](https://addons.mozilla.org) rejects every new add-on whose manifest lacks `browser_specific_settings.gecko.data_collection_permissions`. As of December 2026, Mozilla's Extension Workshop says existing add-ons will need it too, at a date it has not set. Extensions that transmit no data must still declare it explicitly:
 
 ```json
 {
@@ -247,7 +250,7 @@ Since November 2025, [addons.mozilla.org](https://addons.mozilla.org) rejects ev
 }
 ```
 
-From 4.4.4, a project that `extension create` makes does not include this declaration, because only the owner can say what the extension collects. Add it before you submit, and keep the `firefox:` prefix so that it stays out of Chromium builds. A production Firefox build warns when the resolved manifest lacks the key, so a missing declaration surfaces at build time instead of at submission review. From 4.4.5, a build without `--zip` or `--zip-source` says it as a note, a build with either one warns, and both show the declaration for an extension that collects nothing. From the release after 4.2.0, a production Firefox build that fails for another reason still prints this warning, read from the manifest as you wrote it.
+From 4.4.4, a project that `extension create` makes does not include this declaration, because only the owner can say what the extension collects. Add it before you submit, and keep the `firefox:` prefix so that it stays out of Chromium builds. A production Firefox build warns when the resolved manifest lacks the key, so a missing declaration surfaces at build time instead of at submission review. From 4.4.5, a build without `--zip` or `--zip-source` says it as a note, a build with either one warns, and both show the declaration for an extension that collects nothing. From 4.3.0, a production Firefox build that fails for another reason still prints this warning, read from the manifest as you wrote it.
 
 Declaring `"none"` when the extension does transmit user data is an AMO policy violation. If your extension collects or transmits anything, declare the matching categories instead. See Mozilla's [built-in data consent documentation](https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/) for the category list. Firefox parses the key from version 140 on desktop (142 on Android) and it is safe on both Manifest V2 and V3.
 

@@ -43,8 +43,9 @@ Top-level keys:
 | `exclude`           | Files the build leaves out, relative to the project root, overridable per browser and per command. |
 | `config`            | Hook to extend/override the generated Rspack config. Receives the target browser, mode, and command. |
 | `configResolved`    | Hook that runs once the Rspack config is final, with every loader rule attached. |
+| `registerCssPropertiesOnPage` | Writes a content script's `@property` registrations into the page's document, because a shadow root registers none. Set `false` to keep them out of the page. |
 
-A key that nothing reads prints a warning. From the release after 4.2.0, the same check runs one level down, in each `commands.<cmd>` and `browser.<vendor>` block. A typo such as `commands.dev.browserFlag` prints one warning with the full path, and the key that it likely meant when one is close.
+A key that nothing reads prints a warning. From 4.3.0, the same check runs one level down, in each `commands.<cmd>` and `browser.<vendor>` block. A typo such as `commands.dev.browserFlag` prints one warning with the full path, and the key that it likely meant when one is close.
 
 ### Type-safe configuration
 
@@ -64,9 +65,9 @@ export default {
 `extension.config.*` runs in Node and should read values from `process.env.*`.
 
 - Extension.js preloads env files before evaluating `extension.config.*`: `.env.defaults`, `.env`, `.env.local`, and the file of the running mode, weakest to strongest. Every file that exists loads, and a variable your shell exported always wins.
-- From the release after 4.1.41, the mode file is `.env.development` for `dev` and `.env.production` for `build`, `start`, and `preview`. Earlier releases read `.env.development` for every command. See [Environment variables](/docs/features/environment-variables).
-- From the release after 4.1.41, `.env.<mode>.local` loads after the mode file.
-- `build`, `start`, and `preview` also load the browser's files, such as `.env.chrome`. From the release after 4.2.0, `dev` loads them too.
+- From 4.2.0, the mode file is `.env.development` for `dev` and `.env.production` for `build`, `start`, and `preview`. Earlier releases read `.env.development` for every command. See [Environment variables](/docs/features/environment-variables).
+- From 4.2.0, `.env.<mode>.local` loads after the mode file.
+- `build`, `start`, and `preview` also load the browser's files, such as `.env.chrome`. From 4.3.0, `dev` loads them too.
 - The configuration then sees the values the bundle gets. It runs once per command.
 - It first checks the project folder.
 - In monorepos, if Extension.js finds no project-local `.env*` file, it falls back to the nearest workspace root. The workspace root is the folder containing `pnpm-workspace.yaml`.
@@ -167,7 +168,7 @@ Notes:
 - `include` merges key by key across the same layers as `define`. A later layer wins an output path both name.
 - `exclude` lists add up across the same layers, like `browserFlags`. A file named in any layer is left out of the build.
 - `folders` never merges key by key. `browser.<vendor>.folders` replaces the top-level object, and `commands.<cmd>.folders` on `dev`, `start`, and `build` replaces both.
-- `commands.build.browser`, `commands.start.browser`, and `commands.preview.browser` pick the target for those commands. A `--browser` flag still wins. A name that is not a supported browser stops the command. From the release after 4.1.41, that refusal carries the code `E_UNSUPPORTED_BROWSER`.
+- `commands.build.browser`, `commands.start.browser`, and `commands.preview.browser` pick the target for those commands. A `--browser` flag still wins. A name that is not a supported browser stops the command. From 4.2.0, that refusal carries the code `E_UNSUPPORTED_BROWSER`.
 - The `start` command runs `build` then `preview` internally. Extension.js applies settings from `commands.start`, including browser-launch options like `profile`, `browserFlags`, and `startingUrl`. You can also put build-specific settings in `commands.build`.
 
 #### Command capabilities (shared)
@@ -205,11 +206,14 @@ Notes:
 | `zipSourceInclude` | From 4.4.3. Globs, read from the project folder, of files that the source archive takes even when `.gitignore` ignores them, like `--zip-source-include`. From 4.4.4, it also brings back agent and editor config, which the archive leaves out by default. A pattern can climb out of the project with `../`. Env files, keys, `node_modules`, and build output stay out. |
 | `zipSourceExclude` | From 4.4.3. Globs, read from the project folder, of files that the source archive leaves out, like `--zip-source-exclude`. An exclude wins over an include. |
 | `zipFilename` | Names both archives, like `--zip-filename`. The browser is always appended to the distribution archive, and the source archive is `<name>-source.zip` with no browser. From 4.4.3, it takes the tokens `{name}`, `{version}`, `{versionName}`, and `{browser}`. See [Zip behavior](/docs/commands/build#zip-behavior). |
-| `zipDir`      | From the release after 4.1.39. Sets the folder for both archives, like `--zip-dir`. Relative to the project root, or absolute. |
-| `sourceMaps`  | From the release after 4.1.39. Writes a `.map` file beside each script and stylesheet of a production build, like `--source-maps`. The maps stay out of the ZIP file. Defaults to `false`. |
-| `silent`      | Reduces build log output, like `--silent`. From the release after 4.1.41, the build prints nothing when it succeeds. Warnings stay in `build-summary.json`, and errors still print.                                          |
+| `zipDir`      | From 4.1.40. Sets the folder for both archives, like `--zip-dir`. Relative to the project root, or absolute. |
+| `sourceMaps`  | From 4.1.40. Writes a `.map` file beside each script and stylesheet of a production build, like `--source-maps`. The maps stay out of the ZIP file. Defaults to `false`. |
+| `silent`      | Reduces build log output, like `--silent`. From 4.2.0, the build prints nothing when it succeeds. Warnings stay in `build-summary.json`, and errors still print.                                          |
 | `verbosity`   | From 4.4.3. How much the command prints: `silent`, `error`, `warn`, `info`, or `debug`, like `--verbosity`. The key is read under `commands.build`, `commands.dev`, `commands.start`, and `commands.preview` only, not at the top level. The flag and `EXTENSION_VERBOSITY` win over it. |
 | `perfBudgets` | Overrides the top-level per-category asset budgets for builds.     |
+| `outDir`      | Writes the build to `<outDir>/<browser>` instead of `dist/<browser>`, like `--out-dir`. Relative to the project root. |
+| `addonLint`   | Runs addons-linter over Firefox production builds and prints its findings as warnings. Needs `addons-linter` installed. Defaults to `true`. |
+| `minify`      | Minifies first-party code in production builds. Defaults to `true` for every target but `opera`. |
 
 #### `dev` command capabilities
 
@@ -292,9 +296,9 @@ export default {
 ```
 
 - The file lands at the output path with no hashing. A file that is not a script ships as is, like a file in `public/`.
-- From the release after 4.1.39, a production build minifies a `.js`, `.mjs` or `.cjs` file that `include` copies. It shortens names and drops comments, and it rewrites no statement. The value that `chrome.scripting.executeScript` reads from the file is unchanged, and a `/*!` banner stays. A `.min.js` file is left alone.
+- From 4.1.40, a production build minifies a `.js`, `.mjs` or `.cjs` file that `include` copies. It shortens names and drops comments, and it rewrites no statement. The value that `chrome.scripting.executeScript` reads from the file is unchanged, and a `/*!` banner stays. A `.min.js` file is left alone.
 - In `dev`, an edit to the source lands on the next compile.
-- From the release after 4.2.0, `dev` watches a source that is missing at start.
+- From 4.3.0, `dev` watches a source that is missing at start.
 - That source ships on the next compile after it appears.
 - A source that is not there fails the build.
 - An output path that is absolute, climbs out of the extension root, or is `manifest.json` fails the build too.
@@ -348,7 +352,7 @@ The walkthrough with the dev-mode behavior and the runtime caveats is on the spe
 
 ### Rspack configuration
 
-Need advanced bundler customization? Use `config` to patch the generated Rspack configuration. `config.module.rules` is already populated when `config` runs:
+Need advanced bundler customization? Use `config` to patch the generated Rspack configuration. `config` runs before Extension.js attaches its loader rules, so `config.module.rules` holds only what you add:
 
 ```js
 export default {
@@ -362,7 +366,7 @@ export default {
 };
 ```
 
-From the release after 4.1.41, a `config` function that returns anything but the configuration, such as `undefined` or a promise, stops the run with `E_CONFIG_LOAD`. End the function with `return config`.
+From 4.2.0, a `config` function that returns anything but the configuration, such as `undefined` or a promise, stops the run with `E_CONFIG_LOAD`. End the function with `return config`.
 
 `config` may also be an object, which Extension.js merges on top of the generated config.
 
@@ -397,7 +401,7 @@ A loader with `enforce: "pre"` also runs first. A loader with `enforce: "post"` 
 
 A rule in `config` adds a loader and cannot take one away. SWC still compiles your scripts after your loader. To change a rule that Extension.js attaches, edit `config.module.rules` in `configResolved`.
 
-From the release after 4.1.41, the content script wrapper runs last. Earlier releases ran it before your loaders, so a loader read the wrapped text unless it set `enforce: "pre"`.
+From 4.2.0, the content script wrapper runs last. Earlier releases ran it before your loaders, so a loader read the wrapped text unless it set `enforce: "pre"`.
 
 #### The hook context
 
@@ -416,7 +420,7 @@ export default {
 
 The `extension` package exports the `ConfigHookContext` type for the argument. A hook that takes one argument keeps working.
 
-From the release after 4.1.39, the context also carries `rspack`, the bundler that this run compiles with. It is the same object that `@rspack/core` exports as `rspack`. Take plugin classes from it and do not import `@rspack/core` in the config file. Your project may not have that package, or may have another version of it:
+From 4.1.40, the context also carries `rspack`, the bundler that this run compiles with. It is the same object that `@rspack/core` exports as `rspack`. Take plugin classes from it and do not import `@rspack/core` in the config file. Your project may not have that package, or may have another version of it:
 
 ```js
 export default {

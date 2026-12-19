@@ -102,12 +102,15 @@ If a Chromium window still surprises you, read `binary` in `ready.json`. It name
 
 ### How the binary is chosen
 
-From the release after 4.1.39, `dev`, `start`, and `preview` resolve the binary in one order for every browser:
+From 4.1.40, `dev`, `start`, and `preview` resolve the binary in one order for every browser:
 
 1. The flag, `--chromium-binary` or `--gecko-binary`.
-2. The environment variable of the browser.
-3. The managed binary from `npx extension install <browser>`.
-4. The system install.
+2. The `chromiumBinary` or `geckoBinary` key in `extension.config.*`.
+3. The environment variable of the browser.
+4. The managed binary from `npx extension install <browser>`.
+5. The system install.
+
+For `chromium`, a stable system install wins over the managed snapshot. Set `EXTENSION_PREFER_CHROMIUM_SNAPSHOT=true` to run the snapshot instead.
 
 | Browser    | Variables, in the order that they are read                    |
 | ---------- | ------------------------------------------------------------- |
@@ -236,7 +239,7 @@ From 4.1.18, a production build for a Gecko target scans the emitted bundle for 
 ```plaintext
 background.ts uses chrome.sidePanel, which is Chromium only.
 Firefox opens a sidebar through the sidebar_action manifest key on every manifest version, and addons-linter flags the call as UNSUPPORTED_API.
-Move the call behind a build-time branch on import.meta.env.EXTENSION_PUBLIC_BROWSER so the Firefox bundle drops it.
+Move the call behind a build-time branch on import.meta.env.EXTENSION_PUBLIC_BROWSER, guard it with chrome.sidePanel?., or keep it inside an if (chrome.sidePanel) branch. Only the build-time branch drops the call from the Firefox bundle, which is what clears the linter.
 ```
 
 ```plaintext
@@ -253,9 +256,7 @@ if (import.meta.env.EXTENSION_PUBLIC_BROWSER !== "firefox") {
 }
 ```
 
-On 4.1.39 and earlier, a runtime guard such as `chrome.sidePanel?.setPanelBehavior()` still warns.
-
-From the release after 4.1.39, a call that Firefox never reaches does not warn. That covers a call behind `if (chrome.sidePanel)`, a call written as `chrome.sidePanel?.setPanelBehavior()`, and a call behind a `typeof chrome.sidePanel !== "undefined"` check. The Safari warning reads the same guards, see [Safari](/docs/browsers/safari#the-one-call-that-kills-a-safari-background).
+From 4.1.40, a call that Firefox never reaches does not warn. That covers a call behind `if (chrome.sidePanel)`, a call written as `chrome.sidePanel?.setPanelBehavior()`, and a call behind a `typeof chrome.sidePanel !== "undefined"` check. The Safari warning reads the same guards, see [Safari](/docs/browsers/safari#the-one-call-that-kills-a-safari-background).
 
 A runtime guard quiets the build warning only. addons-linter matches the static read of the namespace, not what runs. Only a build-time branch on `import.meta.env.EXTENSION_PUBLIC_BROWSER` drops the call from the Firefox bundle, and that is what clears the `UNSUPPORTED_API` finding in the [store check](/docs/commands/build#store-check-for-firefox-builds). See [Environment variables](/docs/features/environment-variables) for the `EXTENSION_PUBLIC_BROWSER` value on each target.
 

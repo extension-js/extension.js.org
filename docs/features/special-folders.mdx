@@ -30,7 +30,7 @@ Handle extra pages, runtime-injected scripts, static assets with exact paths, an
 
 Special folders resolve from the project root, and only from there. The rule:
 
-- The project root is the directory that contains your `package.json` (or `deno.json`).
+- The project root is the directory that contains your `package.json` (or `deno.json` / `deno.jsonc`).
 - Put `pages/`, `scripts/`, `public/`, and `extensions/` in that directory, next to `package.json`.
 - `src/scripts/` is not special. Extension.js ignores nested copies of the special folders, so files there never become entrypoints or copied assets.
 - Moving `manifest.json` into `src/` does not move the project root. The scaffolded templates ship `src/manifest.json` with `package.json` one level up, and special folders belong on the `package.json` level.
@@ -132,7 +132,7 @@ Use `pages/` for extra extension pages such as sandbox iframes, diagnostics page
 
 Extension.js treats each `.html` file in `pages/` as an entrypoint and compiles it like manifest-declared pages.
 
-From the release after 4.1.41, a page in `pages/` that a script names with `getURL`, such as `pages/welcome/index.html`, is served compiled at that path too. Its source files are not copied.
+From 4.2.0, a page in `pages/` that a script names with `getURL`, such as `pages/welcome/index.html`, is served compiled at that path too. Its source files are not copied.
 
 For a sandboxed iframe example, see the [Chrome Sandbox Sample](https://github.com/GoogleChrome/chrome-extensions-samples/tree/main/api-samples/sandbox/sandbox).
 
@@ -146,9 +146,9 @@ Extension.js compiles files in `scripts/` as entrypoints using the same extensio
 
 Two facts trip up most `scripts/` setups.
 
-**Location.** `scripts/` lives beside `package.json` (or `deno.json`), at the project root, not inside `src/`. This holds even when `manifest.json` lives in `src/`. The one exception is a project with no `package.json` and no `deno.json`, where the manifest directory is the root. See [where special folders live](#where-special-folders-live).
+**Location.** `scripts/` lives beside `package.json` (or `deno.json` / `deno.jsonc`), at the project root, not inside `src/`. This holds even when `manifest.json` lives in `src/`. The one exception is a project with no `package.json` and no `deno.json`, where the manifest directory is the root. See [where special folders live](#where-special-folders-live).
 
-**Emitted path.** Inject the compiled file. A `scripts/foo.ts` source is compiled to `scripts/foo.js`, so `chrome.scripting.executeScript({ files })` and `chrome.scripting.registerContentScripts({ js })` must name the `.js` file. A `.ts` path builds fine and then fails with a 404 in the browser. Extension.js warns about a compiled source literal at build time. The warning names the emitted path to use.
+**Emitted path.** Inject the compiled file. A `scripts/foo.ts` source is compiled to `scripts/foo.js`, so `chrome.scripting.executeScript({ files })` and `chrome.scripting.registerContentScripts({ js })` must name the `.js` file. A `.ts` path builds fine and then fails with a 404 in the browser. When `manifest.json` sits at the project root, the build warns about a compiled source literal and names the emitted path to use.
 
 ```ts background.ts
 // Source: scripts/foo.ts
@@ -181,21 +181,21 @@ export default {
 
 See [special folder locations](/docs/features/extension-configuration#special-folder-locations) for the full `folders` key.
 
-From the release after 4.2.0, the build looks for entries only in `pages/` and `scripts/`, at any depth, and skips `node_modules` folders. A page ends in `.html`. A script ends in `.js`, `.mjs`, `.jsx`, `.mjsx`, `.ts`, `.mts`, `.tsx`, or `.mtsx`, spelled in lowercase, so `scripts/Foo.JS` is not an entry. A link inside either folder is followed while it stays inside the project. A folder inside `pages/` or `scripts/` that the build cannot read stops the build with `E_FOLDER_UNREADABLE`, and the message names that folder.
+From 4.3.0, the build looks for entries only in `pages/` and `scripts/`, at any depth, and skips `node_modules` folders. A page ends in `.html`. A script ends in `.js`, `.mjs`, `.jsx`, `.mjsx`, `.ts`, `.mts`, `.tsx`, or `.mtsx`, spelled in lowercase, so `scripts/Foo.JS` is not an entry. A link inside either folder is followed while it stays inside the project. A folder inside `pages/` or `scripts/` that the build cannot read stops the build with `E_FOLDER_UNREADABLE`, and the message names that folder.
 
-From the release after 4.2.0, these two folders must be named in lowercase too. No build reads a `Pages/` or `Scripts/` folder, on any disk, so a project builds the same on macOS, Windows, and Linux. Each such folder prints one `W_PROJECT_LAYOUT` warning that names it and asks you to rename it.
+From 4.3.0, these two folders must be named in lowercase too. No build reads a `Pages/` or `Scripts/` folder, on any disk, so a project builds the same on macOS, Windows, and Linux. Each such folder prints one `W_PROJECT_LAYOUT` warning that names it and asks you to rename it.
 
-From the release after 4.2.0, a declaration file (`.d.ts`, `.d.mts`, or `.d.cts`) in `scripts/` is never an entry.
+From 4.3.0, a declaration file (`.d.ts`, `.d.mts`, or `.d.cts`) in `scripts/` is never an entry.
 
 ### Two files with one entry name
 
 An entry is named by its path inside the folder, without the extension. A page named `index.html` inside a subfolder stands for that subfolder. So `pages/a.html` and `pages/a/index.html` both claim the name `pages/a`, and `scripts/a.js` and `scripts/a.ts` both claim `scripts/a`.
 
-From the release after 4.2.0, the build uses the file whose path sorts last: `pages/a/index.html` over `pages/a.html`, and `scripts/a.ts` over `scripts/a.js`. A file that a link inside the folder reaches follows the same rule. One `W_PROJECT_LAYOUT` warning names each entry name, the file used, and every file ignored. Rename or delete the ignored files.
+From 4.3.0, the build uses the file whose path sorts last: `pages/a/index.html` over `pages/a.html`, and `scripts/a.ts` over `scripts/a.js`. A file that a link inside the folder reaches follows the same rule. One `W_PROJECT_LAYOUT` warning names each entry name, the file used, and every file ignored. Rename or delete the ignored files.
 
 ### A helper module inside `scripts/`
 
-Every file in `scripts/` is built as an entry of its own. A helper that other files import ships as one more file that nothing loads. From the release after 4.1.39, the build prints one warning for a file that other files import and that nothing names by its output path. The warning prints the `exclude` value to paste:
+Every file in `scripts/` is built as an entry of its own. A helper that other files import ships as one more file that nothing loads. From 4.1.40, the build prints one warning for a file that other files import and that nothing names by its output path. The warning prints the `exclude` value to paste:
 
 ```plaintext
 scripts/helper.js is built as an entry of its own because every file in scripts/ is, yet other files import it and nothing names its output path. For a helper module, add exclude: ['scripts/helper.js'] to extension.config.js. For a script the extension injects, keep it.
@@ -225,10 +225,11 @@ Extension.js wraps every file inside `scripts/` with a browser content-script mo
 
 The shebang is no longer on line 1, and Node-only APIs are unavailable in the browser context.
 
-Extension.js detects two Node.js indicators and leaves the file out of the build:
+Extension.js detects three Node.js indicators and leaves the file out of the build:
 
 - A shebang (`#!/usr/bin/env node`) on line 1.
 - An import from the `node:` protocol (for example, `import fs from 'node:fs'`).
+- A path that a `package.json` script runs, such as `node scripts/tool.js`.
 
 <Warning>
   If you see `scripts/ is a reserved folder in Extension.js`, move the file to a
@@ -290,22 +291,22 @@ Use `public/` when you need stable file paths and no bundling/transformation.
 
 Extension.js copies everything under `public/` to the output root 1:1.
 
-From the release after 4.1.39, that copy is byte for byte in every mode. A production build does not minify or transform a file under `public/`. A vendored script keeps its license banner, its last expression, and its `sourceMappingURL` comment. A file that you declare under `include` in `extension.config.js` ships the same way, except a script. A production build minifies an included script unless you opt out, see [Extra files in the build](/docs/features/extension-configuration#extra-files-in-the-build).
+From 4.1.40, that copy is byte for byte in every mode. A production build does not minify or transform a file under `public/`. A vendored script keeps its license banner, its last expression, and its `sourceMappingURL` comment. A file that you declare under `include` in `extension.config.js` ships the same way, except a script. A production build minifies an included script unless you opt out, see [Extra files in the build](/docs/features/extension-configuration#extra-files-in-the-build).
 
 ### Important `public/` guard
 
-Do not place `manifest.json` at `public/manifest.json`. Extension.js prevents this to avoid overwriting the generated manifest during compilation. The build stops. From the release after 4.2.0, it stops with `E_MANIFEST_IN_PUBLIC`, and the message reads:
+Do not place `manifest.json` at `public/manifest.json`. Extension.js prevents this to avoid overwriting the generated manifest during compilation. The build stops. From 4.3.0, it stops with `E_MANIFEST_IN_PUBLIC`, and the message reads:
 
 ```plaintext
 public/manifest.json is left out of the build: the manifest the build writes comes from the manifest.json the project names, and only one file can claim that output path.
 Move it out of the public folder, or delete it.
 ```
 
-From the release after 4.2.0, a `public/` file whose output path an entry already writes is not copied. The entry's file wins, and one `W_PROJECT_LAYOUT` warning names the file.
+From 4.3.0, a `public/` file whose output path an entry already writes is not copied. The entry's file wins, and one `W_PROJECT_LAYOUT` warning names the file.
 
 ### The folder name is lowercase
 
-From the release after 4.2.0, the public folder must be named `public/` in lowercase. A `Public/` or `PUBLIC/` folder prints one `W_PROJECT_LAYOUT` warning that asks you to rename it:
+From 4.3.0, the public folder must be named `public/` in lowercase. A `Public/` or `PUBLIC/` folder prints one `W_PROJECT_LAYOUT` warning that asks you to rename it:
 
 - On a disk that ignores letter case, the macOS default, the folder still ships.
 - There, the warning says that another spelling stops working in the next major version.
@@ -314,9 +315,9 @@ From the release after 4.2.0, the public folder must be named `public/` in lower
 
 ### Files that never ship
 
-From the release after 4.1.41, private files never reach the build, even from `public/`. That covers files such as `.env`, `.npmrc`, `.git`, and `.DS_Store`. A page or a stylesheet `url()` that names one warns once that the file is not bundled. The warning carries the code that a missing file of the same kind gets. Move the content into a file with another name.
+From 4.2.0, private files never reach the build, even from `public/`. That covers files such as `.env`, `.npmrc`, `.git`, and `.DS_Store`. A page or a stylesheet `url()` that names one warns once that the file is not bundled. The warning carries the code that a missing file of the same kind gets. Move the content into a file with another name.
 
-From the release after 4.1.41, `dev` does not serve these files either. That covers env files, OS metadata such as `Thumbs.db` and `desktop.ini`, repository files, and editor backups such as `name~`. A request for one answers 404 like a missing file, and editing one does not reload the extension.
+From 4.2.0, `dev` does not serve these files either. That covers env files, OS metadata such as `Thumbs.db` and `desktop.ini`, repository files, and editor backups such as `name~`. A request for one answers 404 like a missing file, and editing one does not reload the extension.
 
 ## `extensions/`: companion extensions (load-only)
 
@@ -343,7 +344,7 @@ Extension.js automatically downloads, unpacks, and loads store URLs alongside yo
 
 Accepted store links are `chromewebstore.google.com` (and the legacy `chrome.google.com/webstore` form), `microsoftedge.microsoft.com`, and `addons.mozilla.org`, with or without a scheme or a `www.` prefix. A downloaded store extension lands under `extensions/<browser>/` and loads only for that browser. A link from another host, a bare store id, or an entry that is neither a link nor a path is reported as an error instead of being dropped.
 
-From the release after 4.1.41, some companion entries only warn, with `W_COMPANION_EXTENSION_PATH`. That covers an entry outside the project, a folder that is not an unpacked extension, and a missing folder. The browser opens without it. A project whose only manifest belongs to a companion under `extensions/` is still refused with `E_COMPANION_EXTENSION_PATH`.
+From 4.2.0, some companion entries only warn, with `W_COMPANION_EXTENSION_PATH`. That covers an entry outside the project, a folder that is not an unpacked extension, and a missing folder. The browser opens without it. A project whose only manifest belongs to a companion under `extensions/` is still refused with `E_COMPANION_EXTENSION_PATH`.
 
 From 4.4.4, companion extensions load in `dev`, `start`, and `preview`, in branded Google Chrome and Yandex too. Branded Google Chrome ignores `--load-extension`, so Extension.js loads them over the DevTools protocol there. A warning names each companion that the browser did not take, and `managedExtensions` in [`ready.json`](/docs/contracts/ready-json) leaves it out.
 
@@ -353,7 +354,7 @@ From 4.4.4, Chromium-based browsers load [one theme per session](/docs/implement
 
 In development watch mode, Extension.js monitors `pages/` and `scripts/` for file set changes.
 
-Adding a file under `pages/` or `scripts/` restarts the compiler by itself. From the release after 4.1.41, deleting or renaming a file there does the same, and the restart removes the outputs of files that are gone. No manual restart is needed.
+Adding a file under `pages/` or `scripts/` restarts the compiler by itself. From 4.2.0, deleting or renaming a file there does the same, and the restart removes the outputs of files that are gone. No manual restart is needed.
 
 ## Best practices
 

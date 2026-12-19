@@ -14,7 +14,7 @@ keywords:
   ]
 ---
 
-Extension.js supports plain CSS plus Sass and Less preprocessors with no setup. It routes styles differently for page contexts (popup, options, side panel) and content-script contexts.
+Extension.js supports plain CSS out of the box, and Sass and Less once you install `sass` or `less`. It routes styles differently for page contexts (popup, options, side panel) and content-script contexts.
 
 Page styles ship as linked assets. In a content script, where a style applies depends on how you reference it. The content script section on this page lists each route.
 
@@ -161,7 +161,7 @@ export default function main() {
 
 A `scripts/` file that you inject at runtime gets no automatic placement. Read the value and set it on a `<link>` there.
 
-From the release after 4.1.39, the build prints a warning for a side-effect style import that nothing places.
+From 4.1.40, the build prints a warning for a side-effect style import that nothing places.
 
 ### A page with a strict style policy
 
@@ -255,7 +255,7 @@ ordinary `font-family` rule. The working version lives in
 
 ## Import a stylesheet as a URL
 
-From the release after 4.1.41, a `?url` import outside a content script gives you the URL of the compiled sheet:
+From 4.2.0, a `?url` import outside a content script gives you the URL of the compiled sheet:
 
 ```ts
 import href from "./panel.css?url";
@@ -267,20 +267,20 @@ The build compiles the sheet and ships it as a file of its own under `assets/`. 
 
 | Context            | Output behavior                                                               |
 | ------------------ | ----------------------------------------------------------------------------- |
-| HTML/page contexts | Extension.js bundles CSS with page entries (`feature.css`)                    |
-| Content scripts    | Extension.js emits CSS as `content_scripts/[name].css` assets and rewrites the manifest to match |
+| HTML/page contexts | Extension.js bundles CSS with page entries (`<surface>/index.css`)                    |
+| Content scripts    | Extension.js emits CSS as `content_scripts/content-<index>.css` assets and rewrites the manifest to match |
 
 Extension.js splits contexts automatically based on which entrypoint imports the CSS.
 
-From the release after 4.1.41, a content script stylesheet ships with the rules of every project `.css` file it imports. The import's media, supports, or layer condition is kept. A content script sheet loads from a `data:` URL, where the browser fetches no relative import. Package and remote imports stay as written. A sheet outside the project or a private file is not brought in, and the build warns with the file. An `@import` that still sits in the sheet after every tool ran warns that its rules will not load.
+From 4.2.0, a content script stylesheet ships with the rules of every project `.css` file it imports. The import's media, supports, or layer condition is kept. A content script sheet loads from a `data:` URL, where the browser fetches no relative import. Package and remote imports stay as written. A sheet outside the project or a private file is not brought in, and the build warns with the file. An `@import` that still sits in the sheet after every tool ran warns that its rules will not load.
 
-From the release after 4.1.41, Extension.js compiles every stylesheet with its own rules, and those win over your config. A `type` that your config sets for `.css`, `.scss`, `.sass`, or `.less` files is not applied. One warning says so. Remove `type` from the rule. Import the stylesheet with `?url` for its file URL, or with `?raw` for its text.
+From 4.2.0, Extension.js compiles every stylesheet with its own rules, and those win over your config. A `type` that your config sets for `.css`, `.scss`, `.sass`, or `.less` files is not applied. One warning says so. Remove `type` from the rule. Import the stylesheet with `?url` for its file URL, or with `?raw` for its text.
 
-When a production build minifies a sheet, Extension.js compares the result with the sheet before minification. A sheet that lost a rule ships as authored, with a warning that names what was dropped. From the release after 4.1.41, this check runs only when the build minifies, so `dev` skips it. From 4.2.0, that warning carries the code `W_CSS_PARSE`.
+When a production build minifies a sheet, Extension.js compares the result with the sheet before minification. A sheet that lost a rule ships as authored, with a warning that names what was dropped. From 4.2.0, this check runs only when the build minifies, so `dev` skips it. From 4.2.0, that warning carries the code `W_CSS_PARSE`.
 
 A `url()` that names a file that exists nowhere in the project warns with `W_CSS_DEAD_REF`, and the rest of the sheet ships. The browser answers that address with a 404. Set `EXTENSION_STRICT_REFS=true` to fail the build on it with `E_CSS_DEAD_REF`.
 
-From the release after 4.2.0, a `url()` that the bundler cannot resolve, such as a bare name with no extension or a scoped package path that is not installed, reports the same `W_CSS_DEAD_REF`, and `EXTENSION_STRICT_REFS=true` fails the build on it with `E_CSS_DEAD_REF`. Releases up to 4.2.0 reported it as `W_ASSET_MISSING`, and strict refs did not fail on it.
+From 4.3.0, a `url()` that the bundler cannot resolve, such as a bare name with no extension or a scoped package path that is not installed, reports the same `W_CSS_DEAD_REF`, and `EXTENSION_STRICT_REFS=true` fails the build on it with `E_CSS_DEAD_REF`. Releases up to 4.2.0 reported it as `W_ASSET_MISSING`, and strict refs did not fail on it.
 
 ## Development behavior
 
@@ -293,7 +293,7 @@ From the release after 4.2.0, a `url()` that the bundler cannot resolve, such as
 
 - CSS Modules work best in extension page contexts.
 - Extension.js enables Sass/Less support when you install the related dependencies.
-- If a project references `.scss`/`.less` files but the preprocessor is not installed, `extension dev` warns and copies the source through uncompiled. Browsers treat that uncompiled source as broken CSS and render those surfaces unstyled. From 4.4.3, `extension build` fails with "This Sass/SCSS file was not compiled." and the command that installs the preprocessor.
+- If a project references `.scss`/`.less` files but the preprocessor is not installed, `extension dev` warns and copies the source through uncompiled. Browsers treat that uncompiled source as broken CSS and render those surfaces unstyled. From 4.4.3, `extension build` fails with "This Sass/SCSS file was not compiled." or "This Less file was not compiled." It also prints the command that installs the preprocessor.
 - Extension.js runs PostCSS automatically when it detects a PostCSS configuration in your project, or when you configure it explicitly.
 
 ## Best practices
