@@ -25,7 +25,7 @@ keywords:
 
 國際化（通常簡寫為 i18n）由兩個部分組成：一個存放你翻譯內容的 `_locales` 資料夾，以及在執行階段讀取它們的 `chrome.i18n` API。
 
-Extension.js 會讀取你專案根目錄的 `_locales` 資料夾，並驗證每個被宣告的 locale 都有 `messages.json`。它會把 locale JSON 資產輸出到對應瀏覽器的 build。在開發期間，它能在不重新啟動的情況下捕捉任何 locale 檔案的編輯。
+Extension.js 會讀取你專案根目錄或 manifest 旁邊的 `_locales` 資料夾，並驗證每個被宣告的 locale 都有 `messages.json`。它會把 locale JSON 資產輸出到對應瀏覽器的 build。在開發期間，它能在不重新啟動的情況下捕捉任何 locale 檔案的編輯。
 
 ## 範本範例
 
@@ -65,7 +65,7 @@ deno run -A npm:extension@latest create my-extension --template=action-locales
 
 | 能力              | 你會獲得的成果                                         |
 | ----------------- | ------------------------------------------------------ |
-| Locale 探索       | 在專案根目錄偵測 `_locales/<locale>/messages.json`     |
+| Locale 探索       | 在專案根目錄或 manifest 旁邊偵測 `_locales/<locale>/messages.json`     |
 | 驗證              | 捕捉缺少的預設 locale 檔案與無法解析的 `__MSG_*__` 鍵  |
 | Build 輸出對應    | 以預期的擴充功能輸出結構輸出 locale 檔案               |
 | 開發期 watch 支援 | 在 locale 檔案變更時於開發期重新載入                   |
@@ -83,9 +83,9 @@ _locales/
 
 `manifest.json` 中的 `default_locale` 應對應到一個既存的 `_locales/<default>/messages.json`。
 
-### 舊版配置：`_locales` 放在 manifest 旁邊
+### `_locales` 放在 manifest 旁邊
 
-即使你的 manifest 位於 `src/` 之類的子資料夾，專案根目錄仍是 `_locales` 的正規位置。放在巢狀 manifest 旁邊的 `_locales` 資料夾依然可以建置。編譯器會發出 `LocalesLayoutWarning`，要求你把它移到根目錄。瀏覽器是從擴充功能根目錄讀取 locale，所以放在根目錄才與實際出貨的內容一致。
+放在 `src/` 之類子資料夾中的 manifest 旁邊的 `_locales` 資料夾，與放在專案根目錄的一樣可以建置。當你以未封裝方式載入該資料夾時，瀏覽器正是從 manifest 旁邊讀取它。兩個資料夾同時存在時，建置會讀取專案根目錄的那個。4.5.1 及更早的版本會為 manifest 旁邊的資料夾印出一則配置警告。從 4.5.2 起建置不再提示，輸出也完全相同。
 
 ## 在 `manifest.json` 中宣告 locale 的範例
 
@@ -240,7 +240,7 @@ zip 檔名來自 manifest 的 name。`__MSG_*__` 形式的 name 會依預設 loc
 - 跨 locale 維持 `messages.json` 的鍵一致。
 - 先更新預設 locale，再把鍵傳播到其他 locale。
 - 在持續整合（CI）中驗證 locale JSON，以在打包前抓出格式錯誤的檔案。
-- 把 `_locales` 放在專案根目錄，那也是瀏覽器與打包步驟讀取的位置。
+- 把 `_locales` 放在專案根目錄或 manifest 旁邊。兩者同時存在時，建置會讀取專案根目錄的那個。
 
 ## 後續步驟
 
