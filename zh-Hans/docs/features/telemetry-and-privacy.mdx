@@ -91,6 +91,20 @@ extension telemetry reset     # remove the stored ID, consent, and audit log
 
 从 4.2.0 起，`extension telemetry status` 打印四行：状态及其来源、匿名 ID、同意文件和审计日志。当某个环境变量关闭了遥测时，来源会写出它的名字，例如 `Telemetry: disabled (source: env, DO_NOT_TRACK)`。读取状态不会创建任何文件。
 
+### 为整个项目关闭
+
+从 4.5.2 起，维护者可以在项目的 `package.json` 里加一行，为所有运行该项目的人关闭遥测，包括贡献者和流水线：
+
+```json
+{
+  "extension": {
+    "telemetry": false
+  }
+}
+```
+
+Extension.js 会从运行所在的文件夹以及它上面的每一级文件夹读取这一项，因此在工作区根目录写一行就能覆盖每个包。它只能关闭遥测：`false` 以外的任何值都会被忽略。它的优先级高于 `EXTENSION_TELEMETRY=1`，也高于已保存的 `enabled` 同意，`extension telemetry status` 会报告 `source: project` 并写出该文件的路径。
+
 `extension telemetry reset` 会删除匿名 ID、同意记录、首次运行提示的标记，以及审计日志和它的备份。下一次运行会从头开始，并再次显示首次运行提示。如果这次重置删除了已保存的退出选择，命令会说明这一点。之后运行 `extension telemetry disable` 可以让遥测保持关闭。
 
 同意文件保存在 `$XDG_CONFIG_HOME/extensionjs/telemetry/consent`(或对应平台的等价位置)。当该位置不可写时，存储位置会按顺序回退：平台缓存目录，然后是系统临时目录下的一个文件夹。从 4.2.0 起，Extension.js 绝不在你的项目文件夹里写入遥测文件，因此它保存的任何内容都不会随项目一起被提交。当没有任何文件夹可写时，这次运行的遥测是关闭的(`source: storage`)，Extension.js 不发送任何数据，也不打印提示。4.1.41 及更早的版本会回退到当前工作目录中的 `./.cache/extensionjs`。

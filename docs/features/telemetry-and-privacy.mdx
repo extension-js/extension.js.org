@@ -91,6 +91,20 @@ From 4.2.0, Extension.js honors `DO_NOT_TRACK`. Any value other than empty, `0`,
 
 From 4.2.0, `extension telemetry status` prints four lines: the state and its source, the anonymous ID, the consent file, and the audit log. When an environment variable turned telemetry off, the source names it, as in `Telemetry: disabled (source: env, DO_NOT_TRACK)`. Reading the status creates no files.
 
+### Turn it off for a whole project
+
+From 4.5.2, a maintainer can turn telemetry off for everyone who runs the project, contributors and pipelines included, with one line in the project's `package.json`:
+
+```json
+{
+  "extension": {
+    "telemetry": false
+  }
+}
+```
+
+Extension.js reads it from the folder it runs in and from every folder above it, so one line at the root of a workspace covers each package. It can only turn telemetry off: any value other than `false` is ignored. It wins over `EXTENSION_TELEMETRY=1` and over a stored `enabled` consent, and `extension telemetry status` reports `source: project` with the path of that file.
+
 `extension telemetry reset` removes the anonymous ID, the consent, the first-run notice marker, and the audit log with its backup. The next run starts fresh and shows the first-run notice again. When the reset removed a stored opt-out, the command says so. Run `extension telemetry disable` afterward to keep telemetry off.
 
 The consent file lives at `$XDG_CONFIG_HOME/extensionjs/telemetry/consent` (or the platform equivalent). When that location is not writable, storage falls back in order: the platform cache directory, then a folder under the system temp directory. From 4.2.0, Extension.js never writes telemetry files in your project folder, so nothing it stores can end up committed with the project. When no folder is writable, telemetry is off for that run (`source: storage`), and Extension.js sends nothing and prints no notice. Releases up to 4.1.41 fell back to `./.cache/extensionjs` in the working directory.
