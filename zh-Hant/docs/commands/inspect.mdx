@@ -62,8 +62,10 @@ extension inspect [project-path] [options]
 | `--url <glob\|substring>` | 用於 `content`/`page`：要鎖定的文件，會被解析到對應的分頁。                                                          | 未設定          |
 | `--tab <id>`              | 用於 `content`/`page`：指定某個分頁。不指定時，`--url` 的比對結果優先，否則使用目前作用中的分頁。                    | 作用中的分頁    |
 | `--list-tabs`             | 以 `{id, url, title, active, windowId}` 的形式列出開啟的分頁，然後結束。                                             | 關閉            |
-| `--include <list>`        | 以逗號分隔的結果組成部分：`html`、`summary`。                                                                        | `summary`       |
+| `--include <list>`        | 以逗號分隔的結果組成部分：`html`、`summary`、`outline`。從 4.5.2 起，`outline` 會加上[頁面大綱](#頁面大綱)。          | `summary`       |
 | `--max-bytes <n>`         | 回傳 HTML 的位元組數上限。從 4.1.40 起，大於 `262144` 的值會被降到 `262144`。 | `262144`        |
+| `--max-chars <n>`         | 從 4.5.2 起。大綱字元數的上限。大於 `100000` 的值會被降到 `100000`。                                                 | `20000`         |
+| `--root <ref>`            | 從 4.5.2 起。搭配 `outline` 使用：只讀取先前某次大綱指名的那個元素，例如 `@e12`。                                    | 未設定          |
 | `--with-console [n]`      | 同時附上該目標最近 `n` 行主控台輸出。                                                                               | 指定時為 `20`   |
 | `--browser <browser>`     | 目標是哪個工作階段（`chrome`、`chromium`、`edge`、`firefox`、`safari`）。                                                     | `chromium`      |
 | `--timeout <ms>`          | 指令逾時時間，單位為毫秒。                                                                                          | `5000`          |
@@ -71,6 +73,8 @@ extension inspect [project-path] [options]
 | `--verbosity <silent\|error\|warn\|info\|debug>` | 從 4.4.3 起。指令印出多少內容。你要的結果在每個等級都會印出。參見[全域旗標](/zh-Hant/docs/workflows/global-flags)。 | `info` |
 
 沒有 `--deep-dom` 這個 flag。深層 DOM 支援是工作階段內部回報的橋接能力，不是你能逐次呼叫去開關的東西。
+
+從 4.4.6 起，在 Firefox 上，當某個分頁也顯示著彈出頁面時，`--context popup` 只讀取工具列彈出視窗。
 
 ### 分頁裡你自己擴充功能的頁面
 
@@ -103,6 +107,105 @@ extension inspect --tab 412 --with-console
 
 `--list-tabs` 需要解鎖的控制通道，但不需要 eval 權杖，所以它在任何 `--allow-control` 工作階段裡都能用。回傳結果是一個由 `{id, url, title, active, windowId}` 物件組成的陣列。把其中的 `id` 值直接餵給這裡的 `--tab`，或是餵給 `eval`。
 
+## 頁面大綱
+
+從 4.5.2 起，`--include outline` 會在結果裡加上一份對文件的簡短文字讀取。每個控制項、地標、標題與文字區塊各占一行。隱藏的元素不會出現。
+
+```bash
+extension inspect --tab 412 --include outline
+```
+
+pretty 模式會在結果的其餘部分之後，把大綱當作獨立的幾行印出來。`--output json` 則把它放在 `value` 裡：
+
+| 欄位               | 意義                                     |
+| ------------------ | ---------------------------------------- |
+| `outline`          | 大綱文字，每個項目一行。                 |
+| `outlineLines`     | 文件給出的行數，以截斷之前計算。         |
+| `outlineTruncated` | 大綱以頁尾結束時為 `true`。              |
+| `outlineOmitted`   | 大綱略去的行數。                         |
+
+### 行的格式
+
+子行比它的父行多縮排兩個空格：
+
+```plaintext
+@e1 [form] "Account"
+  @e2 [textbox] "Email"
+```
+
+一行依下面的順序包含這些部分：
+
+- 參照，例如 `@e2`。控制項、可聚焦的元素與容器帶有參照，標題與文字區塊沒有。
+- 方括號裡的角色，例如 `[button]`、`[heading]` 或 `[text]`。
+- 雙引號裡的名稱，元素有名稱時才有。
+- 狀態詞，例如標題上的 `level=1`，或是核取方塊上的 `checked`。
+- `value=` 加上目前的值，控制項持有值時才有。
+
+狀態詞有 `checked`、`mixed`、`selected`、`expanded`、`collapsed`、`pressed`、`disabled`、`readonly`、`required`、`invalid` 與 `focused`。下面兩行各帶一個：
+
+```plaintext
+[heading] "Billing" level=1
+[checkbox] "Sync" checked
+```
+
+容器指地標、對話框，或是清單、表格、選單這樣的群組。超過 160 個字元的名稱或文字區塊會被截短，並以 `…` 結尾。控制項的名稱可以有 300 個字元。
+
+### 參照
+
+只要元素還在文件裡，它的參照就保持同一個編號。把參照傳給 `--root`，就只讀取那個元素與它裡面的內容：
+
+```bash
+extension inspect --tab 412 --include outline --root @e12
+```
+
+參照依 world 區分。`--context content` 與 `--context page` 在兩個 world 裡讀取同一個分頁，每個 world 各自替元素編號。一個 world 裡的參照在另一個 world 裡解析不到。使用 `--root` 時，`--context` 與分頁要和指名該參照的那次大綱相同。
+
+文件重新載入之後，編號會從頭開始，所以重新載入後請再取一次大綱。
+
+### 隱藏的值
+
+大綱會把一般欄位的值放在雙引號裡印出來。對看起來是機密的欄位，它印出 `value=<hidden>`：
+
+- 密碼欄位或檔案欄位。
+- 被頁面遮蔽的欄位。
+- 驗證碼輸入框裡只容一個字元的格子。
+- `autocomplete` 指明是密碼、一次性驗證碼或信用卡資訊的欄位。
+- 標籤、name、id 或預留位置文字讀起來像密碼、權杖、PIN 或安全碼的欄位。
+- 旁邊的按鈕指名了密碼的欄位。
+
+大綱無法描述的欄位同樣顯示為 `<hidden>`。
+
+### 字元預算
+
+`--max-chars` 限制大綱的長度，頁尾也算在內。預設值是 `20000`，最大是 `100000`。
+
+當文件給出的行多到放不下時，大綱依下面的順序保留它們：
+
+1. 標題與文字區塊，最多占上限的四分之一。
+2. `alert`、`alertdialog` 或 `dialog` 裡的行。
+3. `main` 裡的行。
+4. `form` 或 `search` 地標裡的行。
+5. `navigation`、`region`、`banner`、`complementary` 或 `contentinfo` 裡的行。
+6. 其餘所有的行。
+
+第 2 步到第 6 步各自依同一個順序保留行。帶有 `checked`、`selected`、`invalid` 或 `focused` 的行排在最前。接著是控制項與標題，然後是容器行，最後是其餘的行。被保留的行會把它所在容器的行一起帶上。
+
+第一個放不下的行會結束這次讀取。所以不在任何地標裡的行最先被略去。保留下來的行依文件順序印出。
+
+### 頁尾
+
+大綱略去了行時，它的最後一行是頁尾：
+
+```plaintext
+… 31 lines omitted (31 interactive): @e1 [navigation] 31. Read one container with --root @e1, or raise --max-chars.
+```
+
+頁尾會數出被略去的行，以及其中有多少是可互動的。然後它指名最多五個被略去行數最多的容器，每個都帶上行數。不在任何容器裡的行記為 `document`。超過五個的容器只顯示數量，例如 `2 more containers`。
+
+帶 `--root` 的讀取不會讓你回到你已經指定的那個容器。沒有其他容器被略去行時，頁尾以 `Raise --max-chars to read them.` 結尾。
+
+大綱最多走訪 20000 個元素。在那裡停下時，頁尾會寫 `The walk stopped at 20000 elements.`
+
 ## 主控台增強
 
 `--with-console` 會把一個 `console` 陣列合併進結果：同一個 context 與分頁最近的 `n` 筆記錄，讀自工作階段的 `logs.ndjson`。這樣 agent 一次往返就能同時拿到 DOM 狀態與主控台證據。這個增強是盡力而為的，永遠不會讓指令失敗。
@@ -121,6 +224,12 @@ extension inspect --tab 412 --with-console
 html cut to 180000 of 400000 characters to fit the 262144-byte result cap. Read on with eval: document.documentElement.outerHTML.slice(180000, 380000)
 ```
 
+從 4.5.2 起，超過 `--max-chars` 的大綱回傳時會被截斷，做法見[字元預算](#字元預算)。這時結果會帶上 `truncated: true`、`value.outlineTruncated: true`，以及一則 `warnings` 項目：
+
+```plaintext
+outline cut to 40 of 300 lines by --max-chars. Its last line names what was left out
+```
+
 ## 失敗模式
 
 - 該瀏覽器找不到工作階段：`E_SESSION_NOT_FOUND`，並附上應該執行的完整 `extension dev` 指令。
@@ -131,6 +240,9 @@ html cut to 180000 of 400000 characters to fit the 262144-byte result cap. Read 
 - 從 4.1.40 起，如果一個 MV3 的 `start` 或 `preview` 建置的 manifest 沒有 `scripting` 權限，`--context content` 與 `--context page` 會被拒絕。訊息會請你把 `"scripting"` 加進 `permissions`，或是改用 dev 工作階段，dev 工作階段會加上它。在這樣的建置上，不存在的 `--tab` id 同樣回答 `E_TARGET_NOT_FOUND`。
 - `--context background` 在每個瀏覽器上都會被拒絕。在 Chromium 上，原因是 service worker 沒有 DOM。在其他瀏覽器上，原因是 background 沒有可讀的頁面。請用 `--tab` 檢查 content script 或頁面，或是檢查一個已開啟的介面。
 - 目標花費的時間超過 `--timeout`：`E_TIMEOUT`。
+- 從 4.5.2 起，在網頁或已開啟的介面上使用過期的 `--root`：`E_TARGET_NOT_FOUND`。請不帶 `--root` 再取一次大綱。
+- 從 4.5.2 起，`--max-chars` 的值不是正整數：`E_FLAG_VALUE_INVALID`。
+- 從 4.5.2 起，執行在較舊 `extension-develop` 上的工作階段，回答裡沒有大綱。一則 `warnings` 項目會請你更新它。
 
 當同一個工作階段拒絕每一個 verb，而你想知道第一個斷掉的環節是哪個時，請執行 [`doctor`](/zh-Hant/docs/commands/doctor)。
 
