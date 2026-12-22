@@ -62,8 +62,10 @@ extension inspect [project-path] [options]
 | `--url <glob\|substring>` | For `content`/`page`: the document to target, resolved to its tab.                                                                        | unset           |
 | `--tab <id>`              | For `content`/`page`: a specific tab. Without it, the `--url` match wins, else the active tab.                                            | active tab      |
 | `--list-tabs`             | List open tabs as `{id, url, title, active, windowId}` and exit.                                                                          | off             |
-| `--include <list>`        | Comma-separated result parts: `html`, `summary`.                                                                                          | `summary`       |
+| `--include <list>`        | Comma-separated result parts: `html`, `summary`, `outline`. From 4.5.2, `outline` adds [the page outline](#the-page-outline).             | `summary`       |
 | `--max-bytes <n>`         | Cap on returned HTML bytes. From 4.1.40, a value above `262144` is lowered to `262144`. | `262144`        |
+| `--max-chars <n>`         | From 4.5.2. Cap on outline characters. A value above `100000` is lowered to `100000`.                                                     | `20000`         |
+| `--root <ref>`            | From 4.5.2. With `outline`: read only the element that an earlier outline named, such as `@e12`.                                          | unset           |
 | `--with-console [n]`      | Also include the last `n` console lines for the target.                                                                                   | `20` when set   |
 | `--browser <browser>`     | Which session to target (`chrome`, `chromium`, `edge`, `firefox`, `safari`).                                                                        | `chromium`      |
 | `--timeout <ms>`          | Command timeout in milliseconds.                                                                                                          | `5000`          |
@@ -105,6 +107,105 @@ extension inspect --tab 412 --with-console
 
 `--list-tabs` needs the unlocked control channel but no eval token, so it works in any `--allow-control` session. The result is an array of `{id, url, title, active, windowId}` objects. Feed the `id` value straight into `--tab` here or in `eval`.
 
+## The page outline
+
+From 4.5.2, `--include outline` adds a short text read of the document to the result. It has one line for each control, landmark, heading and text block. It leaves out hidden elements.
+
+```bash
+extension inspect --tab 412 --include outline
+```
+
+Pretty mode prints the outline as its own lines, after the rest of the result. `--output json` carries it in `value`:
+
+| Field              | Meaning                                                    |
+| ------------------ | ---------------------------------------------------------- |
+| `outline`          | The outline text, one line per entry.                      |
+| `outlineLines`     | The number of lines that the document gave, before any cut. |
+| `outlineTruncated` | `true` when the outline ends with a footer.                |
+| `outlineOmitted`   | The number of lines that the outline left out.             |
+
+### The line format
+
+A child line sits two spaces deeper than its parent:
+
+```plaintext
+@e1 [form] "Account"
+  @e2 [textbox] "Email"
+```
+
+A line holds these parts, in this order:
+
+- A reference such as `@e2`, on a control, a focusable element and a container. Headings and text blocks carry none.
+- The role in square brackets, such as `[button]`, `[heading]` or `[text]`.
+- The name in double quotes, when the element has one.
+- State words, such as `level=1` on a heading or `checked` on a checkbox.
+- `value=` and the current value, on a control that holds one.
+
+The state words are `checked`, `mixed`, `selected`, `expanded`, `collapsed`, `pressed`, `disabled`, `readonly`, `required`, `invalid` and `focused`. Two lines that carry one:
+
+```plaintext
+[heading] "Billing" level=1
+[checkbox] "Sync" checked
+```
+
+A container is a landmark, a dialog, or a group such as a list, a table or a menu. A name or a text block longer than 160 characters is cut and ends with `…`. The name of a control gets 300 characters.
+
+### References
+
+A reference keeps its number while its element lives in the document. Pass one to `--root` to read only that element and what it holds:
+
+```bash
+extension inspect --tab 412 --include outline --root @e12
+```
+
+References are per world. `--context content` and `--context page` read the same tab in two worlds, and each world numbers its own elements. A reference from one does not resolve in the other. Use `--root` with the same `--context` and the same tab as the outline that named it.
+
+A document that loads again starts its numbers again, so take a new outline after a reload.
+
+### Hidden values
+
+The outline prints the value of a plain field in double quotes. It prints `value=<hidden>` for a field that looks secret:
+
+- A password field or a file field.
+- A field that the page masks.
+- A one-character cell of a code input.
+- A field whose `autocomplete` names a password, a one-time code or a card detail.
+- A field whose label, name, id or placeholder reads as a password, token, PIN or security code.
+- A field next to a button that names a password.
+
+A field that the outline cannot describe reads as `<hidden>` too.
+
+### The character budget
+
+`--max-chars` caps the outline, footer included. The default is `20000` and the most is `100000`.
+
+When the document gives more lines than fit, the outline keeps them in this order:
+
+1. Headings and text blocks, up to a quarter of the cap.
+2. Lines inside an `alert`, `alertdialog` or `dialog`.
+3. Lines inside `main`.
+4. Lines inside a `form` or a `search` landmark.
+5. Lines inside `navigation`, `region`, `banner`, `complementary` or `contentinfo`.
+6. Every other line.
+
+Steps 2 to 6 each keep lines in the same order. Lines that are `checked`, `selected`, `invalid` or `focused` come first. Controls and headings follow, then container lines, then the rest. A kept line brings the lines of its containers with it.
+
+The first line that does not fit ends the read. So the lines outside every landmark are the first to go. The kept lines print in document order.
+
+### The footer
+
+When the outline leaves lines out, its last line is a footer:
+
+```plaintext
+… 31 lines omitted (31 interactive): @e1 [navigation] 31. Read one container with --root @e1, or raise --max-chars.
+```
+
+The footer counts the omitted lines and how many of them are interactive. It then names up to five containers that lost the most lines, each with its count. Lines outside every container count as `document`. More containers than five show as a count, such as `2 more containers`.
+
+A read with `--root` does not send you back to the container that you asked for. When no other container lost lines, the footer ends with `Raise --max-chars to read them.`
+
+The outline walks at most 20000 elements. When it stops there, the footer says `The walk stopped at 20000 elements.`
+
 ## Console augmentation
 
 `--with-console` merges a `console` array into the result: the last `n` log records for the same context and tab, read from the session's `logs.ndjson`. This gives an agent DOM state and console evidence in a single round trip. The augmentation is best effort and never fails the command.
@@ -123,6 +224,12 @@ The cap counts the whole result as JSON, and markup grows when it is escaped. HT
 html cut to 180000 of 400000 characters to fit the 262144-byte result cap. Read on with eval: document.documentElement.outerHTML.slice(180000, 380000)
 ```
 
+From 4.5.2, an outline longer than `--max-chars` comes back cut, as [the character budget](#the-character-budget) describes. The result then carries `truncated: true`, `value.outlineTruncated: true`, and a `warnings` entry:
+
+```plaintext
+outline cut to 40 of 300 lines by --max-chars. Its last line names what was left out
+```
+
 ## Failure modes
 
 - No session found for the browser: `E_SESSION_NOT_FOUND`, with the exact `extension dev` command to run.
@@ -133,6 +240,9 @@ html cut to 180000 of 400000 characters to fit the 262144-byte result cap. Read 
 - From 4.1.40, an MV3 `start` or `preview` build whose manifest has no `scripting` permission refuses `--context content` and `--context page`. The message tells you to add `"scripting"` to `permissions`, or to use a dev session, which adds it. A `--tab` id that does not exist answers `E_TARGET_NOT_FOUND` on such a build too.
 - `--context background` is refused on every browser. On Chromium, the reason is that the service worker has no DOM. On the other browsers, it is that the background has no page to read. Inspect a content script or a page with `--tab`, or an open surface.
 - The target took longer than `--timeout`: `E_TIMEOUT`.
+- From 4.5.2, a stale `--root` on a web page or an open surface: `E_TARGET_NOT_FOUND`. Take the outline again without `--root`.
+- From 4.5.2, a `--max-chars` value that is not a positive whole number: `E_FLAG_VALUE_INVALID`.
+- From 4.5.2, a session on an older `extension-develop` answers without an outline. A `warnings` entry says to update it.
 
 Run [`doctor`](/docs/commands/doctor) when the same session refuses every verb and you want the first broken leg named.
 

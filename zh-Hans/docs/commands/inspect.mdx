@@ -62,8 +62,10 @@ extension inspect [project-path] [options]
 | `--url <glob\|substring>` | 用于 `content`/`page`：要定位的文档，会被解析到对应的标签页。                                                        | 未设置          |
 | `--tab <id>`              | 用于 `content`/`page`：指定某个标签页。不指定时，`--url` 的匹配结果优先，否则用当前活动标签页。                      | 活动标签页      |
 | `--list-tabs`             | 以 `{id, url, title, active, windowId}` 的形式列出打开的标签页，然后退出。                                           | 关闭            |
-| `--include <list>`        | 用逗号分隔的结果组成部分：`html`、`summary`。                                                                        | `summary`       |
+| `--include <list>`        | 用逗号分隔的结果组成部分：`html`、`summary`、`outline`。从 4.5.2 起，`outline` 会加上[页面大纲](#页面大纲)。          | `summary`       |
 | `--max-bytes <n>`         | 返回的 HTML 字节数上限。从 4.1.40 起，大于 `262144` 的值会被降到 `262144`。 | `262144`        |
+| `--max-chars <n>`         | 从 4.5.2 起。大纲字符数的上限。大于 `100000` 的值会被降到 `100000`。                                                 | `20000`         |
+| `--root <ref>`            | 从 4.5.2 起。配合 `outline` 使用：只读取之前某次大纲点名的那个元素，例如 `@e12`。                                    | 未设置          |
 | `--with-console [n]`      | 同时包含该目标最近 `n` 行控制台输出。                                                                               | 指定时为 `20`   |
 | `--browser <browser>`     | 目标是哪个会话（`chrome`、`chromium`、`edge`、`firefox`、`safari`）。                                                         | `chromium`      |
 | `--timeout <ms>`          | 命令超时时间，单位毫秒。                                                                                            | `5000`          |
@@ -103,6 +105,105 @@ extension inspect --tab 412 --with-console
 
 `--list-tabs` 需要解锁的控制通道，但不需要 eval 令牌，所以它在任何 `--allow-control` 会话中都能用。返回结果是一个由 `{id, url, title, active, windowId}` 对象组成的数组。把其中的 `id` 值直接喂给这里的 `--tab`，或者喂给 `eval`。
 
+## 页面大纲
+
+从 4.5.2 起，`--include outline` 会往结果里加上一份对文档的简短文本读取。每个控件、地标、标题和文本块各占一行。隐藏的元素不会出现。
+
+```bash
+extension inspect --tab 412 --include outline
+```
+
+pretty 模式会在结果的其余部分之后，把大纲作为单独的若干行打印出来。`--output json` 则把它放在 `value` 里：
+
+| 字段               | 含义                                     |
+| ------------------ | ---------------------------------------- |
+| `outline`          | 大纲文本，每个条目一行。                 |
+| `outlineLines`     | 文档给出的行数，按截断之前计算。         |
+| `outlineTruncated` | 大纲以页脚结尾时为 `true`。              |
+| `outlineOmitted`   | 大纲略去的行数。                         |
+
+### 行的格式
+
+子行比它的父行多缩进两个空格：
+
+```plaintext
+@e1 [form] "Account"
+  @e2 [textbox] "Email"
+```
+
+一行按下面的顺序包含这些部分：
+
+- 引用，例如 `@e2`。控件、可聚焦的元素和容器带有引用，标题和文本块没有。
+- 方括号里的角色，例如 `[button]`、`[heading]` 或 `[text]`。
+- 双引号里的名称，元素有名称时才有。
+- 状态词，例如标题上的 `level=1`，或者复选框上的 `checked`。
+- `value=` 加上当前的值，控件持有值时才有。
+
+状态词有 `checked`、`mixed`、`selected`、`expanded`、`collapsed`、`pressed`、`disabled`、`readonly`、`required`、`invalid` 和 `focused`。下面两行各带一个：
+
+```plaintext
+[heading] "Billing" level=1
+[checkbox] "Sync" checked
+```
+
+容器指地标、对话框，或者列表、表格、菜单这样的分组。超过 160 个字符的名称或文本块会被截短，并以 `…` 结尾。控件的名称可以有 300 个字符。
+
+### 引用
+
+只要元素还在文档里，它的引用就保持同一个编号。把引用传给 `--root`，就只读取那个元素和它里面的内容：
+
+```bash
+extension inspect --tab 412 --include outline --root @e12
+```
+
+引用按 world 区分。`--context content` 和 `--context page` 在两个 world 里读取同一个标签页，每个 world 各自给元素编号。一个 world 里的引用在另一个 world 里解析不到。使用 `--root` 时，`--context` 和标签页要与点名该引用的那次大纲相同。
+
+文档重新加载之后，编号会从头开始，所以重新加载后请再取一次大纲。
+
+### 隐藏的值
+
+大纲会把普通字段的值放在双引号里打印出来。对看起来是机密的字段，它打印 `value=<hidden>`：
+
+- 密码字段或文件字段。
+- 被页面遮盖的字段。
+- 验证码输入框里只容一个字符的格子。
+- `autocomplete` 指明是密码、一次性验证码或银行卡信息的字段。
+- 标签、name、id 或占位符读起来像密码、令牌、PIN 或安全码的字段。
+- 旁边的按钮点名了密码的字段。
+
+大纲无法描述的字段同样显示为 `<hidden>`。
+
+### 字符预算
+
+`--max-chars` 限制大纲的长度，页脚也算在内。默认值是 `20000`，最大是 `100000`。
+
+当文档给出的行多到放不下时，大纲按下面的顺序保留它们：
+
+1. 标题和文本块，最多占上限的四分之一。
+2. `alert`、`alertdialog` 或 `dialog` 里的行。
+3. `main` 里的行。
+4. `form` 或 `search` 地标里的行。
+5. `navigation`、`region`、`banner`、`complementary` 或 `contentinfo` 里的行。
+6. 其余所有的行。
+
+第 2 步到第 6 步各自按同一个顺序保留行。带有 `checked`、`selected`、`invalid` 或 `focused` 的行排在最前。接着是控件和标题，然后是容器行，最后是其余的行。被保留的行会把它所在容器的行一起带上。
+
+第一个放不下的行会结束这次读取。所以不在任何地标里的行最先被略去。保留下来的行按文档顺序打印。
+
+### 页脚
+
+大纲略去了行时，它的最后一行是页脚：
+
+```plaintext
+… 31 lines omitted (31 interactive): @e1 [navigation] 31. Read one container with --root @e1, or raise --max-chars.
+```
+
+页脚会数出被略去的行，以及其中有多少是可交互的。然后它点名最多五个被略去行数最多的容器，每个都带上行数。不在任何容器里的行记为 `document`。超过五个的容器只显示数量，例如 `2 more containers`。
+
+带 `--root` 的读取不会让你回到你已经指定的那个容器。没有其他容器被略去行时，页脚以 `Raise --max-chars to read them.` 结尾。
+
+大纲最多遍历 20000 个元素。在那里停下时，页脚会写 `The walk stopped at 20000 elements.`
+
 ## 控制台增强
 
 `--with-console` 会往结果里合并一个 `console` 数组：同一 context 与标签页最近的 `n` 条日志记录，读取自会话的 `logs.ndjson`。这样 agent 一次往返就能同时拿到 DOM 状态和控制台证据。这个增强是尽力而为的，永远不会让命令失败。
@@ -121,6 +222,12 @@ extension inspect --tab 412 --with-console
 html cut to 180000 of 400000 characters to fit the 262144-byte result cap. Read on with eval: document.documentElement.outerHTML.slice(180000, 380000)
 ```
 
+从 4.5.2 起，超过 `--max-chars` 的大纲返回时会被截断，做法见[字符预算](#字符预算)。这时结果会带上 `truncated: true`、`value.outlineTruncated: true`，以及一条 `warnings` 条目：
+
+```plaintext
+outline cut to 40 of 300 lines by --max-chars. Its last line names what was left out
+```
+
 ## 失败模式
 
 - 该浏览器没有找到会话：`E_SESSION_NOT_FOUND`，并附上应当运行的完整 `extension dev` 命令。
@@ -131,6 +238,9 @@ html cut to 180000 of 400000 characters to fit the 262144-byte result cap. Read 
 - 从 4.1.40 起，如果一个 MV3 的 `start` 或 `preview` 构建的 manifest 没有 `scripting` 权限，`--context content` 和 `--context page` 会被拒绝。消息会让你把 `"scripting"` 加进 `permissions`，或者改用 dev 会话，dev 会话会加上它。在这样的构建上，不存在的 `--tab` id 同样回答 `E_TARGET_NOT_FOUND`。
 - `--context background` 在每个浏览器上都会被拒绝。在 Chromium 上，原因是 service worker 没有 DOM。在其他浏览器上，原因是 background 没有可读的页面。请用 `--tab` 检查 content script 或页面，或者检查一个已打开的界面。
 - 目标耗时超过了 `--timeout`：`E_TIMEOUT`。
+- 从 4.5.2 起，在网页或已打开的界面上使用过期的 `--root`：`E_TARGET_NOT_FOUND`。请不带 `--root` 再取一次大纲。
+- 从 4.5.2 起，`--max-chars` 的值不是正整数：`E_FLAG_VALUE_INVALID`。
+- 从 4.5.2 起，运行在较旧 `extension-develop` 上的会话，回答里没有大纲。一条 `warnings` 条目会让你更新它。
 
 当同一个会话拒绝所有 verb，而你想知道第一个断掉的环节是哪个时，运行 [`doctor`](/zh-Hans/docs/commands/doctor)。
 
