@@ -279,6 +279,28 @@ async function fetchCSS() {
 
 A plain `import "./content.css"` styles nothing in a content script. See [CSS, Sass, and Less](/docs/implementation-guide/css) for every route.
 
+### SVG files as components
+
+From 4.6.0, an SVG import with the `?react` query gives you a React component. A plain import of the same file still gives you its address:
+
+```tsx
+import Icon from "./icon.svg?react";
+import iconUrl from "./icon.svg";
+
+export default function Logo() {
+  return (
+    <>
+      <Icon className="logo" aria-label="Logo" />
+      <img src={iconUrl} alt="" />
+    </>
+  );
+}
+```
+
+The component renders an `<svg>` element with the attributes of the root element in the file. Props that you pass override those attributes, and the component forwards a `ref` to the element. The attribute names follow React: `class` becomes `className`, and `stroke-width` becomes `strokeWidth`. Names that start with `data-` or `aria-` stay as written. An inline `style` becomes a style object.
+
+A file with no `<svg>` element fails the build with `An SVG imported with ?react has to hold an <svg> element, and this file has none.` When the `config` function in `extension.config.js` adds a rule of its own for `.svg` files, Extension.js does not add the `?react` rule. Your rule handles the import instead.
+
 ## Next steps
 
 - Start from the [React template](/docs/getting-started/templates) (`--template=react`) when you want a sidebar panel plus a content script.
