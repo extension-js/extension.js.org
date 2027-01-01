@@ -98,7 +98,7 @@ App 名稱與 bundle identifier 會根據你的 manifest `name` 推導而出（�
 | `--build-number`     | 建置編號（`CFBundleVersion`），獨立於 manifest 的版本號。每次上傳都要調大它。需要 4.4.3 或更高版本。 |
 | `--macos-only`       | 產生僅 macOS 的 Xcode 專案（預設 `true`）。傳入 `--macos-only false` 可產生 macOS + iOS 通用專案。 |
 | `--force-regenerate` | 即使 Xcode 專案已是最新，仍強制重新產生。                                    |
-| `--safari-binary`    | 僅 `dev`：打包後用來開啟的 Safari 執行檔。                                   |
+| `--safari-binary`    | 僅 `dev`：這次執行所驅動的 Safari app，例如 Safari Technology Preview，使用它自己的 `safaridriver` 與它自己的設定。需要 4.7.0 或更高版本。 |
 | `--open`             | 僅 `build`：打包後開啟建置好的 app（預設關閉）。                             |
 
 沒有 `--bundle-id` 時，Extension.js 會推導出 `dev.extensionjs.<name>`，其中 `<name>` 是經過淨化的 app 名稱（連續的非英數字元會變成連字號）。你自行提供的 bundle id 必須符合反向 DNS 形狀：至少兩段以點分隔、由字母、數字與連字號組成，且每段以字母開頭。不合法的值會在打包前被拒絕。
@@ -130,7 +130,7 @@ export default {
 
 | 鍵                | 旗標                 | 用途                                          |
 | ----------------- | -------------------- | --------------------------------------------- |
-| `safariBinary`    | `--safari-binary`    | 打包後要開啟的 Safari 二進位檔。              |
+| `safariBinary`    | `--safari-binary`    | `dev` 執行所驅動的 Safari app。               |
 | `macOsOnly`       | `--macos-only`       | 產生僅 macOS 的 Xcode 專案。預設值為 `true`。 |
 | `forceRegenerate` | `--force-regenerate` | 即使 Xcode 專案已是最新，也重新產生它。       |
 
@@ -235,7 +235,7 @@ npx extension dev --browser=safari
 
 在 4.5.0 上測試時，content script 的改動在儲存後大約 4 秒到達開啟的頁面。頁面沒有重新載入，並保留了它的狀態。
 
-單純的 `extension dev --browser safari` 開啟的是轉換器建置出的容器 app。在 4.5.0 上測試時，這次執行接著會在自動化視窗裡開啟一個 Safari WebDriver 工作階段。請在一般的 Safari 視窗裡啟用擴充功能，不要在自動化視窗裡啟用。傳入 `--safari-binary` 可以指定工作階段要開啟的 Safari 執行檔。
+單純的 `extension dev --browser safari` 開啟的是轉換器建置出的容器 app。在 4.5.0 上測試時，這次執行接著會在自動化視窗裡開啟一個 Safari WebDriver 工作階段。請在一般的 Safari 視窗裡啟用擴充功能，不要在自動化視窗裡啟用。從 4.7.0 起，傳入 `--safari-binary` 可以驅動另一個 Safari，例如 `/Applications/Safari Technology Preview.app`。工作階段接著來自該 app 自己的 `safaridriver`，`--enable-extension` 設定的是該 app 的開關，記錄也會寫明所驅動的 Safari。Safari Technology Preview 有它自己的 **Allow remote automation** 開關，與 macOS 內建的 Safari 裡的那個開關互不相干。
 
 每次儲存都會印出它做了什麼。一次同步以 `Rebuilt <App>.` 結束，內容指令碼的改動會緊接著印出 `Reloading content_script (content.ts)…`。如果那一刻擴充功能沒有連線，這一行會改為 `Queued content_script (content.ts) for the extension to apply when it reconnects.`。如果擴充功能在 Safari 設定裡仍然處於關閉狀態，CLI 會印出 `Extension not connected, your edit compiled but no page received it`，後面接著設定步驟。background 或 manifest 的改動只會印出 `Rebuilt`，因為 Safari 會在同步之後自己重新啟動擴充功能，沒有什麼需要再派送的了。
 
